@@ -2957,7 +2957,8 @@
               </div>
             </div>
 
-            <div class='glass-card rounded-3xl p-4 border border-sky-200'><h3 class='text-sm font-black'>🛣️ 내 차고 전용 도로</h3><p class='text-xs text-slate-600 mt-1'>차량을 선택하고 코스를 고른 뒤 도로에 진입하세요.</p></div>\n            <!-- Live Interactive Road Driving Canvas (shown when active) -->
+            <div class='glass-card rounded-3xl p-4 border border-sky-200'><h3 class='text-sm font-black'>🛣️ 내 차고 전용 도로</h3><p class='text-xs text-slate-600 mt-1'>차량을 선택하고 코스를 고른 뒤 도로에 진입하세요.</p></div>
+            <!-- Live Interactive Road Driving Canvas (shown when active) -->
             <div id="road-drive-box" class="hidden glass-card rounded-3xl p-5 space-y-3 border-2 border-sky-300">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-black text-sky-900">🛣️ 실시간 도로 주행 중 (PC: W가속 / S전·후진 전환 / Space감속 / A·D좌우 · 모바일: 하단 터치 조작)</span>
@@ -5531,7 +5532,8 @@ c.fillStyle="#111827";c.fillRect(0,h*.52,w,h*.48);c.fillStyle="#263746";c.beginP
 c.save();c.translate(w*.5,h*.94);c.rotate((state.steer||0)*.5);c.strokeStyle="#0b1119";c.lineWidth=12;c.beginPath();c.arc(0,0,w*.115,Math.PI*1.08,Math.PI*1.92);c.stroke();c.restore();
 c.fillStyle="#020617";c.fillRect(w*.34,h*.79,w*.32,h*.105);c.fillStyle="#67e8f9";c.font="bold 12px sans-serif";c.textAlign="center";c.fillText((state.reverse?"R":"D")+" · "+Math.round(35+(state.speedOffset||0)*22)+" km/h",w*.5,h*.835);
 c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="left";c.fillText("운전석 시점 · 도로 주행",12,22);
-}\n    Object.assign(window, {
+}
+    Object.assign(window, {
       switchAuthTab,
       handleAuthSubmit,
       handleRecoverSubmit,
