@@ -292,6 +292,7 @@
     const ADMIN_NICKNAMES = ['한시화 32'];
     const LOCAL_DB_KEY = 'emerald_town_50f_users_v3';
     const LOCAL_FEED_KEY = 'emerald_town_50f_feed_v1';
+    const LOGIN_SESSION_KEY = 'emerald_town_50f_login_session_v1';
 
     let db = null;
     let auth = null;
@@ -894,6 +895,7 @@
             return;
           }
           currentUser = migrateUserSchema({ ...existingUser });
+          try { localStorage.setItem(LOGIN_SESSION_KEY, currentUser.nickname); } catch (storageError) { console.warn('Login session could not be saved:', storageError); }
           const midnightRefilled = checkMidnightStaminaReset(currentUser, false);
           await saveCurrentUser();
           enterGameCenter(midnightRefilled
@@ -901,6 +903,7 @@
             : `다시 오신 것을 환영합니다, ${nickname}님!`);
         } else {
           currentUser = createDefaultUser(nickname, password);
+          try { localStorage.setItem(LOGIN_SESSION_KEY, currentUser.nickname); } catch (storageError) { console.warn('Login session could not be saved:', storageError); }
           await saveCurrentUser();
           enterGameCenter('🎉 신규 가입 완료! ₩ 5,000,000 + 기본 차량 1대가 지급되었습니다!');
         }
@@ -949,6 +952,7 @@
 
     function logoutUser() {
       clearActiveTimers();
+      try { localStorage.removeItem(LOGIN_SESSION_KEY); } catch (storageError) {}
       currentUser = null;
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-screen').classList.remove('hidden');
@@ -5996,8 +6000,39 @@ c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="left";c.fillText("
       openExternalPublishGuide
     });
 
+    async function restoreRememberedLogin() {
+      let rememberedNickname = '';
+      try { rememberedNickname = localStorage.getItem(LOGIN_SESSION_KEY) || ''; } catch (e) {}
+      if (!rememberedNickname) return;
+      try {
+        const localUsers = loadLocalUsers();
+        allServerUsersMap = { ...allServerUsersMap, ...localUsers };
+        let savedUser = findLocalUserByNickname(allServerUsersMap, rememberedNickname);
+        if (!savedUser && db && fbUser && firebaseModulesReady) {
+          const snap = await getDoc(getPlayerDocRef(rememberedNickname));
+          if (snap.exists()) savedUser = snap.data();
+        }
+        if (!savedUser) {
+          try { localStorage.removeItem(LOGIN_SESSION_KEY); } catch (e) {}
+          return;
+        }
+        currentUser = migrateUserSchema({ ...savedUser });
+        checkMidnightStaminaReset(currentUser, false);
+        await saveCurrentUser();
+        enterGameCenter(`다시 오신 것을 환영합니다, ${currentUser.nickname}님!`);
+      } catch (err) {
+        console.warn('Remembered login restore failed:', err);
+        // Keep the remembered session so a temporary network failure does not sign the player out.
+        const fallback = findLocalUserByNickname(loadLocalUsers(), rememberedNickname);
+        if (fallback) {
+          currentUser = migrateUserSchema({ ...fallback });
+          enterGameCenter(`다시 오신 것을 환영합니다, ${currentUser.nickname}님!`);
+        }
+      }
+    }
+
     // Initialize Firebase / Local Storage Backend on Load
-    firebaseInitPromise = initFirebaseBackend();
+    firebaseInitPromise = initFirebaseBackend().then(() => restoreRememberedLogin());
   </script>
 </body>
 </html>
