@@ -53,6 +53,9 @@
     .animate-float {
       animation: floatSlow 3s ease-in-out infinite;
     }
+    @keyframes petWalkBob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
+    .pet-walk-figure { display:inline-block; animation:petWalkBob .7s ease-in-out infinite; }
+    .pet-leash { display:inline-block; width:26px; border-top:2px dashed #64748b; transform:translateY(-5px); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-200 selection:text-emerald-950">
@@ -2821,6 +2824,10 @@
         practicalAccelerate();
       } else if (key === 's' || e.key === 'ArrowDown') {
         e.preventDefault();
+        if (practicalState.mode === 'drive') practicalReverse();
+        else practicalBrake();
+      } else if (e.code === 'Space') {
+        e.preventDefault();
         practicalBrake();
       }
     });
@@ -2900,15 +2907,16 @@
             <!-- Live Interactive Road Driving Canvas (shown when active) -->
             <div id="road-drive-box" class="hidden glass-card rounded-3xl p-5 space-y-3 border-2 border-sky-300">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-black text-sky-900">🛣️ 실시간 도로 주행 중 (PC: W가속 / S감속 / A좌 / D우 · 모바일: 하단 터치 조작)</span>
+                <span class="text-xs font-black text-sky-900">🛣️ 실시간 도로 주행 중 (PC: W가속 / S전·후진 전환 / Space감속 / A·D좌우 · 모바일: 하단 터치 조작)</span>
                 <span class="text-xs font-black text-emerald-700">진행률: <span id="road-progress-text">0%</span> · 안전점수: <span id="road-score-text">100점</span></span>
               </div>
               <canvas id="road-drive-canvas" class="w-full h-56 rounded-2xl border border-sky-200"></canvas>
-              <div class="grid grid-cols-4 gap-2 max-w-md mx-auto">
-                <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">◀ A / 좌</button>
-                <button ontouchstart="practicalAccelerate()" onclick="practicalAccelerate()" class="py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-800 text-white font-black text-xs shadow">▲ W / 가속</button>
-                <button ontouchstart="practicalBrake()" onclick="practicalBrake()" class="py-3.5 rounded-2xl bg-amber-500 active:bg-amber-700 text-white font-black text-xs shadow">▼ S / 감속</button>
-                <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">D / 우 ▶</button>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 max-w-2xl mx-auto">
+                <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">◀ 좌회전</button>
+                <button ontouchstart="practicalAccelerate()" onclick="practicalAccelerate()" class="py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-800 text-white font-black text-xs shadow">▲ 직진·가속</button>
+                <button onclick="practicalReverse()" class="py-3.5 rounded-2xl bg-indigo-600 active:bg-indigo-800 text-white font-black text-xs shadow">↙ 후진 전환</button>
+                <button ontouchstart="practicalBrake()" onclick="practicalBrake()" class="py-3.5 rounded-2xl bg-amber-500 active:bg-amber-700 text-white font-black text-xs shadow">■ 감속</button>
+                <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">우회전 ▶</button>
               </div>
             </div>
 
@@ -3203,6 +3211,12 @@
       const carEmoji = currentUser.equippedCar ? currentUser.equippedCar.icon : '🚗';
       ctx.font = '32px sans-serif';
       ctx.fillText(carEmoji, laneW * state.lane + laneW / 2, h - 26);
+      if (state.mode === 'drive') {
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'right';
+        ctx.fillText(state.reverse ? '↙ 후진' : '⬆ 전진', w - 14, h - 12);
+      }
     }
 
     function practicalMoveLeft() {
@@ -3223,6 +3237,13 @@
     function practicalBrake() {
       if (!practicalState.active) return;
       practicalState.speedOffset = Math.max(-1.2, practicalState.speedOffset - 0.5);
+    }
+
+    function practicalReverse() {
+      if (!practicalState.active || practicalState.mode !== 'drive') return;
+      practicalState.reverse = !practicalState.reverse;
+      practicalState.speedOffset = 0;
+      showToast(practicalState.reverse ? '↙ 후진 기어로 전환했습니다. S/↓를 다시 누르면 전진합니다.' : '⬆ 전진 기어로 전환했습니다.', 'sky');
     }
 
     function startPracticalTest() {
@@ -3314,13 +3335,13 @@
       const driveBox = document.getElementById('road-drive-box');
       if (driveBox) driveBox.classList.remove('hidden');
 
-      practicalState = { active: true, lane: 1, progress: 0, speedOffset: 0, obstacles: [], score: 100, mode: 'drive', routeId: route.id };
+      practicalState = { active: true, lane: 1, progress: 0, speedOffset: 0, obstacles: [], score: 100, mode: 'drive', routeId: route.id, reverse: false };
       const canvas = document.getElementById('road-drive-canvas');
 
       const timer = setInterval(() => {
         if (!practicalState.active) return;
         const spd = Math.max(0.5, 1.1 + practicalState.speedOffset * 0.35);
-        practicalState.progress += spd;
+        practicalState.progress = Math.max(0, Math.min(100, practicalState.progress + (practicalState.reverse ? -spd : spd)));
         if (Math.random() < 0.085) {
           practicalState.obstacles.push({ lane: Math.floor(Math.random() * 3), y: 20 });
         }
@@ -3336,7 +3357,7 @@
 
         const pText = document.getElementById('road-progress-text');
         const sText = document.getElementById('road-score-text');
-        if (pText) pText.textContent = Math.min(100, Math.floor(practicalState.progress)) + '%';
+        if (pText) pText.textContent = Math.floor(practicalState.progress) + '% · ' + (practicalState.reverse ? '후진' : '전진');
         if (sText) sText.textContent = practicalState.score + '점';
         drawDrivingCanvas(canvas, practicalState);
 
@@ -5261,6 +5282,14 @@
             </div>
           </div>
 
+          <!-- Emerald Town Advertisement Slot -->
+          <div class="glass-card rounded-3xl p-4 border border-dashed border-sky-300 bg-gradient-to-r from-sky-50 to-emerald-50 text-center space-y-1">
+            <div class="text-[10px] font-black tracking-[0.2em] text-sky-700">EMERALD TOWN · AD SPACE</div>
+            <div class="text-sm font-black text-sky-950">📣 메인 광장 광고 · 제휴 배너 영역</div>
+            <p class="text-[11px] text-slate-500">운영자가 등록한 이벤트, 상점 홍보 또는 제휴 광고가 이곳에 표시됩니다.</p>
+            <span class="inline-block px-2.5 py-1 rounded-full bg-white text-[10px] font-bold text-slate-400">광고 미등록</span>
+          </div>
+
           <!-- Hospitalized Members Alert Banner (if any) -->
           ${hospitalizedMembers.length > 0 ? `
             <div class="glass-card rounded-3xl p-4 border-2 border-rose-300 bg-rose-50/80 space-y-2">
@@ -5439,6 +5468,7 @@
       practicalMoveRight,
       practicalAccelerate,
       practicalBrake,
+      practicalReverse,
       startPracticalTest,
       buyCar,
       equipCar,
