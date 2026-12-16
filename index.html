@@ -527,9 +527,14 @@
         auth = getAuth(app);
         db = getFirestore(app);
         // Wait for the player's nickname/password sign-in; do not create a separate anonymous identity.
-        onAuthStateChanged(auth, (user) => {
-          fbUser = user || null;
-          if (user) startRealtimeListeners();
+        await new Promise((resolve) => {
+          let stop = null;
+          stop = onAuthStateChanged(auth, (user) => {
+            fbUser = user || null;
+            if (user) startRealtimeListeners();
+            if (stop) stop();
+            resolve(user || null);
+          });
         });
       } catch (err) {
         db = null; auth = null; fbUser = null;
@@ -5968,6 +5973,9 @@ function practicalMoveLeft() {
     Object.assign(window,{closeRoadCockpit,toggleRoadPedalLayout,toggleRoadDrift});
 
     async function restoreRememberedLogin() {
+      // A remembered local nickname is not proof of identity. Require a Firebase
+      // email/password session before restoring a cross-device account session.
+      if (!fbUser?.email) return;
       let rememberedNickname = '';
       try { rememberedNickname = localStorage.getItem(LOGIN_SESSION_KEY) || ''; } catch (e) {}
       if (!rememberedNickname) return;
