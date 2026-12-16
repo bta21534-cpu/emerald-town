@@ -1179,7 +1179,9 @@
 
     function buildDriverLicenseCardHtml(targetUser) {
       const lic = targetUser?.license || { writtenPassed: false, practicalPassed: false, issuedDate: null };
-      const isIssued = Boolean(lic.practicalPassed);
+      const isIssued = Boolean(lic.practicalPassed || lic.secondClassPracticalPassed);
+      const issuedDate = lic.secondClassPracticalPassed && !lic.practicalPassed ? lic.secondClassIssuedDate : lic.issuedDate;
+      const licenseClassLabel = lic.secondClassPracticalPassed && !lic.practicalPassed ? '2종 보통' : '1종 보통';
       const photoHtml = targetUser?.profilePhoto
         ? `<img src="${targetUser.profilePhoto}" alt="${targetUser.nickname}" class="w-20 h-24 sm:w-24 sm:h-28 rounded-2xl object-cover border-2 border-white shadow-md bg-white shrink-0" />`
         : `<div class="w-20 h-24 sm:w-24 sm:h-28 rounded-2xl bg-white/90 border-2 border-sky-200 shadow-inner flex flex-col items-center justify-center shrink-0">
@@ -1212,12 +1214,12 @@
               </div>
               <div class="flex items-center justify-between border-b border-slate-200/60 pb-1">
                 <span class="text-slate-400 font-bold">획득 날짜</span>
-                <strong class="font-extrabold ${isIssued ? 'text-emerald-700' : 'text-slate-400'}">${isIssued && lic.issuedDate ? lic.issuedDate : '미획득'}</strong>
+                <strong class="font-extrabold ${isIssued ? 'text-emerald-700' : 'text-slate-400'}">${isIssued && issuedDate ? issuedDate : '미획득'}</strong>
               </div>
               <div class="flex items-center justify-between pt-0.5 text-[11px]">
                 <span class="text-slate-400 font-bold">시험 현황</span>
                 <span class="font-bold text-slate-600">
-                  실기 <strong class="${isIssued ? 'text-emerald-600' : 'text-rose-500'}">${isIssued ? '합격' : '미응시'}</strong> · ${lic.secondClassPracticalPassed ? '2종 보통' : '1종 보통'}
+                  실기 <strong class="${isIssued ? 'text-emerald-600' : 'text-rose-500'}">${isIssued ? '합격' : '미응시'}</strong> · ${licenseClassLabel}
                 </span>
               </div>
             </div>
@@ -3752,7 +3754,6 @@
 
     let worksiteState={active:false,carId:null,lane:1,tasks:0,target:5};
     function drawWorksiteCanvas(canvas,state){if(!canvas)return;const ctx=canvas.getContext('2d'),w=canvas.width=canvas.clientWidth||600,h=canvas.height=canvas.clientHeight||260;ctx.fillStyle='#d6b77a';ctx.fillRect(0,0,w,h);ctx.fillStyle='#64748b';ctx.fillRect(0,h*.68,w,h*.32);ctx.fillStyle='#94a3b8';for(let i=0;i<6;i++)ctx.fillRect((i*137+20)%w,h*.73,65,7);ctx.font='34px sans-serif';ctx.fillText('🏗️',w*.12,h*.38);ctx.fillText('🏢',w*.78,h*.38);ctx.fillText('🚧',w*.48,h*.58);const car=state?currentUser.cars.find(c=>c.id===state.carId):null;ctx.font='56px sans-serif';ctx.textAlign='center';ctx.fillText(car?.icon||'🚜',w*(state?(.25+state.lane*.25):.5),h*.82);ctx.textAlign='left';ctx.fillStyle='#1e293b';ctx.font='bold 13px sans-serif';ctx.fillText(state?'공사 현장 · 목표 자재 5개':'특수 차량 작업장 미리보기',12,22);if(state)ctx.fillText('처리 완료: '+state.tasks+'/5',12,44);}
-    function startSecondClassPracticalTest(){ startRoadPracticalTest('2종 보통'); }
 
     function startSpecialLicenseTest(){const lic=currentUser.license||(currentUser.license={});if(lic.specialPracticalPassed)return;if(!lic.specialWrittenPassed){lic.specialWrittenPassed=true;saveCurrentUser();showToast('특수 면허 필기시험 합격! 다시 눌러 실기 평가를 진행하세요.','emerald');renderGarageSubContent();return;}let step=0;const timer=setInterval(()=>{step++;if(step>=5){clearInterval(timer);lic.specialPracticalPassed=true;lic.specialIssuedDate=new Date().toLocaleDateString('ko-KR');saveCurrentUser();showModal('🏗️ 특수 면허 취득 완료!','특수 차량 조종 실기 평가에 합격했습니다. 이제 특수 차량을 구매하고 공사 현장에 투입할 수 있습니다.');renderGarageSubContent();}else showToast('특수 실기 평가 진행 중: 장비 점검 '+step+'/4','sky');},650);activeTimers.push(timer);}
     function startWorksite(carId){const car=currentUser.cars.find(c=>c.id===carId);if(!car||car.licenseType!=='special')return;if(!currentUser.license?.specialPracticalPassed){showToast('특수 면허가 필요합니다.','amber');return;}clearActiveTimers();worksiteState={active:true,carId,lane:1,tasks:0,target:5};drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState);const label=document.getElementById('worksite-progress');if(label)label.textContent=car.name+' 현장 작업 중';showToast(car.name+' 현장 투입 완료! 작업 버튼으로 자재를 처리하세요.','emerald');}
