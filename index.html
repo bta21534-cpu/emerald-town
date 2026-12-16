@@ -904,10 +904,6 @@
         showToast('닉네임과 비밀번호를 모두 입력해 주세요.', 'rose');
         return;
       }
-      if (password.length < 6) {
-        showToast('Firebase 계정 비밀번호는 6자 이상이어야 합니다. 기존 비밀번호가 짧다면 비밀번호 변경 절차가 필요합니다.', 'rose');
-        return;
-      }
       if (submitButton) { submitButton.disabled = true; submitButton.dataset.originalText = submitButton.innerHTML; submitButton.innerHTML = '계정 확인 중…'; }
       try {
         if (!firebaseInitPromise && firebaseConfig?.apiKey) firebaseInitPromise = initFirebaseBackend();
@@ -918,6 +914,30 @@
         allServerUsersMap = { ...allServerUsersMap, ...localUsers };
         let existingUser = findLocalUserByNickname(allServerUsersMap, nickname);
         const email = nicknameAuthEmail(nickname);
+        let authPassword = password;
+
+        // Legacy accounts may have passwords shorter than Firebase's six-character minimum.
+        // Verify the old password against the local legacy record, then ask the owner to
+        // choose a new Firebase-compatible password without altering game progress.
+        if (password.length < 6) {
+          if (!existingUser?.password || existingUser.password !== password) {
+            showToast('이 계정의 기존 비밀번호를 확인할 수 없거나 일치하지 않습니다. 원래 계정이 저장된 기기에서 이전하거나 비밀번호 복구가 필요합니다.', 'rose');
+            return;
+          }
+          const nextPassword = window.prompt('기존 비밀번호가 확인되었습니다. 여러 기기에서 사용할 새 비밀번호를 설정해 주세요. (6자 이상)');
+          if (nextPassword === null) return;
+          if (nextPassword.length < 6) {
+            showToast('새 비밀번호는 6자 이상이어야 합니다.', 'rose');
+            return;
+          }
+          const confirmPassword = window.prompt('새 비밀번호를 한 번 더 입력해 주세요.');
+          if (confirmPassword === null) return;
+          if (nextPassword !== confirmPassword) {
+            showToast('새 비밀번호가 서로 일치하지 않습니다. 다시 로그인해 주세요.', 'rose');
+            return;
+          }
+          authPassword = nextPassword;
+        }
 
         if (existingUser) {
           // One-time migration: verify the legacy password locally, then create/sign into
@@ -927,18 +947,18 @@
             return;
           }
           if (!existingUser.password && !fbUser) {
-            const credential = await signInWithEmailAndPassword(auth, email, password);
+            const credential = await signInWithEmailAndPassword(auth, email, authPassword);
             fbUser = credential.user;
           } else if (!existingUser.password && fbUser?.email !== email) {
-            const credential = await signInWithEmailAndPassword(auth, email, password);
+            const credential = await signInWithEmailAndPassword(auth, email, authPassword);
             fbUser = credential.user;
           } else if (existingUser.password) {
             try {
-              const credential = await createUserWithEmailAndPassword(auth, email, password);
+              const credential = await createUserWithEmailAndPassword(auth, email, authPassword);
               fbUser = credential.user;
             } catch (createErr) {
               if (createErr?.code === 'auth/email-already-in-use') {
-                const credential = await signInWithEmailAndPassword(auth, email, password);
+                const credential = await signInWithEmailAndPassword(auth, email, authPassword);
                 fbUser = credential.user;
               } else {
                 throw createErr;
@@ -949,7 +969,7 @@
         } else {
           // Existing accounts on another device sign in here; a genuinely new account is created once.
           try {
-            const credential = await signInWithEmailAndPassword(auth, email, password);
+            const credential = await signInWithEmailAndPassword(auth, email, authPassword);
             fbUser = credential.user;
             const snap = await getDoc(getPlayerDocRef(nickname));
             if (snap.exists()) {
@@ -960,7 +980,7 @@
             }
           } catch (signInErr) {
             if (signInErr?.code !== 'auth/user-not-found' && signInErr?.code !== 'auth/invalid-credential') throw signInErr;
-            const credential = await createUserWithEmailAndPassword(auth, email, password);
+            const credential = await createUserWithEmailAndPassword(auth, email, authPassword);
             fbUser = credential.user;
             currentUser = createDefaultUser(nickname, password);
           }
