@@ -280,6 +280,7 @@
     let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged;
     let getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection;
     let firebaseModulesReady = false;
+    let firebaseInitPromise = null;
 
     /*************************************************************************
      * 1. GLOBAL STATE, ADMIN CONFIG & CLOUD PERSISTENCE
@@ -317,8 +318,20 @@
 
     function saveLocalUsers(map) {
       try {
-        localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(map));
-      } catch (e) {}
+        localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(map || {}));
+        return true;
+      } catch (e) {
+        console.error('Local account save failed:', e);
+        return false;
+      }
+    }
+
+    function findLocalUserByNickname(map, nickname) {
+      if (!map || !nickname) return null;
+      if (map[nickname]) return map[nickname];
+      const normalized = nickname.trim().toLocaleLowerCase('ko-KR');
+      const matchedKey = Object.keys(map).find(key => key.trim().toLocaleLowerCase('ko-KR') === normalized);
+      return matchedKey ? map[matchedKey] : null;
     }
 
     function loadLocalFeed() {
@@ -800,20 +813,33 @@
       const form = document.getElementById('login-form');
       const submitButton = form?.querySelector('button[type="submit"]');
       const nickname = document.getElementById('auth-nickname').value.trim();
-      const password = document.getElementById('auth-password').value.trim();
-      if (!nickname || !password) return;
+      const password = document.getElementById('auth-password').value;
+      if (!nickname || !password) {
+        showToast('닉네임과 비밀번호를 모두 입력해 주세요.', 'rose');
+        return;
+      }
       if (submitButton) { submitButton.disabled = true; submitButton.dataset.originalText = submitButton.innerHTML; submitButton.innerHTML = '입장 중…'; }
       try {
-        // Always merge this browser's saved accounts before looking up the requested nickname.
-        allServerUsersMap = { ...loadLocalUsers(), ...allServerUsersMap };
-        let existingUser = allServerUsersMap[nickname] || null;
+        // If cloud auth is configured, wait for initialization so an early tap cannot race it.
+        if (firebaseConfig?.apiKey && !db && firebaseInitPromise) await firebaseInitPromise;
+        // Reload the on-device account map for every attempt; keep existing records intact.
+        const localUsers = loadLocalUsers();
+        allServerUsersMap = { ...allServerUsersMap, ...localUsers };
+        let existingUser = findLocalUserByNickname(allServerUsersMap, nickname);
+        let cloudLookupFailed = false;
         if (!existingUser && db && fbUser && firebaseModulesReady) {
           try {
             const snap = await getDoc(getPlayerDocRef(nickname));
             if (snap.exists()) existingUser = snap.data();
           } catch (err) {
-            console.warn('Cloud account lookup failed; using local account store:', err);
+            cloudLookupFailed = true;
+            console.error('Cloud account lookup failed:', err);
           }
+        }
+        // Never create a duplicate local account when the configured cloud account lookup failed.
+        if (!existingUser && cloudLookupFailed) {
+          showToast('서버에서 계정을 확인하지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.', 'rose');
+          return;
         }
         if (existingUser) {
           if (existingUser.password !== password) {
@@ -5661,7 +5687,7 @@ c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="left";c.fillText("
     });
 
     // Initialize Firebase / Local Storage Backend on Load
-    initFirebaseBackend();
+    firebaseInitPromise = initFirebaseBackend();
   </script>
 </body>
 </html>
