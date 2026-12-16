@@ -276,9 +276,10 @@
 
   <!-- JAVASCRIPT APPLICATION LOGIC -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    // Firebase is optional: the game and local login must still start if its CDN is unreachable.
+    let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged;
+    let getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection;
+    let firebaseModulesReady = false;
 
     /*************************************************************************
      * 1. GLOBAL STATE, ADMIN CONFIG & CLOUD PERSISTENCE
@@ -463,30 +464,31 @@
     async function initFirebaseBackend() {
       allServerUsersMap = loadLocalUsers();
       townLiveFeed = loadLocalFeed();
-
-      if (!firebaseConfig || !firebaseConfig.apiKey) {
-        return;
-      }
-
+      if (!firebaseConfig || !firebaseConfig.apiKey) return;
       try {
+        const [appSdk, authSdk, storeSdk] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+        ]);
+        ({ initializeApp } = appSdk);
+        ({ getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } = authSdk);
+        ({ getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } = storeSdk);
+        firebaseModulesReady = true;
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
-
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
           await signInAnonymously(auth);
         }
-
         onAuthStateChanged(auth, (user) => {
-          if (user) {
-            fbUser = user;
-            startRealtimeListeners();
-          }
+          if (user) { fbUser = user; startRealtimeListeners(); }
         });
       } catch (err) {
-        console.warn('Firebase init fallback to local storage:', err);
+        db = null; auth = null; fbUser = null;
+        console.warn('Firebase unavailable; continuing with local game storage:', err);
       }
     }
 
@@ -795,35 +797,46 @@
 
     async function handleAuthSubmit(e) {
       e.preventDefault();
+      const form = document.getElementById('login-form');
+      const submitButton = form?.querySelector('button[type="submit"]');
       const nickname = document.getElementById('auth-nickname').value.trim();
       const password = document.getElementById('auth-password').value.trim();
       if (!nickname || !password) return;
-
-      let existingUser = allServerUsersMap[nickname] || null;
-      if (!existingUser && db && fbUser) {
-        try {
-          const snap = await getDoc(getPlayerDocRef(nickname));
-          if (snap.exists()) existingUser = snap.data();
-        } catch (err) {}
-      }
-
-      if (existingUser) {
-        if (existingUser.password !== password) {
-          showToast('비밀번호가 일치하지 않습니다! 상단 [비밀번호 찾기]를 이용해 주세요.', 'rose');
-          return;
+      if (submitButton) { submitButton.disabled = true; submitButton.dataset.originalText = submitButton.innerHTML; submitButton.innerHTML = '입장 중…'; }
+      try {
+        // Always merge this browser's saved accounts before looking up the requested nickname.
+        allServerUsersMap = { ...loadLocalUsers(), ...allServerUsersMap };
+        let existingUser = allServerUsersMap[nickname] || null;
+        if (!existingUser && db && fbUser && firebaseModulesReady) {
+          try {
+            const snap = await getDoc(getPlayerDocRef(nickname));
+            if (snap.exists()) existingUser = snap.data();
+          } catch (err) {
+            console.warn('Cloud account lookup failed; using local account store:', err);
+          }
         }
-        currentUser = migrateUserSchema(existingUser);
-        const midnightRefilled = checkMidnightStaminaReset(currentUser, false);
-        await saveCurrentUser();
-        enterGameCenter(
-          midnightRefilled
+        if (existingUser) {
+          if (existingUser.password !== password) {
+            showToast('비밀번호가 일치하지 않습니다. 닉네임과 비밀번호를 다시 확인해 주세요.', 'rose');
+            return;
+          }
+          currentUser = migrateUserSchema({ ...existingUser });
+          const midnightRefilled = checkMidnightStaminaReset(currentUser, false);
+          await saveCurrentUser();
+          enterGameCenter(midnightRefilled
             ? `🌙 자정이 지나 체력 ${currentUser.maxStamina} 완충! 환영합니다, ${nickname}님!`
-            : `다시 오신 것을 환영합니다, ${nickname}님!`
-        );
-      } else {
-        currentUser = createDefaultUser(nickname, password);
-        await saveCurrentUser();
-        enterGameCenter(`🎉 신규 가입 완료! ₩ 5,000,000 + 기본 차량 1대가 지급되었습니다!`);
+            : `다시 오신 것을 환영합니다, ${nickname}님!`);
+        } else {
+          currentUser = createDefaultUser(nickname, password);
+          await saveCurrentUser();
+          enterGameCenter('🎉 신규 가입 완료! ₩ 5,000,000 + 기본 차량 1대가 지급되었습니다!');
+        }
+      } catch (err) {
+        console.error('Login flow error:', err);
+        currentUser = null;
+        showToast('로그인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.', 'rose');
+      } finally {
+        if (submitButton) { submitButton.disabled = false; submitButton.innerHTML = submitButton.dataset.originalText || '50층 게임 센터 입장하기'; }
       }
     }
 
