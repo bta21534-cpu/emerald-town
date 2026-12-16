@@ -3752,37 +3752,7 @@
 
     let worksiteState={active:false,carId:null,lane:1,tasks:0,target:5};
     function drawWorksiteCanvas(canvas,state){if(!canvas)return;const ctx=canvas.getContext('2d'),w=canvas.width=canvas.clientWidth||600,h=canvas.height=canvas.clientHeight||260;ctx.fillStyle='#d6b77a';ctx.fillRect(0,0,w,h);ctx.fillStyle='#64748b';ctx.fillRect(0,h*.68,w,h*.32);ctx.fillStyle='#94a3b8';for(let i=0;i<6;i++)ctx.fillRect((i*137+20)%w,h*.73,65,7);ctx.font='34px sans-serif';ctx.fillText('🏗️',w*.12,h*.38);ctx.fillText('🏢',w*.78,h*.38);ctx.fillText('🚧',w*.48,h*.58);const car=state?currentUser.cars.find(c=>c.id===state.carId):null;ctx.font='56px sans-serif';ctx.textAlign='center';ctx.fillText(car?.icon||'🚜',w*(state?(.25+state.lane*.25):.5),h*.82);ctx.textAlign='left';ctx.fillStyle='#1e293b';ctx.font='bold 13px sans-serif';ctx.fillText(state?'공사 현장 · 목표 자재 5개':'특수 차량 작업장 미리보기',12,22);if(state)ctx.fillText('처리 완료: '+state.tasks+'/5',12,44);}
-    function startSecondClassPracticalTest() {
-      const lic = currentUser.license || (currentUser.license = {});
-      if (lic.secondClassPracticalPassed) return;
-      clearActiveTimers();
-      practicalState = { active: true, lane: 1, progress: 0, speedOffset: 0, obstacles: [], score: 100, mode: 'test', routeId: 'route_coast' };
-      const canvas = document.getElementById('second-driving-canvas');
-      const timer = setInterval(() => {
-        if (!practicalState.active) return;
-        practicalState.progress += Math.max(0.4, 0.9 + practicalState.speedOffset * 0.25);
-        if (Math.random() < 0.08) practicalState.obstacles.push({ lane: Math.floor(Math.random() * 3), y: 20 });
-        practicalState.obstacles.forEach(o => o.y += (5 + practicalState.speedOffset));
-        practicalState.obstacles = practicalState.obstacles.filter(o => {
-          if (o.y > 170 && o.y < 205 && o.lane === practicalState.lane) {
-            practicalState.score -= 35; showToast('💥 2종 실기 장애물 충돌! 감점 -35점', 'rose'); return false;
-          }
-          return o.y < 230;
-        });
-        drawDrivingCanvas(canvas, practicalState);
-        if (practicalState.score < 60) {
-          practicalState.active = false; clearActiveTimers(); showToast('2종 실기시험 불합격입니다. 다시 도전하세요!', 'rose');
-        } else if (practicalState.progress >= 100) {
-          practicalState.active = false; clearActiveTimers();
-          lic.secondClassPracticalPassed = true;
-          lic.secondClassIssuedDate = new Date().toLocaleDateString('ko-KR');
-          saveCurrentUser();
-          showModal('🚗 2종 보통 면허 발급 완료!', '축하합니다! 필기시험 없이 실기시험 합격으로 2종 보통 면허증을 발급했습니다.');
-          renderGarageSubContent();
-        }
-      }, 50);
-      activeTimers.push(timer);
-    }
+    function startSecondClassPracticalTest(){ startRoadPracticalTest('2종 보통'); }
 
     function startSpecialLicenseTest(){const lic=currentUser.license||(currentUser.license={});if(lic.specialPracticalPassed)return;if(!lic.specialWrittenPassed){lic.specialWrittenPassed=true;saveCurrentUser();showToast('특수 면허 필기시험 합격! 다시 눌러 실기 평가를 진행하세요.','emerald');renderGarageSubContent();return;}let step=0;const timer=setInterval(()=>{step++;if(step>=5){clearInterval(timer);lic.specialPracticalPassed=true;lic.specialIssuedDate=new Date().toLocaleDateString('ko-KR');saveCurrentUser();showModal('🏗️ 특수 면허 취득 완료!','특수 차량 조종 실기 평가에 합격했습니다. 이제 특수 차량을 구매하고 공사 현장에 투입할 수 있습니다.');renderGarageSubContent();}else showToast('특수 실기 평가 진행 중: 장비 점검 '+step+'/4','sky');},650);activeTimers.push(timer);}
     function startWorksite(carId){const car=currentUser.cars.find(c=>c.id===carId);if(!car||car.licenseType!=='special')return;if(!currentUser.license?.specialPracticalPassed){showToast('특수 면허가 필요합니다.','amber');return;}clearActiveTimers();worksiteState={active:true,carId,lane:1,tasks:0,target:5};drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState);const label=document.getElementById('worksite-progress');if(label)label.textContent=car.name+' 현장 작업 중';showToast(car.name+' 현장 투입 완료! 작업 버튼으로 자재를 처리하세요.','emerald');}
