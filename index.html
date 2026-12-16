@@ -2879,7 +2879,12 @@
       { id: 'car_14', tier: '초고가', name: '파가니 유토피아 카본 에디션', price: 115000000, bonus: 2200000, speed: '370 km/h', icon: '🛸' },
       { id: 'car_15', tier: '초고가', name: '롤스로이스 보트 테일 50F', price: 145000000, bonus: 2800000, speed: '310 km/h', icon: '👑' },
       { id: 'car_16', tier: '초고가', name: '코닉세그 제스코 앱솔루트', price: 175000000, bonus: 3400000, speed: '410 km/h', icon: '🚀' },
-      { id: 'car_17', tier: '초고가', name: '부가티 시론 슈퍼 스포츠 50F', price: 220000000, bonus: 4300000, speed: '440 km/h', icon: '🚀' }
+      { id: 'car_17', tier: '초고가', name: '부가티 시론 슈퍼 스포츠 50F', price: 220000000, bonus: 4300000, speed: '440 km/h', icon: '🚀' },
+      { id: 'car_18', tier: '초고가', name: '람보르기니 우라칸 STO', price: 92000000, bonus: 1780000, speed: '310 km/h', icon: '🏎️' },
+      { id: 'car_19', tier: '초고가', name: '람보르기니 레부엘토', price: 125000000, bonus: 2450000, speed: '350 km/h', icon: '🏁' },
+      { id: 'car_20', tier: '고가', name: '메르세데스-벤츠 S클래스 마이바흐', price: 58000000, bonus: 1080000, speed: '250 km/h', icon: '🚘' },
+      { id: 'car_21', tier: '초고가', name: '메르세데스-AMG 원', price: 135000000, bonus: 2650000, speed: '352 km/h', icon: '🏎️' },
+      { id: 'car_22', tier: '고가', name: '메르세데스-벤츠 G 63 AMG', price: 52000000, bonus: 980000, speed: '240 km/h', icon: '🚙' }
     ];
 
     const DRIVING_ROUTES = [
@@ -3045,9 +3050,14 @@
                         <div class="text-xs text-emerald-600 font-bold">기본 드라이브 +${formatKRW(car.bonus)}</div>
                       </div>
                     </div>
-                    <button onclick="equipCar('${car.id}')" class="w-full py-2 rounded-xl text-xs font-extrabold ${isEquipped ? 'bg-emerald-600 text-white' : 'bg-sky-50 text-sky-700 hover:bg-sky-100'}">
-                      ${isEquipped ? '✓ 현재 탑승 중' : '차량 갈아타기'}
-                    </button>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button onclick="equipCar('${car.id}')" class="py-2 rounded-xl text-xs font-extrabold ${isEquipped ? 'bg-emerald-600 text-white' : 'bg-sky-50 text-sky-700 hover:bg-sky-100'}">
+                        ${isEquipped ? '✓ 탑승 중' : '차량 갈아타기'}
+                      </button>
+                      <button onclick="openGiftCarModal('${car.id}')" ${car.id === 'car_starter' ? 'disabled' : ''} class="py-2 rounded-xl text-xs font-extrabold ${car.id === 'car_starter' ? 'bg-slate-100 text-slate-400' : 'bg-amber-100 text-amber-900 hover:bg-amber-200'}">
+                        🎁 차량 선물하기
+                      </button>
+                    </div>
                   </div>
                 `;
               }).join('')}
@@ -3441,6 +3451,107 @@
       saveCurrentUser();
       showToast(`${car.icon} ${car.name}에 탑승했습니다!`, 'sky');
       renderGarageSubContent();
+    }
+
+    function openGiftCarModal(carId) {
+      const car = currentUser?.cars?.find(item => item && item.id === carId);
+      if (!car) {
+        showToast('선물할 차량을 찾을 수 없습니다.', 'rose');
+        return;
+      }
+      if (car.id === 'car_starter') {
+        showToast('기본 지급 차량은 선물할 수 없습니다.', 'amber');
+        return;
+      }
+      const otherMembers = Object.values(allServerUsersMap)
+        .filter(member => member && member.nickname && member.nickname !== currentUser.nickname)
+        .sort((a, b) => a.nickname.localeCompare(b.nickname, 'ko'));
+      if (!otherMembers.length) {
+        showToast('선물할 다른 가입 회원이 아직 없습니다.', 'amber');
+        return;
+      }
+      showModal(`🎁 [${car.name}] 차량 선물하기`, `
+        <div class="space-y-3">
+          <p class="text-xs text-slate-600">내 차고의 <strong>${car.icon} ${car.name}</strong>을(를) 선택한 회원에게 바로 선물합니다. 선물 완료 후 차량 소유권은 받는 회원에게 이전됩니다.</p>
+          <label class="block text-xs font-extrabold text-sky-900">선물 받을 회원</label>
+          <select id="gift-target-member" class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm font-bold outline-none focus:border-emerald-500">
+            ${otherMembers.map(member => `<option value="${member.nickname}">${member.nickname} (${member.job ? member.job.title : '시민'})</option>`).join('')}
+          </select>
+          <p class="text-[11px] text-amber-700 bg-amber-50 rounded-xl p-2">※ 기본 지급 차량은 선물할 수 없습니다. 이미 같은 차량을 보유한 회원에게는 중복으로 지급되지 않습니다.</p>
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">취소</button>
+        <button onclick="confirmGiftCar('${carId}')" class="btn-gradient px-5 py-2 rounded-xl text-xs font-bold">차량 선물 확정</button>
+      `);
+    }
+
+    async function confirmGiftCar(carId) {
+      const car = currentUser?.cars?.find(item => item && item.id === carId);
+      const targetNick = document.getElementById('gift-target-member')?.value;
+      if (!car || !targetNick || targetNick === currentUser.nickname) {
+        closeModal();
+        showToast('선물할 차량 또는 받을 회원을 확인해 주세요.', 'rose');
+        return;
+      }
+      if (car.id === 'car_starter') {
+        closeModal();
+        showToast('기본 지급 차량은 선물할 수 없습니다.', 'amber');
+        return;
+      }
+      const targetUser = allServerUsersMap[targetNick];
+      if (!targetUser || !targetUser.nickname) {
+        closeModal();
+        showToast('받을 회원 정보를 찾을 수 없습니다. 회원 목록을 새로고침한 뒤 다시 시도해 주세요.', 'rose');
+        return;
+      }
+      targetUser.cars = Array.isArray(targetUser.cars) ? targetUser.cars : [];
+      if (targetUser.cars.some(item => item && item.id === car.id)) {
+        closeModal();
+        showToast('받을 회원이 이미 같은 차량을 보유하고 있습니다.', 'amber');
+        return;
+      }
+
+      closeModal();
+      const previousEquippedId = currentUser.equippedCar?.id;
+      currentUser.cars = currentUser.cars.filter(item => item && item.id !== car.id);
+      if (previousEquippedId === car.id) {
+        currentUser.equippedCar = currentUser.cars.find(item => item.id !== 'car_starter') || currentUser.cars[0] || null;
+        if (!currentUser.equippedCar) {
+          const starter = CARS_CATALOG.find(item => item.id === 'car_starter');
+          currentUser.cars = starter ? [starter] : [];
+          currentUser.equippedCar = starter || null;
+        }
+      }
+
+      const transferredCar = { ...car, giftedBy: currentUser.nickname, giftedAt: Date.now() };
+      targetUser.cars.push(transferredCar);
+      targetUser.carGiftHistory = Array.isArray(targetUser.carGiftHistory) ? targetUser.carGiftHistory : [];
+      targetUser.carGiftHistory.unshift({ type: 'received', carId: car.id, carName: car.name, from: currentUser.nickname, at: Date.now() });
+      currentUser.carGiftHistory = Array.isArray(currentUser.carGiftHistory) ? currentUser.carGiftHistory : [];
+      currentUser.carGiftHistory.unshift({ type: 'sent', carId: car.id, carName: car.name, to: targetNick, at: Date.now() });
+      allServerUsersMap[currentUser.nickname] = currentUser;
+      allServerUsersMap[targetNick] = targetUser;
+      saveLocalUsers(allServerUsersMap);
+
+      await saveCurrentUser();
+      if (db && fbUser) {
+        try {
+          await setDoc(getPlayerDocRef(targetNick), JSON.parse(JSON.stringify(targetUser)));
+        } catch (err) {
+          console.error('Car gift receiver cloud sync failed:', err);
+          showToast('내 차고는 저장했지만 받는 회원의 클라우드 저장에 실패했습니다. 관리자에게 문의해 주세요.', 'rose');
+          return;
+        }
+      }
+
+      await pushTownActivity(
+        'gift',
+        '🚘',
+        `<strong>${currentUser.nickname}</strong>님이 <strong>${targetNick}</strong>님에게 <strong>${car.name}</strong> 차량을 선물했습니다!`
+      );
+      showToast(`🎁 ${targetNick}님에게 [${car.name}] 차량을 선물했습니다!`, 'emerald');
+      if (activeTab === 'garage') renderGarageSubContent();
+      if (activeTab === 'ranking') renderRankingView();
     }
 
     function startRoadDrive() {
@@ -5636,6 +5747,8 @@ c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="left";c.fillText("
       startPracticalTest,
       buyCar,
       equipCar,
+      openGiftCarModal,
+      confirmGiftCar,
       startRoadDrive,
       selectMiniGame,
       peelAppleStep,
