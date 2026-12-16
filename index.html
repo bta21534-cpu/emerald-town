@@ -5837,7 +5837,16 @@
 if(!canvas)return;
 const rect=canvas.getBoundingClientRect();canvas.width=rect.width||360;canvas.height=rect.height||360;
 const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
-if(state.mode!=="drive"){c.fillStyle="#1e293b";c.fillRect(0,0,w,h);return;}
+if(state.mode!=="drive"){
+  const skyTest=c.createLinearGradient(0,0,0,h*.55);skyTest.addColorStop(0,"#7dd3fc");skyTest.addColorStop(1,"#e0f2fe");c.fillStyle=skyTest;c.fillRect(0,0,w,h);
+  c.fillStyle="#86a879";c.fillRect(0,h*.42,w,h*.58);
+  c.fillStyle="#374151";c.beginPath();c.moveTo(w*.43,h*.38);c.lineTo(w*.57,h*.38);c.lineTo(w*.92,h);c.lineTo(w*.08,h);c.closePath();c.fill();
+  c.strokeStyle="#fef3c7";c.lineWidth=3;c.setLineDash([12,12]);c.beginPath();c.moveTo(w*.5,h*.43);c.lineTo(w*.5,h);c.stroke();c.setLineDash([]);
+  (state.obstacles||[]).forEach(o=>{const z=Math.max(.2,Math.min(1,o.y/230));const x=w/2+(o.lane-1)*w*(.06+z*.18);const y=h*(.4+z*.48);c.font=(12+z*13)+"px sans-serif";c.textAlign="center";c.fillText("🚧",x,y);});
+  const px=w/2+(state.lane-1)*w*.22;c.font="36px sans-serif";c.textAlign="center";c.fillText("🚗",px,h*.88);
+  c.fillStyle="#0f172a";c.font="bold 12px sans-serif";c.textAlign="left";c.fillText("실기 주행 시험 · 진행 "+Math.min(100,Math.floor(state.progress||0))+"%",10,18);
+  c.fillText("안전 점수 "+Math.max(0,state.score||0),10,36);return;
+}
 const sky=c.createLinearGradient(0,0,0,h*.6);sky.addColorStop(0,"#67b9ed");sky.addColorStop(1,"#e0f2fe");c.fillStyle=sky;c.fillRect(0,0,w,h);
 c.fillStyle="#79a879";c.fillRect(0,h*.43,w,h*.57);
 c.fillStyle="#343b46";c.beginPath();c.moveTo(w*.45,h*.39);c.lineTo(w*.55,h*.39);c.lineTo(w*1.1,h*.84);c.lineTo(-w*.1,h*.84);c.closePath();c.fill();
