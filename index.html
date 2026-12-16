@@ -2390,31 +2390,6 @@
       showCookedDishPreview(dish);
     }
 
-    function cookRecipe(recipeId) {
-      const rec = RECIPES.find(r => r.id === recipeId);
-      if (!rec) return;
-      for (const ing of rec.ingredients) {
-        if ((currentUser.ingredients[ing] || 0) < 1) {
-          showToast(`재료가 부족합니다: ${ing}`, 'rose');
-          return;
-        }
-      }
-      for (const ing of rec.ingredients) {
-        currentUser.ingredients[ing] -= 1;
-      }
-      currentUser.cookedDishes.push({
-        id: rec.id,
-        name: rec.name,
-        icon: rec.icon,
-        sellPrice: rec.sellPrice,
-        cookedAt: new Date().toLocaleTimeString('ko-KR')
-      });
-      currentUser.cookingExp = (currentUser.cookingExp || 0) + 25;
-      saveCurrentUser();
-      showToast(`🍳 [${rec.name}] 요리 완성!`, 'emerald');
-      renderCookingView();
-    }
-
     function sellSingleDish(idx) {
       const dish = currentUser.cookedDishes[idx];
       if (!dish) return;
@@ -2902,7 +2877,7 @@
         practicalAccelerate();
       } else if (key === 's' || e.key === 'ArrowDown') {
         e.preventDefault();
-        if (practicalState.mode === 'drive') practicalReverse();
+        if (practicalState.mode === 'drive') { if (!e.repeat) practicalReverse(); }
         else practicalBrake();
       } else if (e.code === 'Space') {
         e.preventDefault();
@@ -3283,7 +3258,7 @@
 
         // Roadside scenery creates depth and a sense of forward movement.
         for (let i = 0; i < 9; i++) {
-          const depth = ((i * 0.13 + ((state.roadScroll || 0) * 0.002)) % 1);
+          const depth = (((i * 0.13 + ((state.roadScroll || 0) * 0.002)) % 1) + 1) % 1;
           const y = h * (0.40 + depth * 0.62);
           const scale = 0.18 + depth * 0.9;
           const leftX = w * (0.40 - depth * 0.38), rightX = w * (0.60 + depth * 0.38);
