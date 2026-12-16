@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
+    }
+
+    function hasNoPasswordFields(data) {
+      return !('password' in data) && !('passwordHash' in data);
+    }
+
+    match /artifacts/{appId}/public/data/players/{playerId} {
+      // A member can read only their own player document. Admin can read any member.
+      allow get: if signedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      // Collection-wide member list is restricted to the authenticated admin.
+      allow list: if isAdmin();
+
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.authEmail == request.auth.token.email
+        && hasNoPasswordFields(request.resource.data);
+
+      allow update: if signedIn()
+        && (isAdmin() || resource.data.ownerUid == request.auth.uid)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.authEmail == resource.data.authEmail
+        && hasNoPasswordFields(request.resource.data);
+
+      allow delete: if isAdmin();
+    }
+
+    match /artifacts/{appId}/public/data/town_feed/{feedId} {
+      allow read, create: if signedIn();
+      allow update, delete: if false;
+    }
+  }
+}
