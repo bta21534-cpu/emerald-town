@@ -176,6 +176,7 @@
               <span class="font-black text-sm sm:text-base text-sky-950">에메랄드 타운 50층</span>
               <span id="header-job-badge" class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[10px] font-extrabold">시민</span>
               <span id="header-admin-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black shadow-sm">👑 관리자</span>
+              <button id="admin-top-btn" onclick="switchMainTab('admin')" class="hidden ml-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 text-[11px] font-black shadow-sm">👑 관리자 탭</button>
             </div>
             <p class="text-[11px] text-slate-500 font-medium">
               환영합니다, <strong id="header-nickname" class="text-emerald-700">플레이어</strong>님
@@ -265,10 +266,6 @@
           <button onclick="switchMainTab('furniture')" data-tab="furniture" class="nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition">
             <i class="fa-solid fa-hammer text-sm sm:text-base mb-0.5"></i>
             <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">가구 제작</span>
-          </button>
-          <button id="admin-nav-btn" onclick="switchMainTab('admin')" data-tab="admin" class="nav-btn hidden flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-amber-700 hover:bg-amber-50 transition">
-            <i class="fa-solid fa-shield-halved text-sm sm:text-base mb-0.5"></i>
-            <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">관리자</span>
           </button>
           <button onclick="switchMainTab('ranking')" data-tab="ranking" class="nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition">
             <i class="fa-solid fa-house-signal text-sm sm:text-base mb-0.5"></i>
@@ -595,7 +592,7 @@
         job: null,
         jobSelectedAt: null,
         jobWorkCount: 0,
-        license: { writtenPassed: false, practicalPassed: false, issuedDate: null, specialWrittenPassed: false, specialPracticalPassed: false, specialIssuedDate: null },
+        license: { writtenPassed: false, practicalPassed: false, issuedDate: null, secondClassPracticalPassed: false, secondClassIssuedDate: null, specialWrittenPassed: false, specialPracticalPassed: false, specialIssuedDate: null },
         cars: [starterCar],
         equippedCar: starterCar,
         carCare: { fuel: 100, condition: 100, cleanliness: 100, insured: false },
@@ -776,12 +773,15 @@
       badge.textContent = currentUser.job ? `${currentUser.job.icon} ${currentUser.job.title}` : '50F 입주민';
       const adminBadge = document.getElementById('header-admin-badge');
       const adminNav = document.getElementById('admin-nav-btn');
+      const adminTopButton = document.getElementById('admin-top-btn');
       if (isAdminUser(currentUser.nickname)) {
         adminBadge.classList.remove('hidden');
         if (adminNav) adminNav.classList.remove('hidden');
+        if (adminTopButton) adminTopButton.classList.remove('hidden');
       } else {
         adminBadge.classList.add('hidden');
         if (adminNav) adminNav.classList.add('hidden');
+        if (adminTopButton) adminTopButton.classList.add('hidden');
         if (activeTab === 'admin') switchMainTab('profile');
       }
     }
@@ -1589,6 +1589,8 @@
       target.license = {
         writtenPassed: true,
         practicalPassed: true,
+        secondClassPracticalPassed: true,
+        secondClassIssuedDate: new Date().toLocaleDateString('ko-KR'),
         issuedDate: new Date().toLocaleDateString('ko-KR')
       };
       allServerUsersMap[targetNick] = target;
@@ -3050,6 +3052,7 @@
               <button onclick="setGarageSubTab('mygarage')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'mygarage' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">내 차고 & 도로주행</button>
               <button onclick="setGarageSubTab('care')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'care' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">⛽ 주유/보험/정비</button>
               <button onclick="setGarageSubTab('license1')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'license1' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🚘 1종 보통 면허 ${lic.practicalPassed ? '✅' : '📝'}</button>
+              <button onclick="setGarageSubTab('license2')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'license2' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🚗 2종 보통 면허 ${lic.secondClassPracticalPassed ? '✅' : '📝'}</button>
               <button onclick="setGarageSubTab('licensespecial')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'licensespecial' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🏗️ 특수 면허 ${lic.specialPracticalPassed ? '✅' : '📝'}</button>
               <button onclick="setGarageSubTab('worksite')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'worksite' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🏗️ 공사 현장</button>
               <button onclick="setGarageSubTab('dealer')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'dealer' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">딜러샵 (${CARS_CATALOG.length}종)</button>
@@ -3247,42 +3250,17 @@
             <!-- Written Test -->
             <div class="glass-card rounded-3xl p-5 space-y-3">
               <div class="flex items-center justify-between">
-                <h3 class="font-extrabold text-sky-950">1종 보통 면허 · 1단계 학과 필기시험 (4문제 이상 합격)</h3>
-                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${u.license.writtenPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                  ${u.license.writtenPassed ? '합격 완료' : '응시 필요'}
-                </span>
-              </div>
-              <form id="written-exam-form" onsubmit="submitWrittenExam(event)" class="space-y-3">
-                ${WRITTEN_QUESTIONS.map((item, qIdx) => `
-                  <div class="p-3 rounded-2xl bg-sky-50/60 border border-sky-100 space-y-1.5">
-                    <div class="text-xs font-extrabold text-slate-800">${item.q}</div>
-                    <div class="flex flex-col gap-1">
-                      ${item.opts.map((opt, oIdx) => `
-                        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                          <input type="radio" name="wq_${qIdx}" value="${oIdx}" required class="accent-emerald-600" />
-                          <span>${opt}</span>
-                        </label>
-                      `).join('')}
-                    </div>
-                  </div>
-                `).join('')}
-                <button type="submit" class="w-full btn-gradient py-3 rounded-2xl text-xs font-extrabold shadow">
-                  필기시험 답안 제출하기
-                </button>
-              </form>
-            </div>
-
-            <!-- Practical Driving Test (WASD + Touch) -->
-            <div class="glass-card rounded-3xl p-5 space-y-3 flex flex-col justify-between">
+                <!-- 1종 보통 실기시험만 진행 -->
+            <div class="glass-card rounded-3xl p-5 space-y-3 flex flex-col justify-between lg:col-span-2">
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
-                  <h3 class="font-extrabold text-sky-950">1종 보통 면허 · 2단계 도로주행 실기시험 (PC: WASD / 모바일: 터치)</h3>
+                  <h3 class="font-extrabold text-sky-950">1종 보통 면허 · 도로주행 실기시험 (필기 없이 실기만 응시)</h3>
                   <span class="px-2.5 py-1 rounded-full text-xs font-bold ${u.license.practicalPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">
                     ${u.license.practicalPassed ? '면허 발급됨' : '실기 대기'}
                   </span>
                 </div>
                 <p class="text-xs text-slate-500">
-                  장애물(🚧)을 피해 100% 완주하면 즉시 운전면허증이 발급됩니다! (PC: <strong>W·A·S·D</strong> / 모바일: <strong>터치 버튼</strong>)
+                  장애물(🚧)을 피해 100% 완주하면 즉시 1종 보통 운전면허증이 발급됩니다! (PC: <strong>W·A·S·D</strong> / 모바일: <strong>터치 버튼</strong>)
                 </p>
               </div>
 
@@ -3299,18 +3277,30 @@
           </div>
         `;
         setTimeout(() => drawDrivingCanvas(document.getElementById('driving-canvas'), practicalState), 40);
+      } else if (garageSubTab === 'license2') {
+        const secondPassed = Boolean(u.license.secondClassPracticalPassed);
+        box.innerHTML = `
+          <section class="glass-card rounded-3xl p-5 space-y-4 border-2 border-sky-200">
+            <div class="flex items-center justify-between gap-2"><h3 class="text-lg font-black text-sky-950">🚗 2종 보통 면허 실기 시험장</h3><span class="px-3 py-1 rounded-full text-xs font-bold ${secondPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">${secondPassed ? '취득 완료' : '미취득'}</span></div>
+            <p class="text-xs text-slate-600">필기시험 없이 도로주행 실기만 합격하면 2종 보통 면허증이 발급됩니다. 모바일에서는 화면 아래 조작 버튼으로 주행할 수 있습니다.</p>
+            <canvas id="second-driving-canvas" class="w-full h-56 rounded-2xl bg-slate-800 border-2 border-sky-200"></canvas>
+            <div class="grid grid-cols-3 gap-2">
+              <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">◀ 좌회전</button>
+              <button onclick="startSecondClassPracticalTest()" ${secondPassed ? 'disabled' : ''} class="btn-gradient py-3 rounded-xl font-extrabold text-xs disabled:opacity-50">${secondPassed ? '면허 발급 완료' : '🚦 실기시험 시작'}</button>
+              <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">우회전 ▶</button>
+            </div>
+          </section>
+        `;
+        setTimeout(() => drawDrivingCanvas(document.getElementById('second-driving-canvas'), practicalState), 40);
       } else if (garageSubTab === 'licensespecial') {
         const specialPassed = Boolean(u.license.specialPracticalPassed);
         box.innerHTML = `
           <div class="space-y-4">
             <section class="glass-card rounded-3xl p-5 border-2 border-amber-200 bg-gradient-to-br from-amber-50 to-white">
-              <div class="flex items-center justify-between gap-2"><h3 class="text-lg font-black text-amber-950">🏗️ 특수 면허 시험장</h3><span class="px-3 py-1 rounded-full text-xs font-bold ${specialPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${specialPassed ? '취득 완료' : '미취득'}</span></div>
-              <p class="text-xs text-slate-600 mt-2">건설기계와 특수 작업 차량을 운용하기 위한 별도 면허입니다. 취득하면 공사 현장과 특수 차량 구매를 이용할 수 있습니다.</p>
-              <div class="grid grid-cols-2 gap-3 mt-4">
-                <div class="rounded-2xl bg-white p-4"><div class="text-2xl">📝</div><b class="text-sm">필기시험</b><p class="text-xs mt-1">${u.license.specialWrittenPassed ? '✅ 합격' : '응시 필요'}</p></div>
-                <div class="rounded-2xl bg-white p-4"><div class="text-2xl">🕹️</div><b class="text-sm">실기시험</b><p class="text-xs mt-1">${specialPassed ? '✅ 합격' : u.license.specialWrittenPassed ? '응시 가능' : '필기 합격 후 응시'}</p></div>
-              </div>
-              <button onclick="startSpecialLicenseTest()" ${specialPassed ? 'disabled' : ''} class="w-full rounded-xl bg-amber-600 text-white py-3 text-xs font-black disabled:opacity-50">${specialPassed ? '특수 면허 발급 완료' : u.license.specialWrittenPassed ? '특수 면허 실기시험 응시' : '특수 면허 필기시험 응시'}</button>
+              <div class="flex items-center justify-between gap-2"><h3 class="text-lg font-black text-amber-950">🏗️ 특수 면허 실기 시험장</h3><span class="px-3 py-1 rounded-full text-xs font-bold ${specialPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${specialPassed ? '취득 완료' : '미취득'}</span></div>
+              <p class="text-xs text-slate-600 mt-2">필기시험 없이 특수 차량 조종 실기만 통과하면 면허증이 발급됩니다.</p>
+              <div class="rounded-2xl bg-white p-4 mt-4"><div class="text-2xl">🕹️</div><b class="text-sm">특수 차량 조종 실기시험</b><p class="text-xs mt-1">${specialPassed ? '✅ 합격 및 면허 발급 완료' : '실기시험 응시 가능'}</p></div>
+              <button onclick="startSpecialLicenseTest()" ${specialPassed ? 'disabled' : ''} class="w-full rounded-xl bg-amber-600 text-white py-3 text-xs font-black disabled:opacity-50">${specialPassed ? '특수 면허 발급 완료' : '특수 면허 실기시험 응시'}</button>
             </section>
             <section class="glass-card rounded-3xl p-5 space-y-3">
               <h4 class="font-extrabold text-slate-900">특수 면허 대상 차량</h4>
@@ -3528,10 +3518,6 @@
     }
 
     function startPracticalTest() {
-      if (!currentUser.license.writtenPassed) {
-        showToast('먼저 1단계 학과 필기시험에 합격해야 실기 응시가 가능합니다!', 'amber');
-        return;
-      }
       clearActiveTimers();
       practicalState = { active: true, lane: 1, progress: 0, speedOffset: 0, obstacles: [], score: 100, mode: 'test', routeId: 'route_coast' };
       const canvas = document.getElementById('driving-canvas');
@@ -3697,14 +3683,46 @@
 
     let worksiteState={active:false,carId:null,lane:1,tasks:0,target:5};
     function drawWorksiteCanvas(canvas,state){if(!canvas)return;const ctx=canvas.getContext('2d'),w=canvas.width=canvas.clientWidth||600,h=canvas.height=canvas.clientHeight||260;ctx.fillStyle='#d6b77a';ctx.fillRect(0,0,w,h);ctx.fillStyle='#64748b';ctx.fillRect(0,h*.68,w,h*.32);ctx.fillStyle='#94a3b8';for(let i=0;i<6;i++)ctx.fillRect((i*137+20)%w,h*.73,65,7);ctx.font='34px sans-serif';ctx.fillText('🏗️',w*.12,h*.38);ctx.fillText('🏢',w*.78,h*.38);ctx.fillText('🚧',w*.48,h*.58);const car=state?currentUser.cars.find(c=>c.id===state.carId):null;ctx.font='56px sans-serif';ctx.textAlign='center';ctx.fillText(car?.icon||'🚜',w*(state?(.25+state.lane*.25):.5),h*.82);ctx.textAlign='left';ctx.fillStyle='#1e293b';ctx.font='bold 13px sans-serif';ctx.fillText(state?'공사 현장 · 목표 자재 5개':'특수 차량 작업장 미리보기',12,22);if(state)ctx.fillText('처리 완료: '+state.tasks+'/5',12,44);}
+    function startSecondClassPracticalTest() {
+      const lic = currentUser.license || (currentUser.license = {});
+      if (lic.secondClassPracticalPassed) return;
+      clearActiveTimers();
+      practicalState = { active: true, lane: 1, progress: 0, speedOffset: 0, obstacles: [], score: 100, mode: 'test', routeId: 'route_coast' };
+      const canvas = document.getElementById('second-driving-canvas');
+      const timer = setInterval(() => {
+        if (!practicalState.active) return;
+        practicalState.progress += Math.max(0.4, 0.9 + practicalState.speedOffset * 0.25);
+        if (Math.random() < 0.08) practicalState.obstacles.push({ lane: Math.floor(Math.random() * 3), y: 20 });
+        practicalState.obstacles.forEach(o => o.y += (5 + practicalState.speedOffset));
+        practicalState.obstacles = practicalState.obstacles.filter(o => {
+          if (o.y > 170 && o.y < 205 && o.lane === practicalState.lane) {
+            practicalState.score -= 35; showToast('💥 2종 실기 장애물 충돌! 감점 -35점', 'rose'); return false;
+          }
+          return o.y < 230;
+        });
+        drawDrivingCanvas(canvas, practicalState);
+        if (practicalState.score < 60) {
+          practicalState.active = false; clearActiveTimers(); showToast('2종 실기시험 불합격입니다. 다시 도전하세요!', 'rose');
+        } else if (practicalState.progress >= 100) {
+          practicalState.active = false; clearActiveTimers();
+          lic.secondClassPracticalPassed = true;
+          lic.secondClassIssuedDate = new Date().toLocaleDateString('ko-KR');
+          saveCurrentUser();
+          showModal('🚗 2종 보통 면허 발급 완료!', '축하합니다! 필기시험 없이 실기시험 합격으로 2종 보통 면허증을 발급했습니다.');
+          renderGarageSubContent();
+        }
+      }, 50);
+      activeTimers.push(timer);
+    }
+
     function startSpecialLicenseTest(){const lic=currentUser.license||(currentUser.license={});if(lic.specialPracticalPassed)return;if(!lic.specialWrittenPassed){lic.specialWrittenPassed=true;saveCurrentUser();showToast('특수 면허 필기시험 합격! 다시 눌러 실기 평가를 진행하세요.','emerald');renderGarageSubContent();return;}let step=0;const timer=setInterval(()=>{step++;if(step>=5){clearInterval(timer);lic.specialPracticalPassed=true;lic.specialIssuedDate=new Date().toLocaleDateString('ko-KR');saveCurrentUser();showModal('🏗️ 특수 면허 취득 완료!','특수 차량 조종 실기 평가에 합격했습니다. 이제 특수 차량을 구매하고 공사 현장에 투입할 수 있습니다.');renderGarageSubContent();}else showToast('특수 실기 평가 진행 중: 장비 점검 '+step+'/4','sky');},650);activeTimers.push(timer);}
     function startWorksite(carId){const car=currentUser.cars.find(c=>c.id===carId);if(!car||car.licenseType!=='special')return;if(!currentUser.license?.specialPracticalPassed){showToast('특수 면허가 필요합니다.','amber');return;}clearActiveTimers();worksiteState={active:true,carId,lane:1,tasks:0,target:5};drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState);const label=document.getElementById('worksite-progress');if(label)label.textContent=car.name+' 현장 작업 중';showToast(car.name+' 현장 투입 완료! 작업 버튼으로 자재를 처리하세요.','emerald');}
     function worksiteControl(action){if(!worksiteState.active){showToast('먼저 특수 차량을 현장에 투입하세요.','amber');return;}if(action==='left')worksiteState.lane=Math.max(0,worksiteState.lane-1);if(action==='right')worksiteState.lane=Math.min(2,worksiteState.lane+1);if(action==='action'){worksiteState.tasks++;if(worksiteState.tasks>=worksiteState.target){worksiteState.active=false;addGold(500000,'🏗️ 공사 현장 작업 보상');showToast('공사 작업 완료! 500,000 골드를 획득했습니다.','emerald');const label=document.getElementById('worksite-progress');if(label)label.textContent='작업 완료 · 보상 지급';}}drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState);const label=document.getElementById('worksite-progress');if(label&&worksiteState.active)label.textContent='작업 진행 '+worksiteState.tasks+'/5';}
 
     function startRoadDrive() {
       if (currentUser.equippedCar?.licenseType === 'special') { showToast('특수 차량은 공사 현장에서만 운행할 수 있습니다.', 'amber'); return; }
-      if (!currentUser.license.practicalPassed) {
-        showToast('운전면허증이 없습니다! [면허시험] 탭에서 필기와 실기를 먼저 통과하세요.', 'amber');
+      if (!currentUser.license.practicalPassed && !currentUser.license.secondClassPracticalPassed) {
+        showToast('운전면허증이 없습니다! 1종 또는 2종 보통 면허 실기시험에 합격해 주세요.', 'amber');
         return;
       }
       if (!currentUser.equippedCar) {
@@ -5895,6 +5913,8 @@ c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="left";c.fillText("
       practicalBrake,
       practicalReverse,
       startPracticalTest,
+      startSecondClassPracticalTest,
+      startSpecialLicenseTest,
       buyCar,
       equipCar,
       openGiftCarModal,
