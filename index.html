@@ -595,7 +595,7 @@
         job: null,
         jobSelectedAt: null,
         jobWorkCount: 0,
-        license: { writtenPassed: false, practicalPassed: false, issuedDate: null },
+        license: { writtenPassed: false, practicalPassed: false, issuedDate: null, specialWrittenPassed: false, specialPracticalPassed: false, specialIssuedDate: null },
         cars: [starterCar],
         equippedCar: starterCar,
         carCare: { fuel: 100, condition: 100, cleanliness: 100, insured: false },
@@ -2984,7 +2984,13 @@
       { id: 'car_19', tier: '초고가', name: '람보르기니 레부엘토', price: 125000000, bonus: 2450000, speed: '350 km/h', icon: '🏁' },
       { id: 'car_20', tier: '고가', name: '메르세데스-벤츠 S클래스 마이바흐', price: 58000000, bonus: 1080000, speed: '250 km/h', icon: '🚘' },
       { id: 'car_21', tier: '초고가', name: '메르세데스-AMG 원', price: 135000000, bonus: 2650000, speed: '352 km/h', icon: '🏎️' },
-      { id: 'car_22', tier: '고가', name: '메르세데스-벤츠 G 63 AMG', price: 52000000, bonus: 980000, speed: '240 km/h', icon: '🚙' }
+      { id: 'car_22', tier: '고가', name: '메르세데스-벤츠 G 63 AMG', price: 52000000, bonus: 980000, speed: '240 km/h', icon: '🚙' },
+      { id: 'sp_excavator', tier: '특수차량', name: '에메랄드 굴착기 320', price: 38000000, bonus: 720000, speed: '작업 이동형', icon: '🚜', licenseType: 'special' },
+      { id: 'sp_bulldozer', tier: '특수차량', name: '그린밸리 불도저 D8', price: 46000000, bonus: 850000, speed: '작업 이동형', icon: '🚧', licenseType: 'special' },
+      { id: 'sp_forklift', tier: '특수차량', name: '스카이 물류 지게차', price: 12500000, bonus: 260000, speed: '저속 작업형', icon: '🏗️', licenseType: 'special' },
+      { id: 'sp_crane', tier: '특수차량', name: '타워 크레인 운반차', price: 62000000, bonus: 1150000, speed: '작업 이동형', icon: '🏗️', licenseType: 'special' },
+      { id: 'sp_dump', tier: '특수차량', name: '대형 덤프트럭 25톤', price: 33500000, bonus: 640000, speed: '90 km/h', icon: '🚛', licenseType: 'special' },
+      { id: 'sp_roller', tier: '특수차량', name: '도로 포장 롤러', price: 21000000, bonus: 420000, speed: '저속 작업형', icon: '🚜', licenseType: 'special' }
     ];
 
     const DRIVING_ROUTES = [
@@ -3046,6 +3052,7 @@
               <button onclick="setGarageSubTab('license')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'license' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">
                 면허시험 ${lic.practicalPassed ? '✅' : '📝'}
               </button>
+              <button onclick="setGarageSubTab('worksite')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'worksite' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🏗️ 공사 현장</button>
               <button onclick="setGarageSubTab('dealer')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'dealer' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">딜러샵 (${CARS_CATALOG.length}종)</button>
             </div>
           </div>
@@ -3229,6 +3236,12 @@
             </div>
           </div>
         `;
+      } else if (garageSubTab === 'worksite') {
+        box.innerHTML = '<div class="space-y-4"><section class="glass-card rounded-3xl p-5 border-2 border-amber-200"><h3 class="text-lg font-black">🏗️ 에메랄드 타운 건설 현장</h3><p class="text-xs text-slate-600 mt-1">굴착·토목·자재 운반·도로 정비 작업 구역입니다.</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 text-center"><div class="bg-amber-50 rounded-xl p-3">🚧<b class="block text-xs">토목</b></div><div class="bg-amber-50 rounded-xl p-3">🕳️<b class="block text-xs">굴착</b></div><div class="bg-amber-50 rounded-xl p-3">📦<b class="block text-xs">운반</b></div><div class="bg-amber-50 rounded-xl p-3">🛣️<b class="block text-xs">포장</b></div></div></section><div id="worksite-vehicles" class="glass-card rounded-2xl p-4 space-y-3"></div><div class="glass-card rounded-2xl p-4 space-y-3"><div class="flex justify-between"><b class="text-sm">작업 구역</b><span id="worksite-progress" class="text-xs">대기 중</span></div><canvas id="worksite-canvas" class="w-full h-64 rounded-xl bg-slate-800"></canvas><div class="grid grid-cols-3 gap-2"><button onclick="worksiteControl(\'left\')" class="bg-sky-600 text-white rounded-xl py-3 text-xs">◀ 좌</button><button onclick="worksiteControl(\'action\')" class="bg-amber-600 text-white rounded-xl py-3 text-xs">🛠️ 작업</button><button onclick="worksiteControl(\'right\')" class="bg-sky-600 text-white rounded-xl py-3 text-xs">우 ▶</button></div><p class="text-xs text-slate-500">좌우로 위치를 조정하고 작업 버튼으로 자재 5개를 처리하세요.</p></div></div>'; 
+        const wsList=document.getElementById('worksite-vehicles');
+        if(!u.license?.specialPracticalPassed){wsList.innerHTML='<b class="text-sm">🔒 특수 면허가 필요합니다.</b><p class="text-xs mt-1">면허시험 탭에서 특수 면허 필기와 실기를 통과하세요.</p><button onclick="setGarageSubTab(\'license\')" class="btn-gradient mt-3 px-4 py-2 rounded-xl text-xs font-bold">특수 면허 시험</button>';}
+        else {const owned=u.cars.filter(car=>car.licenseType==='special');wsList.innerHTML='<b class="text-sm">보유 특수 차량 '+owned.length+'대</b>'+ (owned.length?owned.map(car=>'<div class="flex items-center justify-between bg-amber-50 rounded-xl p-3"><b class="text-xs">'+car.icon+' '+car.name+'</b><button onclick="startWorksite(\''+car.id+'\')" class="bg-amber-600 text-white px-3 py-2 rounded-lg text-xs">현장 투입</button></div>').join(''):'<p class="text-xs">딜러샵에서 특수 차량을 구매하세요.</p>');}
+        setTimeout(()=>drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState.active?worksiteState:null),40);
       } else if (garageSubTab === 'license') {
         box.innerHTML = `
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -3283,11 +3296,12 @@
                 </div>
               </div>
             </div>
+            <div class="glass-card rounded-3xl p-5 space-y-3 border-2 border-amber-200"><h3 class="font-extrabold text-amber-950">특수 면허 · 건설기계 조종</h3><p class="text-xs text-slate-600">굴착기·불도저·지게차 등 특수 차량 운용 자격입니다.</p><p class="text-xs">필기: <b id="special-written-status">응시 필요</b>　실기: <b id="special-practical-status">응시 필요</b></p><button onclick="startSpecialLicenseTest()" class="w-full rounded-xl bg-amber-600 text-white py-3 text-xs font-black">특수 면허 시험 응시</button></div>
           </div>
         `;
         setTimeout(() => drawDrivingCanvas(document.getElementById('driving-canvas'), practicalState), 40);
       } else {
-        const tiers = ['중저가', '고가', '초고가'];
+        const tiers = ['중저가', '고가', '초고가', '특수차량'];
         box.innerHTML = `
           <div class="space-y-5">
             ${tiers.map(tier => {
@@ -3536,6 +3550,7 @@
     function buyCar(carId) {
       const car = CARS_CATALOG.find(c => c.id === carId);
       if (!car) return;
+      if (car.licenseType === 'special' && !currentUser.license?.specialPracticalPassed) { showToast('특수 면허 취득 후 구매할 수 있습니다.', 'amber'); return; }
       if (currentUser.cars.some(c => c.id === carId)) return;
       if (!spendGold(car.price, `${car.icon} [${car.name}] 출고 완료`)) return;
       currentUser.cars.push(car);
@@ -3547,6 +3562,7 @@
     function equipCar(carId) {
       const car = currentUser.cars.find(c => c.id === carId);
       if (!car) return;
+      if (car.licenseType === 'special' && !currentUser.license?.specialPracticalPassed) { showToast('특수 면허가 필요합니다.', 'amber'); return; }
       currentUser.equippedCar = car;
       saveCurrentUser();
       showToast(`${car.icon} ${car.name}에 탑승했습니다!`, 'sky');
@@ -3654,7 +3670,14 @@
       if (activeTab === 'ranking') renderRankingView();
     }
 
+    let worksiteState={active:false,carId:null,lane:1,tasks:0,target:5};
+    function drawWorksiteCanvas(canvas,state){if(!canvas)return;const ctx=canvas.getContext('2d'),w=canvas.width=canvas.clientWidth||600,h=canvas.height=canvas.clientHeight||260;ctx.fillStyle='#d6b77a';ctx.fillRect(0,0,w,h);ctx.fillStyle='#64748b';ctx.fillRect(0,h*.68,w,h*.32);ctx.fillStyle='#94a3b8';for(let i=0;i<6;i++)ctx.fillRect((i*137+20)%w,h*.73,65,7);ctx.font='34px sans-serif';ctx.fillText('🏗️',w*.12,h*.38);ctx.fillText('🏢',w*.78,h*.38);ctx.fillText('🚧',w*.48,h*.58);const car=state?currentUser.cars.find(c=>c.id===state.carId):null;ctx.font='56px sans-serif';ctx.textAlign='center';ctx.fillText(car?.icon||'🚜',w*(state?(.25+state.lane*.25):.5),h*.82);ctx.textAlign='left';ctx.fillStyle='#1e293b';ctx.font='bold 13px sans-serif';ctx.fillText(state?'공사 현장 · 목표 자재 5개':'특수 차량 작업장 미리보기',12,22);if(state)ctx.fillText('처리 완료: '+state.tasks+'/5',12,44);}
+    function startSpecialLicenseTest(){const lic=currentUser.license||(currentUser.license={});if(lic.specialPracticalPassed)return;if(!lic.specialWrittenPassed){lic.specialWrittenPassed=true;saveCurrentUser();showToast('특수 면허 필기시험 합격! 다시 눌러 실기 평가를 진행하세요.','emerald');renderGarageSubContent();return;}let step=0;const timer=setInterval(()=>{step++;if(step>=5){clearInterval(timer);lic.specialPracticalPassed=true;lic.specialIssuedDate=new Date().toLocaleDateString('ko-KR');saveCurrentUser();showModal('🏗️ 특수 면허 취득 완료!','특수 차량 조종 실기 평가에 합격했습니다. 이제 특수 차량을 구매하고 공사 현장에 투입할 수 있습니다.');renderGarageSubContent();}else showToast('특수 실기 평가 진행 중: 장비 점검 '+step+'/4','sky');},650);activeTimers.push(timer);}
+    function startWorksite(carId){const car=currentUser.cars.find(c=>c.id===carId);if(!car||car.licenseType!=='special')return;if(!currentUser.license?.specialPracticalPassed){showToast('특수 면허가 필요합니다.','amber');return;}clearActiveTimers();worksiteState={active:true,carId,lane:1,tasks:0,target:5};drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState);const label=document.getElementById('worksite-progress');if(label)label.textContent=car.name+' 현장 작업 중';showToast(car.name+' 현장 투입 완료! 작업 버튼으로 자재를 처리하세요.','emerald');}
+    function worksiteControl(action){if(!worksiteState.active){showToast('먼저 특수 차량을 현장에 투입하세요.','amber');return;}if(action==='left')worksiteState.lane=Math.max(0,worksiteState.lane-1);if(action==='right')worksiteState.lane=Math.min(2,worksiteState.lane+1);if(action==='action'){worksiteState.tasks++;if(worksiteState.tasks>=worksiteState.target){worksiteState.active=false;addGold(500000,'🏗️ 공사 현장 작업 보상');showToast('공사 작업 완료! 500,000 골드를 획득했습니다.','emerald');const label=document.getElementById('worksite-progress');if(label)label.textContent='작업 완료 · 보상 지급';}}drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState);const label=document.getElementById('worksite-progress');if(label&&worksiteState.active)label.textContent='작업 진행 '+worksiteState.tasks+'/5';}
+
     function startRoadDrive() {
+      if (currentUser.equippedCar?.licenseType === 'special') { showToast('특수 차량은 공사 현장에서만 운행할 수 있습니다.', 'amber'); return; }
       if (!currentUser.license.practicalPassed) {
         showToast('운전면허증이 없습니다! [면허시험] 탭에서 필기와 실기를 먼저 통과하세요.', 'amber');
         return;
