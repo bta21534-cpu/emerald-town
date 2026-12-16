@@ -913,15 +913,15 @@
      * 3. MASSIVE DATASETS (255+ INGREDIENTS & 400+ RECIPES)
      *************************************************************************/
     const INGREDIENT_CATEGORIES = {
-      '육류/가금': ['소고기', '돼지고기', '닭가슴살', '닭다리살', '삼겹살', '한우안심', '한우등심', '양갈비', '오리고기', '베이컨', '소시지', '햄', '차돌박이', '항정살', '목살', '갈비살', '닭날개', '훈제오리', '다진소고기', '다진돼지고기', '프로슈토', '살라미', '양지머리', '사태살', '메추리알'],
-      '해산물': ['연어', '참치', '광어', '우럭', '새우', '대하', '랍스터', '킹크랩', '전복', '오징어', '문어', '낙지', '쭈꾸미', '바지락', '홍합', '가리비', '굴', '성게알', '연어알', '장어', '고등어', '갈치', '조기', '명란젓', '게맛살', '해삼', '멍게', '방어', '도미', '아귀'],
-      '채소/버섯': ['양파', '대파', '마늘', '생강', '감자', '고구마', '당근', '무', '배추', '양배추', '상추', '깻잎', '시금치', '청경채', '브로콜리', '파프리카', '피망', '청양고추', '홍고추', '오이', '애호박', '단호박', '가지', '토마토', '방울토마토', '표고버섯', '송이버섯', '팽이버섯', '새송이버섯', '양송이버섯', '트러플', '아스파라거스', '셀러리', '콩나물', '숙주나물', '부추', '미나리', '연근', '우엉', '아보카도'],
-      '과일/견과': ['사과', '바나나', '딸기', '블루베리', '라즈베리', '망고', '파인애플', '오렌지', '레몬', '라임', '자몽', '키위', '복숭아', '포도', '샤인머스캣', '수박', '멜론', '체리', '무화과', '배', '감', '귤', '유자', '코코넛', '아몬드', '호두', '땅콩', '캐슈넛', '피스타치오', '밤'],
-      '곡물/면/빵': ['쌀', '현미', '찹쌀', '밀가루', '강력분', '박력분', '빵가루', '식빵', '바게트', '크루아상', '또띠아', '스파게티면', '펜네면', '우동면', '라면사리', '소면', '중화면', '당면', '떡국떡', '떡볶이떡', '오트밀', '옥수수', '팥', '검은콩', '병아리콩'],
-      '유제품/알': ['달걀', '우유', '생크림', '버터', '무염버터', '체다치즈', '모짜렐라치즈', '파마산치즈', '크림치즈', '리코타치즈', '고다치즈', '브리치즈', '요거트', '그릭요거트', '연유', '사워크림', '마스카포네치즈', '에멘탈치즈', '카망베르치즈', '부라타치즈'],
-      '양념/베이킹': ['소금', '후추', '설탕', '흑설탕', '꿀', '메이플시럽', '올리브오일', '식용유', '참기름', '들기름', '간장', '고추장', '된장', '쌈장', '굴소스', '케첩', '마요네즈', '머스타드', '발사믹식초', '식초', '맛술', '청주', '초콜릿', '다크초콜릿', '화이트초콜릿', '코코아파우더', '말차가루', '바닐라빈', '시나몬가루', '베이킹파우더', '이스트', '젤라틴', '김', '와사비', '단촛물', '깨'],
-      '향신료/글로벌': ['사프란', '바질', '로즈마리', '타임', '오레가노', '고수', '월계수잎', '커리가루', '강황가루', '파프리카가루', '큐민', '넛맥', '팔각', '정향', '타바스코', '스리라차', '칠리오일', '트러플오일', '데리야끼소스', '돈까스소스', '토마토소스', '알프레도소스', '페스토소스', '땅콩버터', '누텔라'],
-      '프리미엄/디저트': ['푸아그라', '블랙트러플', '화이트트러플', '캐비어', '금박가루', '에스프레소원두', '얼그레이찻잎', '라벤더꽃', '피스타치오페이스트', '헤이즐넛페이스트', '슈가파우더', '아몬드가루', '타피오카펄', '팥앙금', '인절미콩가루', '고구마무스', '망고퓨레', '딸기퓨레', '치즈큐브', '마시멜로']
+      '육류/가금': ['소고기', '돼지고기', '닭가슴살', '닭다리살', '삼겹살', '한우안심', '한우등심', '양갈비', '오리고기', '베이컨', '소시지', '햄', '차돌박이', '항정살', '목살', '갈비살', '닭날개', '훈제오리', '다진소고기', '다진돼지고기', '프로슈토', '살라미', '양지머리', '사태살', '메추리알', '토시살', '우삼겹', '등갈비', '닭안심', '오겹살', '양고기', '칠면조가슴살', '판체타'],
+      '해산물': ['연어', '참치', '광어', '우럭', '새우', '대하', '랍스터', '킹크랩', '전복', '오징어', '문어', '낙지', '쭈꾸미', '바지락', '홍합', '가리비', '굴', '성게알', '연어알', '장어', '고등어', '갈치', '조기', '명란젓', '게맛살', '해삼', '멍게', '방어', '도미', '아귀', '대구살', '농어', '가자미', '꽃게', '대게', '소라', '꼬막', '새조개', '날치알', '북어채'],
+      '채소/버섯': ['양파', '대파', '마늘', '생강', '감자', '고구마', '당근', '무', '배추', '양배추', '상추', '깻잎', '시금치', '청경채', '브로콜리', '파프리카', '피망', '청양고추', '홍고추', '오이', '애호박', '단호박', '가지', '토마토', '방울토마토', '표고버섯', '송이버섯', '팽이버섯', '새송이버섯', '양송이버섯', '트러플', '아스파라거스', '셀러리', '콩나물', '숙주나물', '부추', '미나리', '연근', '우엉', '아보카도', '루꼴라', '케일', '적양파', '비트', '콜리플라워', '주키니', '파', '죽순', '마늘쫑', '방풍나물'],
+      '과일/견과': ['사과', '바나나', '딸기', '블루베리', '라즈베리', '망고', '파인애플', '오렌지', '레몬', '라임', '자몽', '키위', '복숭아', '포도', '샤인머스캣', '수박', '멜론', '체리', '무화과', '배', '감', '귤', '유자', '코코넛', '아몬드', '호두', '땅콩', '캐슈넛', '피스타치오', '밤', '석류', '블랙베리', '크랜베리', '패션프루트', '리치', '살구', '대추', '마카다미아', '피칸', '잣'],
+      '곡물/면/빵': ['쌀', '현미', '찹쌀', '밀가루', '강력분', '박력분', '빵가루', '식빵', '바게트', '크루아상', '또띠아', '스파게티면', '펜네면', '우동면', '라면사리', '소면', '중화면', '당면', '떡국떡', '떡볶이떡', '오트밀', '옥수수', '팥', '검은콩', '병아리콩', '메밀면', '쌀국수면', '페투치네면', '통밀빵', '베이글', '난', '쿠스쿠스', '퀴노아', '보리', '그라놀라'],
+      '유제품/알': ['달걀', '우유', '생크림', '버터', '무염버터', '체다치즈', '모짜렐라치즈', '파마산치즈', '크림치즈', '리코타치즈', '고다치즈', '브리치즈', '요거트', '그릭요거트', '연유', '사워크림', '마스카포네치즈', '에멘탈치즈', '카망베르치즈', '부라타치즈', '염소치즈', '고르곤졸라치즈', '페타치즈', '두유', '코코넛밀크'],
+      '양념/베이킹': ['소금', '후추', '설탕', '흑설탕', '꿀', '메이플시럽', '올리브오일', '식용유', '참기름', '들기름', '간장', '고추장', '된장', '쌈장', '굴소스', '케첩', '마요네즈', '머스타드', '발사믹식초', '식초', '맛술', '청주', '초콜릿', '다크초콜릿', '화이트초콜릿', '코코아파우더', '말차가루', '바닐라빈', '시나몬가루', '베이킹파우더', '이스트', '젤라틴', '김', '와사비', '단촛물', '깨', '레몬즙', '토마토페이스트', '간마늘', '치킨스톡', '비프스톡', '멸치액젓', '피시소스', '라이스페이퍼', '타르타르소스', '스위트칠리소스'],
+      '향신료/글로벌': ['사프란', '바질', '로즈마리', '타임', '오레가노', '고수', '월계수잎', '커리가루', '강황가루', '파프리카가루', '큐민', '넛맥', '팔각', '정향', '타바스코', '스리라차', '칠리오일', '트러플오일', '데리야끼소스', '돈까스소스', '토마토소스', '알프레도소스', '페스토소스', '땅콩버터', '누텔라', '그린커리페이스트', '레드커리페이스트', '코코넛슈가', '훈연파프리카', '고추기름'],
+      '프리미엄/디저트': ['푸아그라', '블랙트러플', '화이트트러플', '캐비어', '금박가루', '에스프레소원두', '얼그레이찻잎', '라벤더꽃', '피스타치오페이스트', '헤이즐넛페이스트', '슈가파우더', '아몬드가루', '타피오카펄', '팥앙금', '인절미콩가루', '고구마무스', '망고퓨레', '딸기퓨레', '치즈큐브', '마시멜로', '바닐라아이스크림', '레몬커드', '카라멜소스', '블루베리잼', '장미수']
     };
 
     const ALL_INGREDIENTS = [];
@@ -985,7 +985,36 @@
         { name: '딸기 바나나 단백질 쉐이크', toolId: 'blender_grind', icon: '🍓', ings: ['딸기', '바나나', '우유', '그릭요거트'], sell: 34000 },
         { name: '푸아그라 블랙트러플 안심구이', toolId: 'pan_grill', icon: '👑', ings: ['한우안심', '푸아그라', '블랙트러플', '버터'], sell: 380000 },
         { name: '금박 피스타치오 로열 케이크', toolId: 'oven_cake', icon: '🎂', ings: ['박력분', '피스타치오페이스트', '금박가루', '생크림'], sell: 320000 },
-        { name: '캐비어 우니 랍스터 롤초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '랍스터', '캐비어', '성게알', '김'], sell: 360000 }
+        { name: '캐비어 우니 랍스터 롤초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '랍스터', '캐비어', '성게알', '김'], sell: 360000 },
+        { name: '명란 크림 페투치네', toolId: 'pan_fry', icon: '🍝', ings: ['페투치네면', '명란젓', '생크림', '파마산치즈'], sell: 92000 },
+        { name: '매콤 해물 짬뽕 볶음면', toolId: 'pan_fry', icon: '🍜', ings: ['중화면', '오징어', '홍합', '청양고추', '고추기름'], sell: 87000 },
+        { name: '제주 흑돼지 된장구이', toolId: 'pan_grill', icon: '🥩', ings: ['오겹살', '된장', '마늘', '대파'], sell: 99000 },
+        { name: '로즈마리 양갈비 스테이크', toolId: 'pan_grill', icon: '🍖', ings: ['양고기', '로즈마리', '버터', '후추'], sell: 138000 },
+        { name: '갈릭 버터 관자구이', toolId: 'pan_grill', icon: '🦪', ings: ['관자', '버터', '간마늘', '레몬즙'], sell: 112000 },
+        { name: '대구살 레몬 허브구이', toolId: 'pan_grill', icon: '🐟', ings: ['대구살', '레몬', '타임', '올리브오일'], sell: 76000 },
+        { name: '치즈 폭탄 등갈비 오븐구이', toolId: 'oven_bake', icon: '🍖', ings: ['등갈비', '모짜렐라치즈', '돈까스소스', '마늘'], sell: 128000 },
+        { name: '바질 토마토 라자냐', toolId: 'oven_bake', icon: '🍝', ings: ['라자냐', '토마토소스', '모짜렐라치즈', '바질'], sell: 94000 },
+        { name: '고르곤졸라 꿀 피자', toolId: 'oven_bake', icon: '🍕', ings: ['밀가루', '고르곤졸라치즈', '꿀', '호두'], sell: 88000 },
+        { name: '블루베리 레몬 타르트', toolId: 'oven_cake', icon: '🫐', ings: ['박력분', '블루베리', '레몬커드', '버터'], sell: 84000 },
+        { name: '피스타치오 마카롱 타워', toolId: 'oven_cake', icon: '🍬', ings: ['아몬드가루', '피스타치오페이스트', '슈가파우더', '달걀'], sell: 155000 },
+        { name: '얼그레이 복숭아 무스', toolId: 'oven_cake', icon: '🍑', ings: ['얼그레이찻잎', '복숭아', '생크림', '젤라틴'], sell: 132000 },
+        { name: '바닐라 크림 베이글', toolId: 'oven_bake', icon: '🥯', ings: ['베이글', '크림치즈', '바닐라빈', '슈가파우더'], sell: 49000 },
+        { name: '한우 타다키 카르파초', toolId: 'board_cut', icon: '🥩', ings: ['한우등심', '루꼴라', '레몬즙', '파마산치즈'], sell: 118000 },
+        { name: '문어 루꼴라 샐러드', toolId: 'board_cut', icon: '🐙', ings: ['문어', '루꼴라', '방울토마토', '발사믹식초'], sell: 79000 },
+        { name: '꽃게살 아보카도 초밥', toolId: 'board_sushi', icon: '🦀', ings: ['쌀', '꽃게', '아보카도', '단촛물'], sell: 108000 },
+        { name: '날치알 유부 초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '날치알', '유부', '단촛물'], sell: 72000 },
+        { name: '페타치즈 그릭 샐러드', toolId: 'bowl_mix', icon: '🥗', ings: ['페타치즈', '오이', '토마토', '올리브오일'], sell: 56000 },
+        { name: '케일 퀴노아 파워볼', toolId: 'bowl_mix', icon: '🥬', ings: ['케일', '퀴노아', '아보카도', '레몬즙'], sell: 62000 },
+        { name: '망고 패션프루트 에이드', toolId: 'blender_grind', icon: '🥭', ings: ['망고', '패션프루트', '레몬즙', '꿀'], sell: 42000 },
+        { name: '블랙베리 바나나 스무디', toolId: 'blender_grind', icon: '🫐', ings: ['블랙베리', '바나나', '코코넛밀크', '꿀'], sell: 39000 },
+        { name: '대게살 크림 고로케', toolId: 'pan_fry', icon: '🦀', ings: ['대게', '감자', '빵가루', '버터'], sell: 98000 },
+        { name: '닭안심 바질 크림볶음', toolId: 'pan_fry', icon: '🍗', ings: ['닭안심', '바질', '생크림', '마늘'], sell: 74000 },
+        { name: '유자 꿀 글레이즈 연어', toolId: 'pan_grill', icon: '🐟', ings: ['연어', '유자', '꿀', '간장'], sell: 96000 },
+        { name: '코코넛 망고 판나코타', toolId: 'oven_cake', icon: '🥥', ings: ['코코넛밀크', '망고퓨레', '젤라틴', '생크림'], sell: 88000 },
+        { name: '매콤 꽃게 커리', toolId: 'pan_fry', icon: '🦀', ings: ['꽃게', '그린커리페이스트', '코코넛밀크', '양파'], sell: 116000 },
+        { name: '훈연 오리 루꼴라 샌드위치', toolId: 'board_cut', icon: '🥪', ings: ['훈제오리', '바게트', '루꼴라', '머스타드'], sell: 68000 },
+        { name: '고구마 무스 컵케이크', toolId: 'oven_cake', icon: '🧁', ings: ['박력분', '고구마무스', '달걀', '생크림'], sell: 65000 },
+        { name: '대구살 타코 플래터', toolId: 'board_cut', icon: '🌮', ings: ['대구살', '또띠아', '양배추', '스위트칠리소스'], sell: 78000 }
       ];
 
       signatureList.forEach((item, i) => {
@@ -2031,6 +2060,7 @@
         showToast(`✨ 창작 요리 [${customName}] 완성! (힌트 재료 조합 시 정식 레시피 발견!)`, 'sky');
       }
       renderCookingView();
+      showCookedDishPreview(currentUser.cookedDishes[currentUser.cookedDishes.length - 1], '재료 조합으로 요리를 완성했습니다!');
     }
 
     function renderCookingSubContent() {
@@ -2199,9 +2229,9 @@
                         }).join('')}
                       </div>
 
-                      <button onclick="fillHintIngredients('${rec.id}')"
-                        class="w-full py-2 rounded-xl text-xs font-extrabold transition ${canCook ? 'btn-gradient shadow-sm' : 'bg-slate-200 text-slate-500'}">
-                        ${canCook ? (isDiscovered ? '조리대에 재료 자동 세팅' : '🔍 이 조합으로 레시피 발견 도전!') : '재료 부족 (위에서 재료 즉시 구매)'}
+                      <button onclick="${canCook ? `cookRecipe('${rec.id}')` : `buyRecipeIngredients('${rec.id}')`}"
+                        class="w-full py-2 rounded-xl text-xs font-extrabold transition ${canCook ? 'btn-gradient shadow-sm' : 'bg-amber-100 text-amber-800'}">
+                        ${canCook ? '🍳 바로 요리하기' : `🧺 부족 재료 구매 후 바로 요리 (${formatKRW(rec.ingredients.filter(x => !(u.ingredients[x] || 0)).reduce((sum,x)=>sum+(ALL_INGREDIENTS.find(i=>i.name===x)?.price||0),0))})`}
                       </button>
                     </div>
                   `;
@@ -2308,8 +2338,56 @@
       const cost = ing.price * qty;
       if (!spendGold(cost, `${ing.icon} ${name} ${qty}개 구매 → 재료함 추가`)) return;
       currentUser.ingredients[name] = (currentUser.ingredients[name] || 0) + qty;
+      if (cookingSubTab === 'cook' && cookingMixTray.length < 6) cookingMixTray.push(name);
       saveCurrentUser();
+      showToast(`${ing.icon} ${name} ${qty}개를 재료함에 넣었습니다. 바로 조리할 수 있어요!`, 'emerald');
       renderCookingView();
+    }
+
+    function buyRecipeIngredients(recipeId) {
+      const rec = RECIPES.find(r => r.id === recipeId);
+      if (!rec) return;
+      const missing = rec.ingredients.filter(name => (currentUser.ingredients[name] || 0) < 1);
+      const total = missing.reduce((sum, name) => sum + (ALL_INGREDIENTS.find(i => i.name === name)?.price || 0), 0);
+      if (missing.length && !spendGold(total, `🧺 [${rec.name}] 부족 재료 ${missing.length}종 구매`)) return;
+      missing.forEach(name => { currentUser.ingredients[name] = (currentUser.ingredients[name] || 0) + 1; });
+      saveCurrentUser();
+      cookRecipe(recipeId);
+    }
+
+    function showCookedDishPreview(dish, message = '방금 완성한 요리입니다.') {
+      if (!dish) return;
+      showModal(`🍽️ 요리 완성 · ${dish.name}`, `
+        <div class="text-center space-y-3 py-2">
+          <div class="mx-auto w-40 h-32 rounded-3xl bg-gradient-to-br from-amber-50 via-white to-emerald-50 border border-amber-200 shadow-inner flex items-center justify-center">
+            <span class="text-7xl drop-shadow">${dish.icon}</span>
+          </div>
+          <div class="text-lg font-black text-slate-900">${dish.icon} ${dish.name}</div>
+          <p class="text-xs text-slate-500">${message}</p>
+          <div class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold">예상 판매가 ${formatKRW(dish.sellPrice)}</div>
+          <p class="text-[11px] text-slate-400">완성된 요리는 요리 탭의 ‘완성 요리’ 보관함에서도 확인할 수 있습니다.</p>
+        </div>
+      `, `<button onclick="closeModal(); setCookingSubTab('dishes')" class="btn-gradient px-5 py-2.5 rounded-xl text-xs font-bold">완성 요리 보관함 보기</button><button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">계속 요리하기</button>`);
+    }
+
+    function cookRecipe(recipeId) {
+      const rec = RECIPES.find(r => r.id === recipeId);
+      if (!rec) return;
+      for (const ing of rec.ingredients) {
+        if ((currentUser.ingredients[ing] || 0) < 1) {
+          showToast(`재료가 부족합니다: ${ing}`, 'rose');
+          return;
+        }
+      }
+      for (const ing of rec.ingredients) currentUser.ingredients[ing] -= 1;
+      const dish = { id: rec.id, name: rec.name, icon: rec.icon, sellPrice: rec.sellPrice, cookedAt: new Date().toLocaleTimeString('ko-KR') };
+      currentUser.cookedDishes.push(dish);
+      currentUser.cookingExp = (currentUser.cookingExp || 0) + 25;
+      cookingMixTray = [];
+      saveCurrentUser();
+      showToast(`🍳 [${rec.name}] 요리 완성!`, 'emerald');
+      renderCookingView();
+      showCookedDishPreview(dish);
     }
 
     function cookRecipe(recipeId) {
@@ -2910,13 +2988,13 @@
                 <span class="text-xs font-black text-sky-900">🛣️ 실시간 도로 주행 중 (PC: W가속 / S전·후진 전환 / Space감속 / A·D좌우 · 모바일: 하단 터치 조작)</span>
                 <span class="text-xs font-black text-emerald-700">진행률: <span id="road-progress-text">0%</span> · 안전점수: <span id="road-score-text">100점</span></span>
               </div>
-              <canvas id="road-drive-canvas" class="w-full h-56 rounded-2xl border border-sky-200"></canvas>
+              <canvas id="road-drive-canvas" class="w-full h-72 sm:h-80 rounded-2xl border border-sky-200"></canvas>
               <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 max-w-2xl mx-auto">
-                <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">◀ 좌회전</button>
-                <button ontouchstart="practicalAccelerate()" onclick="practicalAccelerate()" class="py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-800 text-white font-black text-xs shadow">▲ 직진·가속</button>
-                <button onclick="practicalReverse()" class="py-3.5 rounded-2xl bg-indigo-600 active:bg-indigo-800 text-white font-black text-xs shadow">↙ 후진 전환</button>
-                <button ontouchstart="practicalBrake()" onclick="practicalBrake()" class="py-3.5 rounded-2xl bg-amber-500 active:bg-amber-700 text-white font-black text-xs shadow">■ 감속</button>
-                <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">우회전 ▶</button>
+                <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">◀ 왼쪽 조향</button>
+                <button ontouchstart="practicalAccelerate()" onclick="practicalAccelerate()" class="py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-800 text-white font-black text-xs shadow">▲ 가속</button>
+                <button onclick="practicalReverse()" class="py-3.5 rounded-2xl bg-indigo-600 active:bg-indigo-800 text-white font-black text-xs shadow">↔ 전·후진</button>
+                <button ontouchstart="practicalBrake()" onclick="practicalBrake()" class="py-3.5 rounded-2xl bg-amber-500 active:bg-amber-700 text-white font-black text-xs shadow">■ 브레이크</button>
+                <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">오른쪽 조향 ▶</button>
               </div>
             </div>
 
@@ -3176,67 +3254,106 @@
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
       canvas.width = rect.width || 360;
-      canvas.height = rect.height || 220;
+      canvas.height = rect.height || 280;
       const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = canvas.width, h = canvas.height;
       const routeObj = DRIVING_ROUTES.find(r => r.id === state.routeId) || DRIVING_ROUTES[0];
 
-      ctx.fillStyle = state.mode === 'drive' ? routeObj.bgColor : '#1e293b';
-      ctx.fillRect(0, 0, w, h);
-
-      const laneW = w / 3;
-      ctx.strokeStyle = '#94a3b8';
-      ctx.setLineDash([12, 12]);
-      ctx.lineWidth = 2;
-      for (let i = 1; i < 3; i++) {
-        ctx.beginPath();
-        ctx.moveTo(laneW * i, 0);
-        ctx.lineTo(laneW * i, h);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = 'rgba(255,255,255,0.18)';
-      ctx.fillRect(10, 10, w - 20, 10);
-      ctx.fillStyle = '#10b981';
-      ctx.fillRect(10, 10, (w - 20) * (state.progress / 100), 10);
-
-      ctx.font = '26px sans-serif';
-      ctx.textAlign = 'center';
-      state.obstacles.forEach(obs => {
-        ctx.fillText(state.mode === 'drive' ? '🚙' : '🚧', laneW * obs.lane + laneW / 2, obs.y);
-      });
-
-      const carEmoji = currentUser.equippedCar ? currentUser.equippedCar.icon : '🚗';
-      ctx.font = '32px sans-serif';
-      ctx.fillText(carEmoji, laneW * state.lane + laneW / 2, h - 26);
       if (state.mode === 'drive') {
-        ctx.font = 'bold 13px sans-serif';
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'right';
-        ctx.fillText(state.reverse ? '↙ 후진' : '⬆ 전진', w - 14, h - 12);
+        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+        sky.addColorStop(0, '#7dd3fc'); sky.addColorStop(1, '#e0f2fe');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#86b88a'; ctx.fillRect(0, h * 0.48, w, h * 0.52);
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.43, h * 0.43); ctx.lineTo(w * 0.57, h * 0.43);
+        ctx.lineTo(w * 1.04, h); ctx.lineTo(-w * 0.04, h); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(w * 0.43, h * 0.43); ctx.lineTo(-w * 0.04, h); ctx.moveTo(w * 0.57, h * 0.43); ctx.lineTo(w * 1.04, h); ctx.stroke();
+
+        // Perspective lane dividers and road markings scroll with the car.
+        for (let lane = 1; lane <= 2; lane++) {
+          const topX = w * (0.43 + lane * 0.07);
+          const bottomX = w * (0.18 + lane * 0.32);
+          ctx.strokeStyle = 'rgba(255,255,255,.78)'; ctx.lineWidth = 2; ctx.setLineDash([13, 13]);
+          ctx.lineDashOffset = -(state.roadScroll || 0) % 26;
+          ctx.beginPath(); ctx.moveTo(topX, h * 0.43); ctx.lineTo(bottomX, h); ctx.stroke();
+        }
+        ctx.setLineDash([]); ctx.lineDashOffset = 0;
+
+        // Roadside scenery creates depth and a sense of forward movement.
+        for (let i = 0; i < 9; i++) {
+          const depth = ((i * 0.13 + ((state.roadScroll || 0) * 0.002)) % 1);
+          const y = h * (0.40 + depth * 0.62);
+          const scale = 0.18 + depth * 0.9;
+          const leftX = w * (0.40 - depth * 0.38), rightX = w * (0.60 + depth * 0.38);
+          ctx.fillStyle = i % 2 ? '#166534' : '#15803d';
+          ctx.beginPath(); ctx.arc(leftX - 12 * scale, y, 12 * scale, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(rightX + 12 * scale, y - 4 * scale, 13 * scale, 0, Math.PI * 2); ctx.fill();
+          if (i % 3 === 0) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(leftX - 34 * scale, y - 35 * scale, 20 * scale, 35 * scale);
+            ctx.fillRect(rightX + 16 * scale, y - 42 * scale, 25 * scale, 42 * scale);
+          }
+        }
+
+        // Other vehicles approach through the perspective road.
+        (state.obstacles || []).forEach(obs => {
+          const depth = Math.max(0, Math.min(1, obs.y / h));
+          const roadHalf = w * (0.07 + depth * 0.48);
+          const center = w / 2 + (obs.lane - 1) * roadHalf * 0.62;
+          ctx.font = (14 + depth * 23) + 'px sans-serif';
+          ctx.textAlign = 'center'; ctx.fillText('🚙', center, obs.y);
+        });
+
+        const steer = Math.max(-1, Math.min(1, state.steer || 0));
+        const carX = w / 2 + steer * w * 0.29;
+        const carY = h - 34;
+        ctx.font = '48px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(currentUser.equippedCar ? currentUser.equippedCar.icon : '🚗', carX, carY);
+        ctx.fillStyle = 'rgba(15,23,42,.72)';
+        ctx.fillRect(8, 8, 154, 42);
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(state.reverse ? 'R · 후진' : 'D · 전진', 17, 24);
+        ctx.fillText('속도 ' + Math.max(0, Math.round(35 + (state.speedOffset || 0) * 22)) + ' km/h', 17, 40);
+        ctx.fillStyle = 'rgba(15,23,42,.65)'; ctx.fillRect(w - 112, 8, 104, 24);
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(routeObj.name, w - 60, 24);
+        return;
       }
+
+      // Driving-license practical test scene.
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, w, h);
+      const laneW = w / 3;
+      ctx.strokeStyle = '#94a3b8'; ctx.setLineDash([12, 12]); ctx.lineWidth = 2;
+      for (let i = 1; i < 3; i++) { ctx.beginPath(); ctx.moveTo(laneW * i, 0); ctx.lineTo(laneW * i, h); ctx.stroke(); }
+      ctx.setLineDash([]);
+      ctx.font = '26px sans-serif'; ctx.textAlign = 'center';
+      (state.obstacles || []).forEach(obs => ctx.fillText('🚧', laneW * obs.lane + laneW / 2, obs.y));
+      ctx.font = '32px sans-serif';
+      ctx.fillText(currentUser.equippedCar ? currentUser.equippedCar.icon : '🚗', laneW * state.lane + laneW / 2, h - 26);
     }
 
     function practicalMoveLeft() {
       if (!practicalState.active) return;
-      practicalState.lane = Math.max(0, practicalState.lane - 1);
+      if (practicalState.mode === 'drive') practicalState.steer = Math.max(-1, (practicalState.steer || 0) - 0.16);
+      else practicalState.lane = Math.max(0, practicalState.lane - 1);
     }
 
     function practicalMoveRight() {
       if (!practicalState.active) return;
-      practicalState.lane = Math.min(2, practicalState.lane + 1);
+      if (practicalState.mode === 'drive') practicalState.steer = Math.min(1, (practicalState.steer || 0) + 0.16);
+      else practicalState.lane = Math.min(2, practicalState.lane + 1);
     }
 
     function practicalAccelerate() {
       if (!practicalState.active) return;
-      practicalState.speedOffset = Math.min(2.5, practicalState.speedOffset + 0.5);
+      practicalState.speedOffset = Math.min(3.5, practicalState.speedOffset + 0.35);
     }
 
     function practicalBrake() {
       if (!practicalState.active) return;
-      practicalState.speedOffset = Math.max(-1.2, practicalState.speedOffset - 0.5);
+      practicalState.speedOffset = Math.max(-1.5, practicalState.speedOffset - 0.55);
     }
 
     function practicalReverse() {
@@ -3335,19 +3452,20 @@
       const driveBox = document.getElementById('road-drive-box');
       if (driveBox) driveBox.classList.remove('hidden');
 
-      practicalState = { active: true, lane: 1, progress: 0, speedOffset: 0, obstacles: [], score: 100, mode: 'drive', routeId: route.id, reverse: false };
+      practicalState = { active: true, lane: 1, steer: 0, progress: 0, speedOffset: 0, speed: 0, roadScroll: 0, obstacles: [], score: 100, mode: 'drive', routeId: route.id, reverse: false };
       const canvas = document.getElementById('road-drive-canvas');
 
       const timer = setInterval(() => {
         if (!practicalState.active) return;
         const spd = Math.max(0.5, 1.1 + practicalState.speedOffset * 0.35);
-        practicalState.progress = Math.max(0, Math.min(100, practicalState.progress + (practicalState.reverse ? -spd : spd)));
-        if (Math.random() < 0.085) {
-          practicalState.obstacles.push({ lane: Math.floor(Math.random() * 3), y: 20 });
-        }
-        practicalState.obstacles.forEach(o => o.y += (5.5 + practicalState.speedOffset * 1.4));
+        practicalState.progress = Math.min(100, practicalState.progress + spd);
+        practicalState.speed = spd;
+        practicalState.roadScroll = (practicalState.roadScroll || 0) + spd * (practicalState.reverse ? -0.55 : 1);
+        if (Math.random() < 0.075) practicalState.obstacles.push({ lane: Math.floor(Math.random() * 3), y: 95 });
+        practicalState.obstacles.forEach(o => o.y += (2.2 + spd * 1.6));
         practicalState.obstacles = practicalState.obstacles.filter(o => {
-          if (o.y > 165 && o.y < 205 && o.lane === practicalState.lane) {
+          const obstacleRoadX = (o.lane - 1) * 0.62;
+          if (o.y > 205 && o.y < 255 && Math.abs(obstacleRoadX - (practicalState.steer || 0)) < 0.27) {
             practicalState.score = Math.max(30, practicalState.score - 15);
             showToast('💥 NPC 차량과 접촉 사고 발생! 보험금 청구 접수 (-15점)', 'amber');
             return false;
@@ -5460,6 +5578,7 @@
       fillHintIngredients,
       attemptRecipeDiscovery,
       buyIngredient,
+      buyRecipeIngredients,
       cookRecipe,
       sellSingleDish,
       sellAllDishes,
