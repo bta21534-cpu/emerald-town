@@ -5108,9 +5108,16 @@
                         <div class="text-[11px] font-bold text-sky-700">친밀도 ${p.affection}% · 배부름 ${p.hunger}%</div>
                       </div>
                     </div>
-                    <div class="grid grid-cols-3 gap-1.5">
+                    ${p.lastWalkAt && Date.now() - p.lastWalkAt < 120000 ? `
+                      <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-center">
+                        <div class="text-[10px] font-black text-emerald-800 mb-1">🌳 산책 중 · 목줄을 잡고 함께 걷는 모습</div>
+                        <div class="flex items-center justify-center gap-1 text-3xl"><span class="pet-walk-figure">🧍</span><span class="pet-leash"></span><span class="pet-walk-figure">${p.icon}</span></div>
+                      </div>
+                    ` : ''}
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                       <button onclick="interactPet(${idx}, 'feed')" class="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">🍖 밥주기</button>
                       <button onclick="interactPet(${idx}, 'play')" class="py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">🎾 놀아주기</button>
+                      <button onclick="interactPet(${idx}, 'toy')" class="py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 text-xs font-bold">🧸 장난감</button>
                       <button onclick="interactPet(${idx}, 'walk')" class="py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold">🌳 산책</button>
                     </div>
                   </div>
@@ -5192,8 +5199,15 @@
       } else if (action === 'walk') {
         p.affection = Math.min(100, (p.affection || 70) + 15);
         p.hunger = Math.max(10, (p.hunger || 80) - 12);
+        p.lastWalkAt = Date.now();
+        p.walkCount = (p.walkCount || 0) + 1;
         const bonus = 15000 + (p.level || 1) * 5000;
         addGold(bonus, `🌳 ${p.name} 산책 중 행운의 용돈 발견!`);
+      } else if (action === 'toy') {
+        p.affection = Math.min(100, (p.affection || 70) + 16);
+        p.hunger = Math.max(10, (p.hunger || 80) - 6);
+        p.toyPlayCount = (p.toyPlayCount || 0) + 1;
+        showToast(`🧸 ${p.name}와(과) 장난감으로 신나게 놀았습니다!`, 'violet');
       }
       if (p.affection >= 100) {
         p.level = (p.level || 1) + 1;
