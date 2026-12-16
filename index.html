@@ -627,6 +627,7 @@
       if (typeof user.lastAttendanceDate === 'undefined') user.lastAttendanceDate = null;
       if (typeof user.roomNumber === 'undefined') user.roomNumber = '';
       if (typeof user.profilePhoto === 'undefined') user.profilePhoto = '';
+      if (typeof user.displayName !== 'string' || !user.displayName.trim()) user.displayName = user.nickname;
       if (typeof user.jobSelectedAt === 'undefined') user.jobSelectedAt = user.job ? Date.now() : null;
       checkMidnightStaminaReset(user, false);
 
@@ -674,6 +675,30 @@
           console.warn("Cloud sync warning:", err);
         }
       }
+    }
+
+    function escapeProfileText(value) {
+      return String(value == null ? '' : value).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;').split("'").join('&#39;');
+    }
+
+    async function updateDisplayName() {
+      if (!currentUser) return;
+      const input = document.getElementById('profile-display-name');
+      const nextName = String(input ? input.value : '').trim().split(' ').filter(Boolean).join(' ');
+      if (!nextName) {
+        showToast('표시할 이름을 입력해 주세요.', 'rose');
+        if (input) input.focus();
+        return;
+      }
+      if (nextName.length > 20) {
+        showToast('이름은 20자 이내로 입력해 주세요.', 'rose');
+        if (input) input.focus();
+        return;
+      }
+      currentUser.displayName = nextName;
+      await saveCurrentUser();
+      showToast('프로필 이름이 변경되었습니다.', 'emerald');
+      if (activeTab === 'profile') renderProfileView();
     }
 
     function formatKRW(amount) {
@@ -729,7 +754,7 @@
     function updateTopHeader() {
       if (!currentUser) return;
       checkMidnightStaminaReset(currentUser, false);
-      document.getElementById('header-nickname').textContent = currentUser.nickname;
+      document.getElementById('header-nickname').textContent = currentUser.displayName || currentUser.nickname;
       document.getElementById('header-gold').textContent = formatKRW(currentUser.gold);
       document.getElementById('header-stamina').textContent = `${currentUser.stamina} / ${currentUser.maxStamina}`;
       const badge = document.getElementById('header-job-badge');
@@ -1348,7 +1373,12 @@
                     <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold">50F VIP MEMBER</span>
                     <span class="text-xs text-sky-100">클라우드 동기화 완료</span>
                   </div>
-                  <h2 class="text-2xl sm:text-3xl font-black mt-1">${u.nickname}</h2>
+                  <h2 class="text-2xl sm:text-3xl font-black mt-1">${escapeProfileText(u.displayName || u.nickname)}</h2>
+                  <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <input id="profile-display-name" type="text" maxlength="20" value="${escapeProfileText(u.displayName || u.nickname)}" aria-label="프로필 이름" placeholder="새 이름 입력" class="min-w-0 flex-1 sm:flex-none w-full sm:w-48 px-3 py-2 rounded-xl bg-white/95 text-slate-900 text-sm font-bold border border-white/60 focus:outline-none focus:ring-2 focus:ring-amber-300" />
+                    <button type="button" onclick="updateDisplayName()" class="px-4 py-2 rounded-xl bg-white text-sky-700 text-xs font-extrabold shadow hover:bg-sky-50">이름 변경</button>
+                  </div>
+                  <p class="text-[10px] text-sky-100 mt-1">로그인 닉네임은 유지되며 프로필에 표시되는 이름만 변경됩니다. (최대 20자)</p>
                   <p class="text-xs sm:text-sm text-emerald-100 font-medium mt-0.5">
                     직업: <strong>${u.job ? u.job.title : '미취업 (직업 탭에서 선택)'}</strong> · 인테리어 점수: <strong>${homeScore}점</strong>
                   </p>
@@ -5703,6 +5733,7 @@ c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="left";c.fillText("
       handleProfilePhotoUpload,
       applyPresetProfilePhoto,
       clearProfilePhoto,
+      updateDisplayName,
       setHomeSubTab,
       selectHomeSlot,
       buyHomeItem,
