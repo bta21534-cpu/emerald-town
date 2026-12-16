@@ -300,6 +300,8 @@
     let auth = null;
     let fbUser = null;
     let allServerUsersMap = {};
+    let adminUsersSyncStatus = 'loading';
+    let adminUsersSyncError = '';
     let townLiveFeed = [];
     let unsubscribeUsersListener = null;
     let unsubscribeFeedListener = null;
@@ -436,6 +438,8 @@
             }
           });
           allServerUsersMap = updated;
+          adminUsersSyncStatus = 'synced';
+          adminUsersSyncError = '';
           saveLocalUsers(updated);
 
           if (currentUser && updated[currentUser.nickname]) {
@@ -455,8 +459,14 @@
           }
           if (currentUser && activeTab === 'ranking') renderRankingView();
           if (currentUser && activeTab === 'profile') renderProfileView();
+          if (currentUser && activeTab === 'admin') renderAdminView();
         },
-        (err) => console.warn('Users snapshot error:', err)
+        (err) => {
+          adminUsersSyncStatus = 'error';
+          adminUsersSyncError = err?.message || '회원 목록을 서버에서 불러오지 못했습니다.';
+          console.warn('Users snapshot error:', err);
+          if (currentUser && activeTab === 'admin') renderAdminView();
+        }
       );
 
       unsubscribeFeedListener = onSnapshot(
@@ -1316,6 +1326,7 @@
                 <span class="px-2.5 py-1 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black">👑 MASTER ADMINISTRATOR</span>
                 <h2 class="text-xl sm:text-2xl font-black text-sky-950 mt-2">회원 관리 센터</h2>
                 <p class="text-xs text-slate-600 mt-1">한시화 32 전용 · 전체 회원 조회 및 골드 지급</p>
+                <p class="text-[11px] mt-2 ${adminUsersSyncStatus === 'error' ? 'text-rose-600' : 'text-emerald-700'}">${adminUsersSyncStatus === 'error' ? '서버 동기화 오류: ' + escapeProfileText(adminUsersSyncError) : adminUsersSyncStatus === 'synced' ? '● 서버 회원 목록 실시간 동기화 중' : '○ 서버 회원 목록 연결 중…'}</p>
               </div>
               <div class="rounded-2xl bg-white border border-amber-200 px-5 py-3 text-center">
                 <div class="text-[11px] font-bold text-amber-800">가입 회원</div>
@@ -1613,7 +1624,7 @@
         } catch (e) {}
       }
       showToast(`👑 [${targetNick}] 회원의 체력을 ${target.maxStamina} 전부 회복시켰습니다!`, 'emerald');
-      renderProfileView();
+      if (activeTab === 'admin') renderAdminView(); else renderProfileView();
     }
 
     async function adminDeleteUser(targetNick) {
