@@ -2967,6 +2967,50 @@
     /*************************************************************************
      * 9. GARAGE, WASD + TOUCH DRIVING, GAS/INSURANCE/REPAIR/CAR WASH & DEALERSHIP
      *************************************************************************/
+
+    // 실제 판매 모델 라인업: 기준 시장가격(marketPrice)의 50%를 게임 판매가로 적용.
+    // 중고차는 중고 시세를 기준으로 다시 50% 할인합니다.
+    const REAL_CAR_GROUPS = [
+      { tier: '저가', cars: [
+        ['kia_morning','기아 모닝','경차',14000000,175,'🚗'],['hyundai_casper','현대 캐스퍼','경차 SUV',15000000,180,'🚙'],
+        ['chevrolet_spark','쉐보레 스파크','경차',11000000,165,'🚗'],['kia_ray','기아 레이','경차',15000000,170,'🚐'],
+        ['hyundai_avante','현대 아반떼','준중형 세단',22000000,200,'🚘'],['kia_k3','기아 K3','준중형 세단',21000000,195,'🚘'],
+        ['renault_sm6','르노 SM6','중형 세단',30000000,210,'🚘'],['kgm_tivoli','KGM 티볼리','소형 SUV',24000000,190,'🚙'],
+        ['hyundai_venue','현대 베뉴','소형 SUV',22000000,185,'🚙'],['kia_seltos','기아 셀토스','소형 SUV',28000000,200,'🚙'],
+        ['hyundai_kona','현대 코나','소형 SUV',29000000,205,'🚙'],['chevrolet_trax','쉐보레 트랙스 크로스오버','소형 SUV',25000000,195,'🚙']
+      ]},
+      { tier: '중고가', cars: [
+        ['hyundai_sonata','현대 쏘나타','중형 세단',35000000,220,'🚘'],['kia_k5','기아 K5','중형 세단',34000000,225,'🚘'],
+        ['hyundai_grandeur','현대 그랜저','준대형 세단',45000000,240,'🚘'],['kia_k8','기아 K8','준대형 세단',43000000,235,'🚘'],
+        ['genesis_g70','제네시스 G70','스포츠 세단',50000000,250,'🏎️'],['genesis_g80','제네시스 G80','대형 세단',65000000,250,'🚘'],
+        ['hyundai_tucson','현대 투싼','준중형 SUV',35000000,210,'🚙'],['kia_sportage','기아 스포티지','준중형 SUV',36000000,215,'🚙'],
+        ['hyundai_santafe','현대 싼타페','중형 SUV',43000000,215,'🚙'],['kia_sorento','기아 쏘렌토','중형 SUV',45000000,220,'🚙'],
+        ['hyundai_ioniq5','현대 아이오닉 5','전기 SUV',55000000,185,'⚡'],['kia_ev6','기아 EV6','전기 SUV',55000000,190,'⚡'],
+        ['tesla_model3','테슬라 모델 3','전기 세단',60000000,225,'⚡'],['volvo_xc60','볼보 XC60','수입 SUV',75000000,220,'🚙']
+      ]},
+      { tier: '초고가', cars: [
+        ['genesis_gv80','제네시스 GV80','럭셔리 SUV',85000000,240,'🚙'],['genesis_gv90','제네시스 GV90','럭셔리 전기 SUV',120000000,240,'⚡'],
+        ['mercedes_eclass','메르세데스-벤츠 E클래스','프리미엄 세단',90000000,250,'🚘'],['mercedes_sclass','메르세데스-벤츠 S클래스','플래그십 세단',180000000,250,'👑'],
+        ['bmw_5series','BMW 5시리즈','프리미엄 세단',85000000,250,'🚘'],['bmw_7series','BMW 7시리즈','플래그십 세단',170000000,250,'👑'],
+        ['bmw_x5','BMW X5','프리미엄 SUV',130000000,245,'🚙'],['bmw_x7','BMW X7','대형 럭셔리 SUV',160000000,245,'🚙'],
+        ['audi_a6','아우디 A6','프리미엄 세단',85000000,245,'🚘'],['audi_r8','아우디 R8','슈퍼카',250000000,330,'🏎️'],
+        ['porsche_cayenne','포르쉐 카이엔','럭셔리 SUV',150000000,270,'🚙'],['porsche_911','포르쉐 911 카레라','스포츠카',190000000,295,'🏎️'],
+        ['ferrari_296','페라리 296 GTB','슈퍼카',450000000,330,'🏎️'],['lamborghini_urus','람보르기니 우루스','슈퍼 SUV',350000000,305,'🏁'],
+        ['rolls_royce_ghost','롤스로이스 고스트','초호화 세단',500000000,250,'👑'],['bentley_continental','벤틀리 컨티넨탈 GT','럭셔리 쿠페',400000000,300,'🏎️'],
+        ['mclaren_750s','맥라렌 750S','슈퍼카',400000000,330,'🏎️'],['bugatti_tourbillon','부가티 투르비용','하이퍼카',5000000000,445,'🚀']
+      ]},
+      { tier: '중고차', cars: [
+        ['used_morning','중고 기아 모닝','중고 경차',7000000,160,'🚗'],['used_ray','중고 기아 레이','중고 경차',8000000,165,'🚐'],
+        ['used_avante','중고 현대 아반떼','중고 준중형',11000000,185,'🚘'],['used_k3','중고 기아 K3','중고 준중형',10000000,180,'🚘'],
+        ['used_sonata','중고 현대 쏘나타','중고 중형 세단',16000000,200,'🚘'],['used_k5','중고 기아 K5','중고 중형 세단',17000000,205,'🚘'],
+        ['used_grandeur','중고 현대 그랜저','중고 준대형',22000000,215,'🚘'],['used_k7','중고 기아 K7','중고 준대형',18000000,210,'🚘'],
+        ['used_sportage','중고 기아 스포티지','중고 SUV',19000000,195,'🚙'],['used_sorento','중고 기아 쏘렌토','중고 SUV',24000000,205,'🚙'],
+        ['used_santafe','중고 현대 싼타페','중고 SUV',22000000,200,'🚙'],['used_g80','중고 제네시스 G80','중고 럭셔리 세단',35000000,230,'🚘'],
+        ['used_bmw3','중고 BMW 3시리즈','중고 수입 세단',30000000,235,'🚘'],['used_benz_c','중고 벤츠 C클래스','중고 수입 세단',32000000,230,'🚘'],
+        ['used_tesla3','중고 테슬라 모델 3','중고 전기차',35000000,220,'⚡'],['used_porsche','중고 포르쉐 911','중고 스포츠카',110000000,275,'🏎️'],
+        ['used_range_rover','중고 레인지로버','중고 럭셔리 SUV',90000000,245,'🚙'],['used_ferrari','중고 페라리 488','중고 슈퍼카',220000000,310,'🏁']
+      ]}
+    ];
     const CARS_CATALOG = [
       { id: 'car_starter', tier: '기본 지급', name: '에메랄드 엔트리 세단', price: 0, bonus: 25000, speed: '180 km/h', icon: '🚗' },
       { id: 'car_1', tier: '중저가', name: '스카이 컴팩트 해치백', price: 1500000, bonus: 40000, speed: '195 km/h', icon: '🚙' },
@@ -2998,6 +3042,11 @@
       { id: 'sp_dump', tier: '특수차량', name: '대형 덤프트럭 25톤', price: 33500000, bonus: 640000, speed: '90 km/h', icon: '🚛', licenseType: 'special' },
       { id: 'sp_roller', tier: '특수차량', name: '도로 포장 롤러', price: 21000000, bonus: 420000, speed: '저속 작업형', icon: '🚜', licenseType: 'special' }
     ];
+    REAL_CAR_GROUPS.forEach(group => group.cars.forEach(([id,name,modelType,marketPrice,maxSpeed,icon]) => {
+      const price = Math.round((marketPrice * 0.5) / 10000) * 10000;
+      CARS_CATALOG.push({ id: 'real_' + id, tier: group.tier, name, modelType, marketPrice, price, bonus: Math.max(25000, Math.round(price * 0.018 / 1000) * 1000), speed: maxSpeed + ' km/h', icon, vehicleType: group.tier === '중고차' ? 'used' : 'new', priceBasis: 'market-price-50-percent' });
+    }));
+
 
     const DRIVING_ROUTES = [
       { id: 'route_coast', name: '에메랄드 해안도로', desc: '푸른 바다와 야자수를 따라 달리는 기본 코스', mult: 1.0, icon: '🌊', bgColor: '#0284c7' },
@@ -3338,21 +3387,30 @@
           </div>
         `;
       } else {
-        const tiers = ['중저가', '고가', '초고가', '특수차량'];
+
+        const tiers = ['중고차', '저가', '중저가', '중고가', '고가', '초고가', '특수차량'];
+        const tierLabels = { '중고차':'♻️ 중고차', '저가':'🚗 저가 차량', '중저가':'🚙 기존 중저가', '중고가':'🚘 중고가 차량', '고가':'✨ 기존 고가', '초고가':'👑 초고가 차량', '특수차량':'🏗️ 특수 차량' };
         box.innerHTML = `
           <div class="space-y-5">
+            <section class="glass-card rounded-3xl p-4 sm:p-5">
+              <h3 class="text-lg font-black text-sky-950">🛒 에메랄드 자동차 매매센터</h3>
+              <p class="text-xs text-slate-600 mt-1">실제 판매 중인 자동차 모델을 추가했습니다. 새 차는 신차 기준가, 중고차는 중고 시세 기준가에서 각각 50% 할인된 게임 가격으로 구매할 수 있습니다.</p>
+              <p class="text-[11px] text-amber-700 mt-2">※ 가격은 모델·연식·트림·옵션·시장 변동에 따라 달라지는 참고 기준가이며, 게임용으로 단순화한 금액입니다.</p>
+            </section>
             ${tiers.map(tier => {
               const tierCars = CARS_CATALOG.filter(c => c.tier === tier);
-              const badgeColor = tier === '중저가' ? 'bg-sky-100 text-sky-800' : tier === '고가' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900';
+              if (!tierCars.length) return '';
+              const badgeColor = tier === '중고차' ? 'bg-amber-100 text-amber-900' : tier === '초고가' ? 'bg-violet-100 text-violet-900' : tier === '특수차량' ? 'bg-orange-100 text-orange-900' : 'bg-sky-100 text-sky-800';
               return `
                 <div class="space-y-2.5">
                   <div class="flex items-center gap-2">
-                    <span class="px-3 py-1 rounded-full ${badgeColor} text-xs font-black">${tier} 라인업</span>
+                    <span class="px-3 py-1 rounded-full ${badgeColor} text-xs font-black">${tierLabels[tier] || tier}</span>
                     <span class="text-xs text-slate-400">총 ${tierCars.length}종</span>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     ${tierCars.map(car => {
                       const owned = u.cars.some(c => c.id === car.id);
+                      const isHalfPrice = car.priceBasis === 'market-price-50-percent';
                       return `
                         <div class="glass-card rounded-3xl p-4 flex flex-col justify-between gap-3">
                           <div class="flex items-center justify-between">
@@ -3361,7 +3419,9 @@
                           </div>
                           <div>
                             <div class="font-black text-base text-slate-900">${car.name}</div>
-                            <div class="text-xs text-emerald-600 font-bold mt-0.5">기본 드라이브 보너스: +${formatKRW(car.bonus)}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">${car.modelType || (car.licenseType === 'special' ? '특수 작업 차량' : '차량')}</div>
+                            <div class="text-xs text-emerald-600 font-bold mt-1">기본 드라이브 보너스: +${formatKRW(car.bonus)}</div>
+                            ${isHalfPrice ? `<div class="text-[11px] text-slate-400 line-through mt-1">기준가 ${formatKRW(car.marketPrice)}</div><div class="text-[11px] font-black text-rose-600">50% 할인</div>` : ''}
                             <div class="text-sm font-black text-sky-900 mt-1">${formatKRW(car.price)}</div>
                           </div>
                           <button onclick="buyCar('${car.id}')" ${owned ? 'disabled' : ''}
@@ -3377,6 +3437,7 @@
             }).join('')}
           </div>
         `;
+
       }
     }
 
