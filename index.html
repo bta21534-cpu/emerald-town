@@ -3049,13 +3049,13 @@
               <p class="text-xs text-slate-500">차고에서 차량에 탑승한 뒤 전용 도로에서 운전석 시점으로 직접 주행하세요.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button onclick="setGarageSubTab('mygarage')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'mygarage' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">내 차고 & 도로주행</button>
-              <button onclick="setGarageSubTab('care')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'care' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">⛽ 주유/보험/정비</button>
-              <button onclick="setGarageSubTab('license1')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'license1' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🚘 1종 보통 면허 ${lic.practicalPassed ? '✅' : '📝'}</button>
-              <button onclick="setGarageSubTab('license2')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'license2' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🚗 2종 보통 면허 ${lic.secondClassPracticalPassed ? '✅' : '📝'}</button>
-              <button onclick="setGarageSubTab('licensespecial')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'licensespecial' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🏗️ 특수 면허 ${lic.specialPracticalPassed ? '✅' : '📝'}</button>
+              <button onclick="setGarageSubTab('care')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'care' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">⛽ 주유소</button>
+              <button onclick="setGarageSubTab('parking')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'parking' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🅿️ 주차장</button>
+              <button onclick="setGarageSubTab('owned')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'owned' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🚘 소유 차량</button>
+              <button onclick="setGarageSubTab('dealer')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'dealer' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🛒 차량구매 (${CARS_CATALOG.length}종)</button>
+              <button onclick="setGarageSubTab('mygarage')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'mygarage' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🛣️ 도로</button>
+              <button onclick="setGarageSubTab('licenseHub')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${['licenseHub','license1','license2','licensespecial'].includes(garageSubTab) ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🪪 운전면허</button>
               <button onclick="setGarageSubTab('worksite')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'worksite' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">🏗️ 공사 현장</button>
-              <button onclick="setGarageSubTab('dealer')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'dealer' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">딜러샵 (${CARS_CATALOG.length}종)</button>
             </div>
           </div>
           <div id="garage-sub-content"></div>
@@ -3084,7 +3084,25 @@
       const care = u.carCare || { fuel: 100, condition: 100, cleanliness: 100, insured: false };
       const selectedRoute = DRIVING_ROUTES.find(r => r.id === u.selectedRouteId) || DRIVING_ROUTES[0];
 
-      if (garageSubTab === 'mygarage') {
+      if (garageSubTab === 'parking' || garageSubTab === 'owned') {
+        const cars = Array.isArray(u.cars) ? u.cars : [];
+        const isParking = garageSubTab === 'parking';
+        box.innerHTML = `
+          <section class="glass-card rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between"><h3 class="text-lg font-black text-sky-950">${isParking ? '🅿️ 에메랄드 타운 주차장' : '🚘 내가 소유한 차량'}</h3><span class="text-xs font-bold text-sky-700">${cars.length}대</span></div>
+            <p class="text-xs text-slate-600">${isParking ? '보유 차량이 주차되어 있습니다. 원하는 차량을 선택해 탑승하세요.' : '구매하거나 선물 받은 차량을 확인하고 관리할 수 있습니다.'}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${cars.map(car => { const active=u.equippedCar && u.equippedCar.id===car.id; return `
+              <article class="rounded-2xl border border-sky-100 bg-white p-4"><div class="text-3xl">${car.icon||'🚗'}</div><b class="block mt-2 text-sm">${car.name}</b><p class="text-xs text-slate-500 mt-1">${active?'현재 탑승 차량':(car.tier||'보유 차량')}</p>
+              <div class="flex gap-2 mt-3"><button onclick="equipCar('${car.id}')" class="flex-1 rounded-xl py-2 text-xs font-bold ${active?'bg-emerald-600 text-white':'bg-sky-100 text-sky-800'}">${active?'탑승 중':'탑승하기'}</button><button onclick="openGiftCarModal('${car.id}')" ${car.id==='car_starter'?'disabled':''} class="rounded-xl px-3 py-2 text-xs font-bold bg-amber-100 text-amber-900 disabled:opacity-40">선물</button></div></article>`; }).join('')}</div>
+          </section>`;
+      } else if (garageSubTab === 'licenseHub') {
+        box.innerHTML = `
+          <section class="glass-card rounded-3xl p-5 space-y-4"><h3 class="text-lg font-black text-sky-950">🪪 운전면허 관리</h3><p class="text-xs text-slate-600">필기시험 없이 각 면허의 실기시험에 합격하면 면허증을 취득합니다.</p><div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button onclick="setGarageSubTab('license1')" class="rounded-2xl border p-4 text-left"><b>🚘 1종 보통</b><span class="block text-xs mt-2">${u.license.practicalPassed?'✅ 취득 완료':'실기시험 미응시'}</span></button>
+            <button onclick="setGarageSubTab('license2')" class="rounded-2xl border p-4 text-left"><b>🚗 2종 보통</b><span class="block text-xs mt-2">${u.license.secondClassPracticalPassed?'✅ 취득 완료':'실기시험 미응시'}</span></button>
+            <button onclick="setGarageSubTab('licensespecial')" class="rounded-2xl border p-4 text-left"><b>🏗️ 특수 면허</b><span class="block text-xs mt-2">${u.license.specialPracticalPassed?'✅ 취득 완료':'실기시험 미응시'}</span></button>
+          </div></section>`;
+      } else if (garageSubTab === 'mygarage') {
         box.innerHTML = `
           <div class="space-y-4">
             <!-- Equipped Car & Status Bars -->
@@ -3241,7 +3259,7 @@
       } else if (garageSubTab === 'worksite') {
         box.innerHTML = '<div class="space-y-4"><section class="glass-card rounded-3xl p-5 border-2 border-amber-200"><h3 class="text-lg font-black">🏗️ 에메랄드 타운 건설 현장</h3><p class="text-xs text-slate-600 mt-1">굴착·토목·자재 운반·도로 정비 작업 구역입니다.</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 text-center"><div class="bg-amber-50 rounded-xl p-3">🚧<b class="block text-xs">토목</b></div><div class="bg-amber-50 rounded-xl p-3">🕳️<b class="block text-xs">굴착</b></div><div class="bg-amber-50 rounded-xl p-3">📦<b class="block text-xs">운반</b></div><div class="bg-amber-50 rounded-xl p-3">🛣️<b class="block text-xs">포장</b></div></div></section><div id="worksite-vehicles" class="glass-card rounded-2xl p-4 space-y-3"></div><div class="glass-card rounded-2xl p-4 space-y-3"><div class="flex justify-between"><b class="text-sm">작업 구역</b><span id="worksite-progress" class="text-xs">대기 중</span></div><canvas id="worksite-canvas" class="w-full h-64 rounded-xl bg-slate-800"></canvas><div class="grid grid-cols-3 gap-2"><button onclick="worksiteControl(\'left\')" class="bg-sky-600 text-white rounded-xl py-3 text-xs">◀ 좌</button><button onclick="worksiteControl(\'action\')" class="bg-amber-600 text-white rounded-xl py-3 text-xs">🛠️ 작업</button><button onclick="worksiteControl(\'right\')" class="bg-sky-600 text-white rounded-xl py-3 text-xs">우 ▶</button></div><p class="text-xs text-slate-500">좌우로 위치를 조정하고 작업 버튼으로 자재 5개를 처리하세요.</p></div></div>'; 
         const wsList=document.getElementById('worksite-vehicles');
-        if(!u.license?.specialPracticalPassed){wsList.innerHTML='<b class="text-sm">🔒 특수 면허가 필요합니다.</b><p class="text-xs mt-1">면허시험 탭에서 특수 면허 필기와 실기를 통과하세요.</p><button onclick="setGarageSubTab(\'license\')" class="btn-gradient mt-3 px-4 py-2 rounded-xl text-xs font-bold">특수 면허 시험</button>';}
+        if(!u.license?.specialPracticalPassed){wsList.innerHTML='<b class="text-sm">🔒 특수 면허가 필요합니다.</b><p class="text-xs mt-1">운전면허 메뉴에서 특수 면허 실기시험에 합격하세요.</p><button onclick="setGarageSubTab(\'license\')" class="btn-gradient mt-3 px-4 py-2 rounded-xl text-xs font-bold">특수 면허 시험</button>';}
         else {const owned=u.cars.filter(car=>car.licenseType==='special');wsList.innerHTML='<b class="text-sm">보유 특수 차량 '+owned.length+'대</b>'+ (owned.length?owned.map(car=>'<div class="flex items-center justify-between bg-amber-50 rounded-xl p-3"><b class="text-xs">'+car.icon+' '+car.name+'</b><button onclick="startWorksite(\''+car.id+'\')" class="bg-amber-600 text-white px-3 py-2 rounded-lg text-xs">현장 투입</button></div>').join(''):'<p class="text-xs">딜러샵에서 특수 차량을 구매하세요.</p>');}
         setTimeout(()=>drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState.active?worksiteState:null),40);
       } else if (garageSubTab === 'license1' || garageSubTab === 'license') {
