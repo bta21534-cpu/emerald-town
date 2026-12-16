@@ -289,6 +289,7 @@
      *************************************************************************/
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'emerald-town-50f';
     const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    if (!firebaseConfig?.apiKey) { adminUsersSyncStatus='error'; adminUsersSyncError='Firebase 프로젝트 설정이 연결되지 않았습니다. 다른 기기의 회원 정보를 공유할 수 없습니다.'; }
     const ADMIN_NICKNAMES = ['한시화 32'];
     const LOCAL_DB_KEY = 'emerald_town_50f_users_v3';
     const LOCAL_FEED_KEY = 'emerald_town_50f_feed_v1';
@@ -428,7 +429,7 @@
     }
 
     function startRealtimeListeners() {
-      if (!db || !fbUser) return;
+      if (!db || !fbUser) { adminUsersSyncStatus='error'; adminUsersSyncError='Firebase 인증 또는 데이터베이스 연결이 없습니다.'; if(currentUser&&activeTab==='admin')renderAdminView(); return; }
       if (unsubscribeUsersListener) unsubscribeUsersListener();
       if (unsubscribeFeedListener) unsubscribeFeedListener();
 
@@ -3502,7 +3503,7 @@
       }
     }
 
-    function drawDrivingCanvas(canvas,state){
+    function drawDrivingCanvasFallback(canvas,state){
       if(!canvas)return;const rect=canvas.getBoundingClientRect(),w=Math.max(320,Math.floor(rect.width||360)),H=Math.max(240,Math.floor(rect.height||420));if(canvas.width!==w||canvas.height!==H){canvas.width=w;canvas.height=H;}const c=canvas.getContext('2d'),cx=w/2,route=DRIVING_ROUTES.find(x=>x.id===state.routeId)||DRIVING_ROUTES[0],coast=route.id==='route_coast',city=route.id==='route_sky50';
       const poly=(p,f,st)=>{c.beginPath();p.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));c.closePath();c.fillStyle=f;c.fill();if(st){c.strokeStyle=st;c.lineWidth=2;c.stroke();}},line=(p,col,lw=2)=>{c.beginPath();p.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));c.strokeStyle=col;c.lineWidth=lw;c.stroke();};
       const sky=c.createLinearGradient(0,0,0,H*.55);sky.addColorStop(0,coast?'#50b9e7':'#263d5c');sky.addColorStop(1,'#d7edf0');c.fillStyle=sky;c.fillRect(0,0,w,H);
@@ -3518,7 +3519,36 @@
       c.fillStyle='rgba(8,17,28,.76)';c.fillRect(10,10,128,40);c.fillStyle='#fff';c.font='bold 12px system-ui';c.textAlign='left';c.fillText((state.reverse?'R':'D')+'  '+Math.round(state.speed||0)+' km/h',18,27);c.font='10px system-ui';c.fillText(route.name,18,42);
     }
 
-    function practicalMoveLeft() {
+    const road3DScenes=new WeakMap();let threeModulePromise=null;
+async function buildRoad3D(canvas,st){
+ if(!threeModulePromise)threeModulePromise=import('https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js');
+ const T=await threeModulePromise,R=new T.WebGLRenderer({canvas,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.shadowMap.enabled=true;
+ const S=new T.Scene(),C=new T.PerspectiveCamera(66,1,.1,600);C.position.set(0,2.1,7.8);C.lookAt(0,1,-24);
+ const mat=(c)=>new T.MeshStandardMaterial({color:c,roughness:.8}),asphalt=mat('#343a40'),white=mat('#f0e8d2'),grass=mat('#65864d'),water=mat('#187fa7'),glass=mat('#8bbdca'),body=mat('#dce4e8');
+ S.background=new T.Color('#8cc8e6');S.fog=new T.Fog('#b7d5df',90,300);S.add(new T.HemisphereLight(0xe4f5ff,0x53624d,2));const sun=new T.DirectionalLight(0xffedcf,2.3);sun.position.set(-25,50,20);S.add(sun);
+ const G=new T.Group();S.add(G);const box=(x,y,z,a,b,c,m,parent=G)=>{const o=new T.Mesh(new T.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
+ const road=new T.Mesh(new T.PlaneGeometry(22,520),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.03,-220);G.add(road);
+ for(let side of [-1,1]){const verge=new T.Mesh(new T.PlaneGeometry(28,520),grass);verge.rotation.x=-Math.PI/2;verge.position.set(side*25,-.1,-220);G.add(verge);}
+ for(let i=0;i<35;i++)for(let side of [-1,1])box(side*3.65,.015,-i*15,.13,.025,5,white);
+ const zone=Math.floor((st.progress||0)/12)%5,seed=(st.routeId||'coast')+zone;let n=seed.split('').reduce((a,x)=>a+x.charCodeAt(0),0);const rand=()=>{n=(n*9301+49297)%233280;return n/233280;};
+ if(zone===0||zone===3){const sea=new T.Mesh(new T.PlaneGeometry(220,520),water);sea.rotation.x=-Math.PI/2;sea.position.set(-130,-.12,-220);G.add(sea);const beach=new T.Mesh(new T.PlaneGeometry(28,520),mat('#cdbb91'));beach.rotation.x=-Math.PI/2;beach.position.set(-25,-.09,-220);G.add(beach);}
+ for(let side of [-1,1])for(let i=0;i<24;i++){let z=-i*18-8;if((zone===0||zone===3)&&i%2){box(side*17,2.5,z,5,5,7,mat(i%3?'#e2ded2':'#c9bda7'));box(side*17,5.2,z,5.3,.3,7.3,mat('#a65d48'));}else if(zone===1||zone===4||rand()>.38){let ht=5+rand()*(zone===1||zone===4?27:9),x=side*(17+rand()*4),w=5+rand()*5;box(x,ht/2,z,w,ht,7,mat(['#aab9be','#c7c6bb','#8298a2'][Math.floor(rand()*3)]));for(let y=2;y<ht-1;y+=3)for(let k=-1;k<=1;k++)box(x+k*1.3,y,z+3.52,.65,1,.04,glass);}else{box(side*17,1.3,z,.4,2.6,.4,mat('#73543a'));const crown=new T.Mesh(new T.SphereGeometry(2.4,8,7),mat('#36734d'));crown.position.set(side*17,4,z);G.add(crown);}}
+ if(zone===2||zone===3){for(let x of [-12,12]){box(x,9,-75,.7,18,.7,white);for(let z=-135;z<-20;z+=13){const cable=new T.Mesh(new T.CylinderGeometry(.04,.04,Math.hypot(18,Math.abs(z+75)),6),white);cable.position.set(x/2,7,(z-75)/2);G.add(cable);}}box(0,4.8,-75,34,.5,5,mat('#858e92'));}
+ // Detailed 3D traffic cars and front hood / dashboard create real geometry.
+ for(let i=0;i<5;i++){const npc=new T.Group();box(0,.6,0,1.8,.55,3,mat(['#e7e9e9','#b84a3f','#365e87'][i%3]),npc);box(0,1,-.2,1.35,.5,1.5,glass,npc);npc.position.set(i%2?2.6:-2.6,.05,-28-i*42);G.add(npc);}
+ const hood=new T.Mesh(new T.BoxGeometry(2.05,.22,1.7),body);hood.position.set(0,.62,2.1);S.add(hood);
+ const dash=new T.Mesh(new T.BoxGeometry(2.4,.38,.5),mat('#17252c'));dash.position.set(0,.42,3.25);S.add(dash);
+ const wheel=new T.Mesh(new T.TorusGeometry(.38,.07,10,28),mat('#101519'));wheel.position.set(0,.83,3.05);S.add(wheel);
+ return {R,S,C,G,hood,wheel,zone,w:0,h:0};
+}
+function drawDrivingCanvas(canvas,st){
+ if(!canvas)return;let o=road3DScenes.get(canvas);
+ if(!o){if(!canvas.dataset.threeLoading){canvas.dataset.threeLoading='1';buildRoad3D(canvas,st).then(v=>{road3DScenes.set(canvas,v);delete canvas.dataset.threeLoading;drawDrivingCanvas(canvas,st);}).catch(err=>{delete canvas.dataset.threeLoading;canvas.dataset.threeFailed='1';console.error('3D WebGL:',err);drawDrivingCanvasFallback(canvas,st);});}else if(canvas.dataset.threeFailed)drawDrivingCanvasFallback(canvas,st);return;}
+ const w=canvas.clientWidth||320,h=canvas.clientHeight||240;if(o.w!==w||o.h!==h){o.R.setSize(w,h,false);o.C.aspect=w/h;o.C.updateProjectionMatrix();o.w=w;o.h=h;}
+ const z=Math.floor((st.progress||0)/12)%5;if(z!==o.zone){o.R.dispose();road3DScenes.delete(canvas);delete canvas.dataset.threeLoading;buildRoad3D(canvas,st).then(v=>road3DScenes.set(canvas,v)).catch(err=>{canvas.dataset.threeFailed='1';console.error(err);});return;}
+ o.G.position.z=((st.roadScroll||0)*.7)%15;o.hood.rotation.y=-(st.steer||0)*.08;o.wheel.rotation.z=-(st.steer||0)*.3;o.R.render(o.S,o.C);
+}
+function practicalMoveLeft() {
       if (!practicalState.active) return;
       if (practicalState.mode === 'drive') practicalState.steerTarget = -1;
       else practicalState.lane = Math.max(0, practicalState.lane - 1);
