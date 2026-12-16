@@ -443,7 +443,7 @@
       if (unsubscribeUsersListener) unsubscribeUsersListener();
       if (unsubscribeFeedListener) unsubscribeFeedListener();
 
-      const isFirebaseAdmin = fbUser?.email === 'u_ed959cec8b9ced99942032@emerald-town-2f632.firebaseapp.com';
+      const isFirebaseAdmin = fbUser?.email === 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
       const playerSource = isFirebaseAdmin
         ? collection(db, 'artifacts', appId, 'public', 'data', 'players')
         : (currentUser ? getPlayerDocRef(currentUser.nickname) : null);
