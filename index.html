@@ -311,6 +311,7 @@
     let adminUsersSyncStatus = 'loading';
     let adminUsersSyncError = '';
     let adminUsersLastSyncAt = 0;
+    let selectedAdminMemberNickname = '';
     if (!firebaseConfig?.apiKey) { adminUsersSyncStatus='error'; adminUsersSyncError='Firebase 프로젝트 설정이 연결되지 않았습니다. 다른 기기의 회원 정보를 공유할 수 없습니다.'; }
     let townLiveFeed = [];
     let unsubscribeUsersListener = null;
@@ -1413,6 +1414,39 @@
       if (activeTab === 'profile') renderProfileView();
     }
 
+    function adminDetailSection(title, rows) {
+      return '<section class="rounded-xl border bg-white p-3"><h4 class="font-black mb-2">' + title + '</h4><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+        rows.map(([k,v]) => '<div class="rounded-lg bg-slate-50 p-2"><div class="text-[10px] text-slate-500">' + escapeProfileText(k) + '</div><div class="text-xs font-semibold break-words">' + escapeProfileText(adminDetailValue(v)) + '</div></div>').join('') +
+        '</div></section>';
+    }
+    function adminDetailValue(v) {
+      if (v === null || typeof v === 'undefined' || v === '') return '기록 없음';
+      if (typeof v === 'boolean') return v ? '예' : '아니요';
+      if (Array.isArray(v)) return v.length ? v.map(x => x && typeof x === 'object' ? (x.name || x.title || x.label || x.id || '항목') : String(x)).join(' · ') : '없음';
+      if (typeof v === 'object') return Object.entries(v).filter(([k,x]) => !['password','passwordHash','authEmail','ownerUid','profilePhoto'].includes(k) && x !== null && typeof x !== 'object').slice(0,8).map(([k,x]) => k + ': ' + x).join(' · ') || '세부 기록';
+      return String(v);
+    }
+    function adminSelectMember(nickname) {
+      if (!isAdminUser(currentUser?.nickname)) { showToast('관리자 계정만 이용할 수 있습니다.','rose'); return; }
+      selectedAdminMemberNickname = nickname;
+      renderAdminView();
+    }
+    function renderAdminMemberDetailPanel(member) {
+      if (!member) return '';
+      const home = member.home || {}, store = member.store || {}, bank = member.bank || {}, stats = member.stats || {}, lic = member.license || {};
+      const cars = Array.isArray(member.cars) ? member.cars : [], placed = Array.isArray(home.placedItems) ? home.placedItems : [];
+      return '<section class="rounded-2xl border-2 border-sky-200 bg-sky-50 p-4 space-y-3"><div class="flex justify-between gap-2"><div><h3 class="font-black text-sky-950 text-lg">회원 상세 정보 · ' + escapeProfileText(member.displayName || member.nickname) + '</h3><p class="text-[11px] text-slate-500">실시간 서버 데이터 · 비밀번호와 인증정보는 표시하지 않습니다.</p></div><button onclick="selectedAdminMemberNickname=\'\';renderAdminView()" class="rounded-lg bg-white px-3 py-2 text-xs font-bold">닫기</button></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+      adminDetailSection('기본 정보', [['닉네임',member.nickname],['가입일',member.createdAt],['최근 활동',member.lastSeenAt ? new Date(member.lastSeenAt).toLocaleString('ko-KR') : '기록 없음'],['접속 상태',member.lastSeenAt && Date.now()-member.lastSeenAt<65000 ? '온라인' : '오프라인'],['병원',member.hospital?.hospitalized ? '입원 중' : '퇴원']]) +
+      adminDetailSection('자금 및 재산', [['보유 게임머니',formatKRW(member.gold)],['은행 예금',formatKRW(bank.balance)],['누적 이자',formatKRW(bank.totalEarnedInterest)],['방 번호',member.roomNumber]]) +
+      adminDetailSection('차량', [['보유 차량 수',cars.length+'대'],['보유 차량',cars],['이용 차량',member.equippedCar],['차량 상태',member.carCare]]) +
+      adminDetailSection('운전면허', [['기본 실기',lic.practicalPassed ? '취득' : '미취득'],['2종 실기',lic.secondClassPracticalPassed ? '취득' : '미취득'],['특수 실기',lic.specialPracticalPassed ? '취득' : '미취득'],['발급일',lic.issuedDate || lic.secondClassIssuedDate || lic.specialIssuedDate]]) +
+      adminDetailSection('직업', [['직업',member.job?.title || '무직'],['근무 횟수',member.jobWorkCount],['직업 선택일',member.jobSelectedAt ? new Date(member.jobSelectedAt).toLocaleString('ko-KR') : '기록 없음']]) +
+      adminDetailSection('가게 운영', [['가게 이름',store.name],['업종',store.category],['영업 상태',store.isOpen ? '영업 중' : '영업 종료'],['개업일',store.openedDate],['누적 매출',formatKRW(store.sales)],['평판',store.reputation],['판매 기록',store.soldCounts]]) +
+      adminDetailSection('주거·건물·도시', [['주거 형태',home.theme],['배치 시설 수',placed.length],['배치 항목',placed],['보유 인테리어',home.inventory],['제작 가구',home.craftedFurniture],['반려동물',member.pets]]) +
+      adminDetailSection('게임 및 생활 진행', [['게임 참여',String(stats.gamesPlayed || 0)+'회'],['게임 승리',String(stats.gamesWon || 0)+'회'],['게임 점수',getUserGameScore(member)],['요리 경험치',member.cookingExp],['완성 요리',member.cookedDishes],['발견 레시피',member.discoveredRecipes],['보유 재료',member.ingredients],['출석일',member.lastAttendanceDate]]) +
+      '</div></section>';
+    }
+
     function renderAdminView() {
       const container = document.getElementById('view-admin');
       if (!container) return;
@@ -1427,6 +1461,7 @@
       const gameMembers = serverMembers.filter(m => Number(m.stats?.gamesPlayed) > 0 || Number(m.stats?.gamesWon) > 0 || getUserGameScore(m) > 0);
       const storeMembers = serverMembers.filter(m => m.store?.openedDate || m.store?.isOpen || Number(m.store?.sales) > 0);
       const unpaidMembers = serverMembers.filter(m => !m.welcomeBonus5000000At);
+      const selectedAdminMember = members.find(m => m.nickname === selectedAdminMemberNickname) || null;
       container.innerHTML = `
         <div class="space-y-4">
           <section class="glass-card rounded-3xl p-5 sm:p-6 border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-sky-50 shadow-lg">
@@ -1453,14 +1488,15 @@
           </section>
           <section class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="font-black text-sky-950">👥 전체 회원 목록 · 게임 및 가게 활동</h3>
+              <h3 class="font-black text-sky-950">👥 전체 회원 목록 · 게임 및 가게 활동</h3><p class="text-[11px] text-slate-500">회원별 상세 보기에서 자금, 차량, 면허, 직업, 가게, 주거 및 게임 진행을 확인할 수 있습니다.</p>
               <button onclick="renderAdminView()" class="px-3 py-2 rounded-xl bg-sky-100 text-sky-800 text-xs font-bold">새로고침</button>
             </div>
+            ${renderAdminMemberDetailPanel(selectedAdminMember)}
             <div class="overflow-x-auto rounded-2xl border border-sky-100 bg-white">
               <table class="w-full min-w-[680px] text-left text-xs">
                 <thead class="bg-amber-100 text-amber-950">
                   <tr>
-                    <th class="p-3">회원 닉네임</th><th class="p-3">접속 상태</th><th class="p-3">병원</th><th class="p-3">보유 골드</th>
+                    <th class="p-3">회원 닉네임</th><th class="p-3">상세 정보</th><th class="p-3">접속 상태</th><th class="p-3">병원</th><th class="p-3">보유 골드</th>
                     <th class="p-3">체력</th>
                     <th class="p-3">직업 / 면허</th><th class="p-3">게임 활동</th><th class="p-3">가게 활동</th>
                     <th class="p-3">골드 관리</th>
@@ -1475,6 +1511,7 @@
                     return `
                       <tr class="${member.nickname === currentUser.nickname ? 'bg-amber-50' : 'hover:bg-slate-50'}">
                         <td class="p-3 font-black text-slate-900">${escapeProfileText(member.nickname)} ${isAdminUser(member.nickname) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-300 text-amber-950 text-[10px]">관리자</span>' : ''}</td><td class="p-3 whitespace-nowrap">${member.lastSeenAt&&Date.now()-member.lastSeenAt<65000?'<b class="text-emerald-700">● 온라인</b>':'<b class="text-slate-400">○ 오프라인</b>'}</td><td class="p-3">${member.hospital?.hospitalized?'🏥 입원 중':'퇴원'}</td>
+                        <td class="p-3"><button onclick="adminSelectMember(${nickArg})" class="rounded-lg px-3 py-2 bg-sky-700 text-white font-bold whitespace-nowrap">상세 보기</button></td>
                         <td class="p-3 font-extrabold text-emerald-700 whitespace-nowrap">${formatKRW(member.gold)}</td>
                         <td class="p-3 font-bold text-sky-700 whitespace-nowrap">${stamina}/${maxStamina}</td>
                         <td class="p-3 text-slate-600">${escapeProfileText(member.job?.title || '무직')} · ${member.license?.practicalPassed ? '면허 보유' : '미취득'}</td>
