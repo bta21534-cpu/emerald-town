@@ -528,7 +528,7 @@
         ]);
         ({ initializeApp } = appSdk);
         ({ getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } = authSdk);
-        ({ getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } = storeSdk);
+        ({ getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, runTransaction } = storeSdk);
         firebaseModulesReady = true;
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
@@ -1705,35 +1705,76 @@
 
     async function adminGrantWelcomeBonusToAll() {
       if (!isAdminUser(currentUser?.nickname)) { showToast('관리자 계정만 이용할 수 있습니다.', 'rose'); return; }
-      if (!db || !fbUser || adminUsersSyncStatus !== 'synced') { showToast('전체 회원 서버 목록이 동기화되지 않았습니다. Firestore 관리자 읽기 권한을 먼저 확인해 주세요.', 'rose'); return; }
-      const members = Object.values({ ...allServerUsersMap, [currentUser.nickname]: currentUser }).filter(m => m && m.nickname && m.ownerUid && m.authEmail);
+      if (!db || !fbUser || adminUsersSyncStatus !== 'synced' || typeof runTransaction !== 'function') {
+        showToast('전체 회원 서버 목록 또는 안전한 지급 기능이 준비되지 않았습니다. Firestore 관리자 권한과 연결을 확인해 주세요.', 'rose');
+        return;
+      }
+      const members = Object.values({ ...allServerUsersMap, [currentUser.nickname]: currentUser })
+        .filter(m => m && m.nickname && m.ownerUid && m.authEmail);
       const eligible = members.filter(m => !m.welcomeBonus5000000At);
       if (!eligible.length) { showToast('모든 회원이 이미 500만원 지급 기록을 가지고 있습니다.', 'sky'); return; }
-      if (!window.confirm(`현재 확인된 회원 ${members.length}명 중 미지급 ${eligible.length}명에게 각각 게임머니 5,000,000원을 지급합니다. 이미 지급한 회원은 제외됩니다. 진행할까요?`)) return;
-      let paid = 0; const failed = [];
+      if (!window.confirm(`현재 확인된 서버 회원 ${members.length}명 중 미지급 ${eligible.length}명에게 각각 게임머니 5,000,000원을 지급합니다. 지급 중인 계정은 중복으로 처리되지 않습니다. 진행할까요?`)) return;
+      let paid = 0, skipped = 0;
+      const failed = [];
       for (const member of eligible) {
-        const next = JSON.parse(JSON.stringify(member));
-        const currentGold = Math.max(0, Math.floor(Number(next.gold) || 0));
-        if (!Number.isSafeInteger(currentGold) || currentGold + 5000000 > Number.MAX_SAFE_INTEGER) { failed.push(member.nickname + ' (금액 범위 초과)'); continue; }
-        next.gold = currentGold + 5000000; next.welcomeBonus5000000At = Date.now(); next.welcomeBonus5000000Amount = 5000000;
-        const payload = JSON.parse(JSON.stringify(next)); delete payload.password; delete payload.passwordHash;
         try {
-          await setDoc(getPlayerDocRef(member.nickname), payload, { merge: true });
-          allServerUsersMap[member.nickname] = next;
-          if (member.nickname === currentUser.nickname) currentUser = next;
-          paid++;
-        } catch (err) { failed.push(member.nickname + ' (' + (err?.code || err?.message || '저장 실패') + ')'); }
+          const result = await runTransaction(db, async (transaction) => {
+            const ref = getPlayerDocRef(member.nickname);
+            const snap = await transaction.get(ref);
+            if (!snap.exists()) throw new Error('회원 문서를 찾을 수 없습니다.');
+            const live = snap.data();
+            if (live.ownerUid !== member.ownerUid || live.authEmail !== member.authEmail) {
+              throw new Error('회원 계정 소유 정보가 일치하지 않습니다.');
+            }
+            if (live.welcomeBonus5000000At) return { status: 'already' };
+            const currentGold = Math.max(0, Math.floor(Number(live.gold) || 0));
+            if (!Number.isSafeInteger(currentGold) || currentGold + 5000000 > Number.MAX_SAFE_INTEGER) {
+              throw new Error('게임머니 금액 범위를 초과했습니다.');
+            }
+            const now = Date.now();
+            const next = {
+              ...live,
+              gold: currentGold + 5000000,
+              welcomeBonus5000000At: now,
+              welcomeBonus5000000Amount: 5000000
+            };
+            transaction.update(ref, {
+              gold: next.gold,
+              welcomeBonus5000000At: now,
+              welcomeBonus5000000Amount: 5000000
+            });
+            return { status: 'paid', user: next };
+          });
+          if (result.status === 'paid') {
+            allServerUsersMap[member.nickname] = result.user;
+            if (member.nickname === currentUser.nickname) currentUser = result.user;
+            paid++;
+          } else {
+            skipped++;
+          }
+        } catch (err) {
+          failed.push(member.nickname + ' (' + (err?.code || err?.message || '저장 실패') + ')');
+        }
       }
-      saveLocalUsers(allServerUsersMap); updateTopHeader();
+      saveLocalUsers(allServerUsersMap);
+      updateTopHeader();
       if (paid > 0) {
-        const latestMembers = Object.values({ ...allServerUsersMap, [currentUser.nickname]: currentUser }).filter(m => m && m.nickname);
-        const gameNames = latestMembers.filter(m => Number(m.stats?.gamesPlayed)>0 || Number(m.stats?.gamesWon)>0 || getUserGameScore(m)>0).map(m => escapeProfileText(m.nickname));
-        const storeNames = latestMembers.filter(m => m.store?.openedDate || m.store?.isOpen || Number(m.store?.sales)>0).map(m => escapeProfileText(m.nickname));
-        const boardMessage = `<strong>에메랄드 타운 회원 활동 안내</strong><br>🎮 게임 기록 회원: ${gameNames.join(' · ') || '아직 기록 없음'}<br>🏪 가게 오픈 회원: ${storeNames.join(' · ') || '아직 기록 없음'}<br>🎁 ${paid}명에게 1인당 ₩5,000,000 감사 지원금 지급 완료`;
+        const latestMembers = Object.values({ ...allServerUsersMap, [currentUser.nickname]: currentUser })
+          .filter(m => m && m.nickname && m.ownerUid && m.authEmail);
+        const gameNames = latestMembers
+          .filter(m => Number(m.stats?.gamesPlayed)>0 || Number(m.stats?.gamesWon)>0 || getUserGameScore(m)>0)
+          .map(m => escapeProfileText(m.nickname));
+        const storeNames = latestMembers
+          .filter(m => m.store?.openedDate || m.store?.isOpen || Number(m.store?.sales)>0)
+          .map(m => escapeProfileText(m.nickname));
+        const boardMessage = `<strong>에메랄드 타운 회원 활동 안내</strong><br>🎮 게임 기록 회원: ${gameNames.join(' · ') || '아직 기록 없음'}<br>🏪 가게 오픈 회원: ${storeNames.join(' · ') || '아직 오픈 기록 없음'}<br>🎁 ${paid}명에게 1인당 ₩5,000,000 감사 지원금 지급 완료`;
         await pushTownActivity('member_activity', '📣', boardMessage);
       }
-      if (failed.length) showToast(`지급 ${paid}명 완료 · ${failed.length}명 실패. 실패 회원은 다시 실행하면 미지급자로 재시도됩니다.`, 'amber');
-      else showToast(`전 회원 지원금 지급 완료: ${paid}명 × ₩5,000,000`, 'emerald');
+      if (failed.length) {
+        showToast(`지급 ${paid}명 완료 · 이미 지급 ${skipped}명 · 실패 ${failed.length}명. 실패 회원만 재시도할 수 있습니다.`, 'amber');
+      } else {
+        showToast(`지급 ${paid}명 완료 · 이미 지급 ${skipped}명 제외`, 'emerald');
+      }
       if (activeTab === 'admin') renderAdminView();
     }
 
@@ -5932,6 +5973,7 @@ function practicalMoveLeft() {
       switchMainTab,
       closeModal,
       adminAdjustUserGold,
+      adminGrantWelcomeBonusToAll,
       renderAdminView,
       adminGrantLicense,
       adminRestoreUserStamina,
