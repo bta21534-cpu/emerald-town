@@ -3248,7 +3248,7 @@
             <!-- Written Test -->
             <div class="glass-card rounded-3xl p-5 space-y-3">
               <div class="flex items-center justify-between">
-                <h3 class="font-extrabold text-sky-950">1단계: 학과 필기시험 (4문제 이상 합격)</h3>
+                <h3 class="font-extrabold text-sky-950">1종 보통 면허 · 1단계 학과 필기시험 (4문제 이상 합격)</h3>
                 <span class="px-2.5 py-1 rounded-full text-xs font-bold ${u.license.writtenPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                   ${u.license.writtenPassed ? '합격 완료' : '응시 필요'}
                 </span>
@@ -3277,7 +3277,7 @@
             <div class="glass-card rounded-3xl p-5 space-y-3 flex flex-col justify-between">
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
-                  <h3 class="font-extrabold text-sky-950">2단계: 도로주행 실기시험 (PC: WASD / 모바일: 터치)</h3>
+                  <h3 class="font-extrabold text-sky-950">1종 보통 면허 · 2단계 도로주행 실기시험 (PC: WASD / 모바일: 터치)</h3>
                   <span class="px-2.5 py-1 rounded-full text-xs font-bold ${u.license.practicalPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">
                     ${u.license.practicalPassed ? '면허 발급됨' : '실기 대기'}
                   </span>
@@ -3296,7 +3296,7 @@
                 </div>
               </div>
             </div>
-            <div class="glass-card rounded-3xl p-5 space-y-3 border-2 border-amber-200"><h3 class="font-extrabold text-amber-950">특수 면허 · 건설기계 조종</h3><p class="text-xs text-slate-600">굴착기·불도저·지게차 등 특수 차량 운용 자격입니다.</p><p class="text-xs">필기: <b id="special-written-status">응시 필요</b>　실기: <b id="special-practical-status">응시 필요</b></p><button onclick="startSpecialLicenseTest()" class="w-full rounded-xl bg-amber-600 text-white py-3 text-xs font-black">특수 면허 시험 응시</button></div>
+            <div class="glass-card rounded-3xl p-5 space-y-3 border-2 border-amber-200"><h3 class="font-extrabold text-amber-950">특수 면허 · 건설기계 조종</h3><p class="text-xs text-slate-600">굴착기·불도저·지게차 등 특수 차량 운용 자격입니다.</p><p class="text-xs">필기: <b id="special-written-status">${u.license.specialWrittenPassed ? "합격" : "응시 필요"}</b>　실기: <b id="special-practical-status">${u.license.specialPracticalPassed ? "합격" : "응시 필요"}</b></p><button onclick="startSpecialLicenseTest()" class="w-full rounded-xl bg-amber-600 text-white py-3 text-xs font-black">특수 면허 시험 응시</button></div>
           </div>
         `;
         setTimeout(() => drawDrivingCanvas(document.getElementById('driving-canvas'), practicalState), 40);
