@@ -2894,7 +2894,7 @@
           <div class="glass-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-sky-50 via-white to-emerald-50">
             <div>
               <h2 class="text-xl font-black text-sky-950">🚘 차고 · 차량 관리 · 운전면허 시험장</h2>
-              <p class="text-xs text-slate-500">PC는 <strong>W·A·S·D</strong>, 모바일은 <strong>터치 버튼</strong>으로 도로를 주행하고 주유·보험·정비·세차를 관리하세요!</p>
+              <p class="text-xs text-slate-500">차고에서 차량에 탑승한 뒤 전용 도로에서 운전석 시점으로 직접 주행하세요.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button onclick="setGarageSubTab('mygarage')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageSubTab === 'mygarage' ? 'btn-gradient' : 'bg-white border border-sky-100 text-slate-600'}">내 차고 & 도로주행</button>
@@ -2957,13 +2957,13 @@
               </div>
             </div>
 
-            <!-- Live Interactive Road Driving Canvas (shown when active) -->
+            <div class='glass-card rounded-3xl p-4 border border-sky-200'><h3 class='text-sm font-black'>🛣️ 내 차고 전용 도로</h3><p class='text-xs text-slate-600 mt-1'>차량을 선택하고 코스를 고른 뒤 도로에 진입하세요.</p></div>\n            <!-- Live Interactive Road Driving Canvas (shown when active) -->
             <div id="road-drive-box" class="hidden glass-card rounded-3xl p-5 space-y-3 border-2 border-sky-300">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-black text-sky-900">🛣️ 실시간 도로 주행 중 (PC: W가속 / S전·후진 전환 / Space감속 / A·D좌우 · 모바일: 하단 터치 조작)</span>
                 <span class="text-xs font-black text-emerald-700">진행률: <span id="road-progress-text">0%</span> · 안전점수: <span id="road-score-text">100점</span></span>
               </div>
-              <canvas id="road-drive-canvas" class="w-full h-72 sm:h-80 rounded-2xl border border-sky-200"></canvas>
+              <canvas id="road-drive-canvas" class="w-full h-[360px] sm:h-[460px] rounded-2xl border border-slate-700 bg-slate-900"></canvas>
               <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 max-w-2xl mx-auto">
                 <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">◀ 왼쪽 조향</button>
                 <button ontouchstart="practicalAccelerate()" onclick="practicalAccelerate()" class="py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-800 text-white font-black text-xs shadow">▲ 가속</button>
@@ -5516,7 +5516,22 @@
     /*************************************************************************
      * 16. EXPOSE FUNCTIONS TO WINDOW FOR INLINE HTML EVENT HANDLERS
      *************************************************************************/
-    Object.assign(window, {
+    function drawDrivingCanvas(canvas,state){
+if(!canvas)return;
+const rect=canvas.getBoundingClientRect();canvas.width=rect.width||360;canvas.height=rect.height||360;
+const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
+if(state.mode!=="drive"){c.fillStyle="#1e293b";c.fillRect(0,0,w,h);return;}
+const sky=c.createLinearGradient(0,0,0,h*.6);sky.addColorStop(0,"#67b9ed");sky.addColorStop(1,"#e0f2fe");c.fillStyle=sky;c.fillRect(0,0,w,h);
+c.fillStyle="#79a879";c.fillRect(0,h*.43,w,h*.57);
+c.fillStyle="#343b46";c.beginPath();c.moveTo(w*.45,h*.39);c.lineTo(w*.55,h*.39);c.lineTo(w*1.1,h*.84);c.lineTo(-w*.1,h*.84);c.closePath();c.fill();
+for(let n=1;n<=2;n++)for(let j=0;j<8;j++){let z=((j/8+(state.roadScroll||0)*.006)%1+1)%1,y=h*(.4+z*.44),x=w/2+(n-1)*w*(.045+z*.48);c.strokeStyle="#fff";c.lineWidth=1+z*3;c.beginPath();c.moveTo(x,y);c.lineTo(x,y+5+z*15);c.stroke();}
+for(let j=0;j<8;j++){let z=((j/8+(state.roadScroll||0)*.004)%1+1)%1,y=h*(.42+z*.4),scale=.2+z;for(let side of [-1,1]){let x=w/2+side*w*(.08+z*.56);c.fillStyle="#76543b";c.fillRect(x-2*scale,y-18*scale,4*scale,18*scale);c.fillStyle="#287a48";c.beginPath();c.arc(x,y-22*scale,11*scale,0,Math.PI*2);c.fill();}}
+c.fillStyle="#17212d";c.fillRect(0,0,w*.1,h*.52);c.fillRect(w*.9,0,w*.1,h*.52);
+c.fillStyle="#111827";c.fillRect(0,h*.52,w,h*.48);c.fillStyle="#263746";c.beginPath();c.moveTo(w*.22,h*.83);c.lineTo(w*.78,h*.83);c.lineTo(w*.92,h);c.lineTo(w*.08,h);c.closePath();c.fill();
+c.save();c.translate(w*.5,h*.94);c.rotate((state.steer||0)*.5);c.strokeStyle="#0b1119";c.lineWidth=12;c.beginPath();c.arc(0,0,w*.115,Math.PI*1.08,Math.PI*1.92);c.stroke();c.restore();
+c.fillStyle="#020617";c.fillRect(w*.34,h*.79,w*.32,h*.105);c.fillStyle="#67e8f9";c.font="bold 12px sans-serif";c.textAlign="center";c.fillText((state.reverse?"R":"D")+" · "+Math.round(35+(state.speedOffset||0)*22)+" km/h",w*.5,h*.835);
+c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="left";c.fillText("운전석 시점 · 도로 주행",12,22);
+}\n    Object.assign(window, {
       switchAuthTab,
       handleAuthSubmit,
       handleRecoverSubmit,
