@@ -443,11 +443,18 @@
       if (unsubscribeUsersListener) unsubscribeUsersListener();
       if (unsubscribeFeedListener) unsubscribeFeedListener();
 
+      const isFirebaseAdmin = fbUser?.email === 'u_ed959cec8b9ced99942032@emerald-town-2f632.firebaseapp.com';
+      const playerSource = isFirebaseAdmin
+        ? collection(db, 'artifacts', appId, 'public', 'data', 'players')
+        : (currentUser ? getPlayerDocRef(currentUser.nickname) : null);
+      if (!playerSource) return;
+
       unsubscribeUsersListener = onSnapshot(
-        collection(db, 'artifacts', appId, 'public', 'data', 'players'),
+        playerSource,
         (snap) => {
           const updated = { ...loadLocalUsers() };
-          snap.forEach((d) => {
+          const playerDocs = Array.isArray(snap.docs) ? snap.docs : (snap.exists() ? [snap] : []);
+          playerDocs.forEach((d) => {
             const data = d.data();
             if (data && data.nickname) {
               updated[data.nickname] = migrateUserSchema({ ...(updated[data.nickname]||{}), ...data, nickname:data.nickname });
@@ -531,7 +538,6 @@
           let stop = null;
           stop = onAuthStateChanged(auth, (user) => {
             fbUser = user || null;
-            if (user) startRealtimeListeners();
             if (stop) stop();
             resolve(user || null);
           });
@@ -891,6 +897,7 @@
       delete safe.password;
       delete safe.passwordHash;
       safe.ownerUid = uid || fbUser?.uid || '';
+      if (fbUser?.email) safe.authEmail = fbUser.email;
       return safe;
     }
 
@@ -992,6 +999,7 @@
         try { localStorage.setItem(LOGIN_SESSION_KEY, currentUser.nickname); } catch (storageError) {}
         const midnightRefilled = checkMidnightStaminaReset(currentUser, false);
         await saveCurrentUser();
+        startRealtimeListeners();
         enterGameCenter(midnightRefilled
           ? `🌙 자정이 지나 체력 ${currentUser.maxStamina} 완충! 환영합니다, ${nickname}님!`
           : (existingUser ? `다시 오신 것을 환영합니다, ${nickname}님!` : '🎉 신규 가입 완료! ₩ 5,000,000 + 기본 차량 1대가 지급되었습니다!'));
@@ -6014,6 +6022,7 @@ function practicalMoveLeft() {
         currentUser = migrateUserSchema({ ...savedUser });
         checkMidnightStaminaReset(currentUser, false);
         await saveCurrentUser();
+        startRealtimeListeners();
         enterGameCenter(`다시 오신 것을 환영합니다, ${currentUser.nickname}님!`);
       } catch (err) {
         console.warn('Remembered login restore failed:', err);
