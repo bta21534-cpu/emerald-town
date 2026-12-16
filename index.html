@@ -300,6 +300,7 @@
     let allServerUsersMap = {};
     let adminUsersSyncStatus = 'loading';
     let adminUsersSyncError = '';
+    let adminUsersLastSyncAt = 0;
     let townLiveFeed = [];
     let unsubscribeUsersListener = null;
     let unsubscribeFeedListener = null;
@@ -438,6 +439,7 @@
           allServerUsersMap = updated;
           adminUsersSyncStatus = 'synced';
           adminUsersSyncError = '';
+          adminUsersLastSyncAt = Date.now();
           saveLocalUsers(updated);
 
           if (currentUser && updated[currentUser.nickname]) {
@@ -1190,10 +1192,10 @@
           <div class="flex items-center justify-between border-b border-sky-200/70 pb-2">
             <div class="flex items-center gap-1.5">
               <span class="text-base">🪪</span>
-              <span class="text-xs sm:text-sm font-black tracking-tight text-sky-950">에메랄드 타운 50층 운전면허증</span>
+              <span class="text-xs sm:text-sm font-black tracking-tight text-sky-950">한국도로공사 · 에메랄드 타운 게임 운전 인증증</span>
             </div>
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${isIssued ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">
-              ${isIssued ? '정식 면허 유효' : '면허 미취득'}
+              ${isIssued ? '게임 내 취득 완료' : '면허 미취득'}
             </span>
           </div>
 
@@ -1215,17 +1217,17 @@
               <div class="flex items-center justify-between pt-0.5 text-[11px]">
                 <span class="text-slate-400 font-bold">시험 현황</span>
                 <span class="font-bold text-slate-600">
-                  필기 <strong class="${lic.writtenPassed ? 'text-emerald-600' : 'text-rose-500'}">${lic.writtenPassed ? '합격' : '미응시'}</strong> ·
-                  실기 <strong class="${lic.practicalPassed ? 'text-emerald-600' : 'text-rose-500'}">${lic.practicalPassed ? '합격' : '미응시'}</strong>
+                  실기 <strong class="${isIssued ? 'text-emerald-600' : 'text-rose-500'}">${isIssued ? '합격' : '미응시'}</strong> · ${lic.secondClassPracticalPassed ? '2종 보통' : '1종 보통'}
                 </span>
               </div>
             </div>
           </div>
 
           <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-sky-100">
-            <span>EMERALD TOWN 50F TRANSPORT AUTHORITY</span>
-            <span class="font-black text-emerald-700">OFFICIAL LICENSE</span>
+            <span>한국도로공사 · EMERALD TOWN</span>
+            <span class="font-black text-emerald-700">GAME LICENSE · 실제 면허 아님</span>
           </div>
+          <p class="text-[9px] text-slate-500 text-center">게임 내 수집용 인증증이며 대한민국 정부 발급 운전면허증이 아닙니다.</p>
         </div>
       `;
     }
@@ -1329,7 +1331,8 @@
               <div>
                 <span class="px-2.5 py-1 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black">👑 MASTER ADMINISTRATOR</span>
                 <h2 class="text-xl sm:text-2xl font-black text-sky-950 mt-2">회원 관리 센터</h2>
-                <p class="text-xs text-slate-600 mt-1">한시화 32 전용 · 전체 회원 조회 및 골드 지급</p>
+                <p class="text-xs text-slate-600 mt-1">한시화 32 전용 · 전체 회원 실시간 조회 및 관리</p>
+                <p class="text-[11px] text-slate-500 mt-1">실시간 갱신: ${adminUsersLastSyncAt ? new Date(adminUsersLastSyncAt).toLocaleTimeString('ko-KR') : '서버 연결 대기'} · Firestore 변경사항 자동 반영</p>
                 <p class="text-[11px] mt-2 ${adminUsersSyncStatus === 'error' ? 'text-rose-600' : 'text-emerald-700'}">${adminUsersSyncStatus === 'error' ? '서버 동기화 오류: ' + escapeProfileText(adminUsersSyncError) : adminUsersSyncStatus === 'synced' ? '● 서버 회원 목록 실시간 동기화 중' : '○ 서버 회원 목록 연결 중…'}</p>
               </div>
               <div class="rounded-2xl bg-white border border-amber-200 px-5 py-3 text-center">
@@ -3082,8 +3085,7 @@
         practicalAccelerate();
       } else if (key === 's' || e.key === 'ArrowDown') {
         e.preventDefault();
-        if (practicalState.mode === 'drive') { if (!e.repeat) practicalReverse(); }
-        else practicalBrake();
+        practicalBrake();
       } else if (e.code === 'Space') {
         e.preventDefault();
         practicalBrake();
@@ -3337,10 +3339,13 @@
 
               <div class="space-y-3">
                 <canvas id="driving-canvas" class="w-full h-56 rounded-2xl bg-slate-800 border-2 border-sky-200"></canvas>
-                <div class="grid grid-cols-4 gap-2">
-                  <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs shadow">◀ A/좌</button>
-                  <button onclick="startPracticalTest()" class="col-span-2 btn-gradient py-3 rounded-xl font-extrabold text-xs shadow">🚦 실기 주행 시작</button>
-                  <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs shadow">D/우 ▶</button>
+                <div id="driving-test-status" class="rounded-xl bg-slate-900 text-white p-2 text-xs font-bold">시동 전 · 가속/브레이크/핸들 조작</div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">◀ 핸들 좌</button>
+                  <button ontouchstart="practicalAccelerate()" onclick="practicalAccelerate()" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">▲ 가속</button>
+                  <button onclick="startPracticalTest()" class="btn-gradient py-3 rounded-xl font-extrabold text-xs">🚦 실기 시작</button>
+                  <button ontouchstart="practicalBrake()" onclick="practicalBrake()" class="py-3 rounded-xl bg-amber-500 text-white font-extrabold text-xs">■ 브레이크</button>
+                  <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">핸들 우 ▶</button>
                 </div>
               </div>
             </div>
@@ -3355,10 +3360,13 @@
             <div class="flex items-center justify-between gap-2"><h3 class="text-lg font-black text-sky-950">🚗 2종 보통 면허 실기 시험장</h3><span class="px-3 py-1 rounded-full text-xs font-bold ${secondPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">${secondPassed ? '취득 완료' : '미취득'}</span></div>
             <p class="text-xs text-slate-600">필기시험 없이 도로주행 실기만 합격하면 2종 보통 면허증이 발급됩니다. 모바일에서는 화면 아래 조작 버튼으로 주행할 수 있습니다.</p>
             <canvas id="second-driving-canvas" class="w-full h-56 rounded-2xl bg-slate-800 border-2 border-sky-200"></canvas>
-            <div class="grid grid-cols-3 gap-2">
-              <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">◀ 좌회전</button>
-              <button onclick="startSecondClassPracticalTest()" ${secondPassed ? 'disabled' : ''} class="btn-gradient py-3 rounded-xl font-extrabold text-xs disabled:opacity-50">${secondPassed ? '면허 발급 완료' : '🚦 실기시험 시작'}</button>
-              <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">우회전 ▶</button>
+            <div id="driving-test-status" class="rounded-xl bg-slate-900 text-white p-2 text-xs font-bold">시동 전 · 가속/브레이크/핸들 조작</div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">◀ 핸들 좌</button>
+              <button ontouchstart="practicalAccelerate()" onclick="practicalAccelerate()" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">▲ 가속</button>
+              <button onclick="startSecondClassPracticalTest()" ${secondPassed ? 'disabled' : ''} class="btn-gradient py-3 rounded-xl font-extrabold text-xs disabled:opacity-50">${secondPassed ? '면허 발급 완료' : '🚦 실기 시작'}</button>
+              <button ontouchstart="practicalBrake()" onclick="practicalBrake()" class="py-3 rounded-xl bg-amber-500 text-white font-extrabold text-xs">■ 브레이크</button>
+              <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">핸들 우 ▶</button>
             </div>
           </section>
         `;
@@ -3573,24 +3581,24 @@
 
     function practicalMoveLeft() {
       if (!practicalState.active) return;
-      if (practicalState.mode === 'drive') practicalState.steer = Math.max(-1, (practicalState.steer || 0) - 0.16);
+      if (practicalState.mode === 'drive') practicalState.steerTarget = Math.max(-1, (practicalState.steerTarget || 0) - 0.28);
       else practicalState.lane = Math.max(0, practicalState.lane - 1);
     }
 
     function practicalMoveRight() {
       if (!practicalState.active) return;
-      if (practicalState.mode === 'drive') practicalState.steer = Math.min(1, (practicalState.steer || 0) + 0.16);
+      if (practicalState.mode === 'drive') practicalState.steerTarget = Math.min(1, (practicalState.steerTarget || 0) + 0.28);
       else practicalState.lane = Math.min(2, practicalState.lane + 1);
     }
 
     function practicalAccelerate() {
       if (!practicalState.active) return;
-      practicalState.speedOffset = Math.min(3.5, practicalState.speedOffset + 0.35);
+      practicalState.speedOffset = Math.min(6, practicalState.speedOffset + 0.35);
     }
 
     function practicalBrake() {
       if (!practicalState.active) return;
-      practicalState.speedOffset = Math.max(-1.5, practicalState.speedOffset - 0.55);
+      practicalState.speedOffset = Math.max(-3.5, practicalState.speedOffset - 0.55);
     }
 
     function practicalReverse() {
@@ -3600,46 +3608,27 @@
       showToast(practicalState.reverse ? '↙ 후진 기어로 전환했습니다. S/↓를 다시 누르면 전진합니다.' : '⬆ 전진 기어로 전환했습니다.', 'sky');
     }
 
-    function startPracticalTest() {
-      clearActiveTimers();
-      practicalState = { active: true, lane: 1, progress: 0, speedOffset: 0, obstacles: [], score: 100, mode: 'test', routeId: 'route_coast' };
-      const canvas = document.getElementById('driving-canvas');
-
-      const timer = setInterval(() => {
-        if (!practicalState.active) return;
-        const spd = Math.max(0.4, 0.9 + practicalState.speedOffset * 0.25);
-        practicalState.progress += spd;
-        if (Math.random() < 0.08) {
-          practicalState.obstacles.push({ lane: Math.floor(Math.random() * 3), y: 20 });
-        }
-        practicalState.obstacles.forEach(o => o.y += (5 + practicalState.speedOffset));
-        practicalState.obstacles = practicalState.obstacles.filter(o => {
-          if (o.y > 170 && o.y < 205 && o.lane === practicalState.lane) {
-            practicalState.score -= 35;
-            showToast('💥 장애물 충돌! 감점 -35점', 'rose');
-            return false;
-          }
-          return o.y < 230;
-        });
-
-        drawDrivingCanvas(canvas, practicalState);
-
-        if (practicalState.score < 60) {
-          practicalState.active = false;
-          clearActiveTimers();
-          showToast('실기시험 점수 미달(60점 미만)로 불합격했습니다. 다시 도전하세요!', 'rose');
-        } else if (practicalState.progress >= 100) {
-          practicalState.active = false;
-          clearActiveTimers();
-          currentUser.license.practicalPassed = true;
-          currentUser.license.issuedDate = new Date().toLocaleDateString('ko-KR');
-          saveCurrentUser();
-          showModal('🪪 운전면허증 발급 완료!', `축하합니다, <strong>${currentUser.nickname}</strong>님!<br>에메랄드 타운 50층 정식 운전면허증이 발급되었습니다. 이제 내 차고에서 자유롭게 드라이브를 즐길 수 있습니다!`);
-          renderGarageSubContent();
-        }
-      }, 50);
-      activeTimers.push(timer);
+    function startRoadPracticalTest(licenseClass='1종 보통') {
+      if(practicalState.active)return;clearActiveTimers();
+      practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:'route_coast',reverse:false,examClass:licenseClass};
+      const canvas=document.getElementById(licenseClass==='2종 보통'?'second-driving-canvas':'driving-canvas');
+      try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
+      showToast('도로주행 실기 시작! 가속·브레이크·핸들을 직접 조작하세요.','sky');
+      const timer=setInterval(()=>{
+        if(!practicalState.active)return;const st=practicalState;
+        const target=st.reverse?0:Math.max(0,Math.min(120,35+st.speedOffset*14));
+        st.speed+=(target-st.speed)*.08;st.steer+=(st.steerTarget-st.steer)*.12;
+        st.roadScroll+=st.speed*.018;st.progress=Math.min(100,st.progress+Math.max(.015,st.speed/120*.055));
+        if(Math.random()<.014&&st.obstacles.length<4)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.8+Math.random()*.5,direction:'same'});
+        st.obstacles.forEach(o=>o.y+=(1+st.speed/55)*o.speed);
+        st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.24){st.score=Math.max(0,st.score-38);showToast('실기 감점: NPC 차량 접촉 사고 · -38점','rose');return false;}return o.y<270;});
+        drawDrivingCanvas(canvas,st);const status=document.getElementById('driving-test-status');if(status)status.textContent='속도 '+Math.round(st.speed)+' km/h · 안전점수 '+st.score+'점 · 진행 '+Math.floor(st.progress)+'%';
+        if(st.score<60){st.active=false;clearActiveTimers();try{screen.orientation?.unlock?.()}catch(e){}showToast('도로주행 실기 불합격: 안전 점수가 부족합니다. 다시 응시하세요.','rose');return;}
+        if(st.progress>=100){st.active=false;clearActiveTimers();try{screen.orientation?.unlock?.()}catch(e){}const lic=currentUser.license||(currentUser.license={});if(licenseClass==='2종 보통'){lic.secondClassPracticalPassed=true;lic.secondClassIssuedDate=new Date().toLocaleDateString('ko-KR');}else{lic.practicalPassed=true;lic.issuedDate=new Date().toLocaleDateString('ko-KR');}lic.issuingAuthority='한국도로공사';saveCurrentUser();showModal('🪪 도로주행 실기 합격!',licenseClass+' 도로주행 코스를 완주했습니다. 한국도로공사 표기가 포함된 에메랄드 타운 게임 운전 인증증을 발급했습니다. 실제 운전면허를 대신하지 않습니다.');renderGarageSubContent();}
+      },50);activeTimers.push(timer);
     }
+    function startPracticalTest(){startRoadPracticalTest('1종 보통');}
+    function startSecondClassPracticalTest(){startRoadPracticalTest('2종 보통');}
 
     function buyCar(carId) {
       const car = CARS_CATALOG.find(c => c.id === carId);
@@ -3802,114 +3791,18 @@
     function startWorksite(carId){const car=currentUser.cars.find(c=>c.id===carId);if(!car||car.licenseType!=='special')return;if(!currentUser.license?.specialPracticalPassed){showToast('특수 면허가 필요합니다.','amber');return;}clearActiveTimers();worksiteState={active:true,carId,lane:1,tasks:0,target:5};drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState);const label=document.getElementById('worksite-progress');if(label)label.textContent=car.name+' 현장 작업 중';showToast(car.name+' 현장 투입 완료! 작업 버튼으로 자재를 처리하세요.','emerald');}
     function worksiteControl(action){if(!worksiteState.active){showToast('먼저 특수 차량을 현장에 투입하세요.','amber');return;}if(action==='left')worksiteState.lane=Math.max(0,worksiteState.lane-1);if(action==='right')worksiteState.lane=Math.min(2,worksiteState.lane+1);if(action==='action'){worksiteState.tasks++;if(worksiteState.tasks>=worksiteState.target){worksiteState.active=false;addGold(500000,'🏗️ 공사 현장 작업 보상');showToast('공사 작업 완료! 500,000 골드를 획득했습니다.','emerald');const label=document.getElementById('worksite-progress');if(label)label.textContent='작업 완료 · 보상 지급';}}drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState);const label=document.getElementById('worksite-progress');if(label&&worksiteState.active)label.textContent='작업 진행 '+worksiteState.tasks+'/5';}
 
-    function startRoadDrive() {
-      if (currentUser.equippedCar?.licenseType === 'special') { showToast('특수 차량은 공사 현장에서만 운행할 수 있습니다.', 'amber'); return; }
-      if (!currentUser.license.practicalPassed && !currentUser.license.secondClassPracticalPassed) {
-        showToast('운전면허증이 없습니다! 1종 또는 2종 보통 면허 실기시험에 합격해 주세요.', 'amber');
-        return;
-      }
-      if (!currentUser.equippedCar) {
-        showToast('차량을 먼저 선택해 주세요.', 'amber');
-        return;
-      }
-      const care = currentUser.carCare || { fuel: 100, condition: 100, cleanliness: 100, insured: false };
-      if (care.fuel < 15) {
-        showToast('⛽ 연료가 부족합니다! [⛽ 주유/보험/정비] 탭에서 주유해 주세요.', 'rose');
-        return;
-      }
-      if (care.condition < 15) {
-        showToast('🔧 차량 내구도가 너무 낮습니다! [⛽ 주유/보험/정비] 탭에서 수리해 주세요.', 'rose');
-        return;
-      }
-
-      clearActiveTimers();
-      const route = DRIVING_ROUTES.find(r => r.id === currentUser.selectedRouteId) || DRIVING_ROUTES[0];
-      const driveBox = document.getElementById('road-drive-box');
-      if (driveBox) driveBox.classList.remove('hidden');
-
-      practicalState = { active: true, lane: 1, steer: 0, progress: 0, speedOffset: 0, speed: 0, roadScroll: 0, obstacles: [], score: 100, mode: 'drive', routeId: route.id, reverse: false };
-      const canvas = document.getElementById('road-drive-canvas');
-
-      const timer = setInterval(() => {
-        if (!practicalState.active) return;
-        const spd = Math.max(0.5, 1.1 + practicalState.speedOffset * 0.35);
-        practicalState.progress = Math.min(100, practicalState.progress + spd);
-        practicalState.speed = spd;
-        practicalState.roadScroll = (practicalState.roadScroll || 0) + spd * (practicalState.reverse ? -0.55 : 1);
-        if (Math.random() < 0.075) practicalState.obstacles.push({ lane: Math.floor(Math.random() * 3), y: 95 });
-        practicalState.obstacles.forEach(o => o.y += (2.2 + spd * 1.6));
-        practicalState.obstacles = practicalState.obstacles.filter(o => {
-          const obstacleRoadX = (o.lane - 1) * 0.62;
-          if (o.y > 205 && o.y < 255 && Math.abs(obstacleRoadX - (practicalState.steer || 0)) < 0.27) {
-            practicalState.score = Math.max(30, practicalState.score - 15);
-            showToast('💥 NPC 차량과 접촉 사고 발생! 보험금 청구 접수 (-15점)', 'amber');
-            return false;
-          }
-          return o.y < 230;
-        });
-
-        const pText = document.getElementById('road-progress-text');
-        const sText = document.getElementById('road-score-text');
-        if (pText) pText.textContent = Math.floor(practicalState.progress) + '% · ' + (practicalState.reverse ? '후진' : '전진');
-        if (sText) sText.textContent = practicalState.score + '점';
-        drawDrivingCanvas(canvas, practicalState);
-
-        if (practicalState.score <= 45) {
-          practicalState.active = false;
-          clearActiveTimers();
-          care.fuel = Math.max(0, care.fuel - 10);
-          care.condition = Math.max(5, care.condition - 35);
-          care.cleanliness = Math.max(0, care.cleanliness - 25);
-
-          const baseDamages = Math.floor((currentUser.equippedCar?.price || 1500000) * 0.08) + 120000;
-          const insurancePayout = care.insured ? baseDamages : Math.floor(baseDamages * 0.45);
-          currentUser.hospital = {
-            hospitalized: true,
-            reason: `${route.name} 주행 중 NPC 차량 연쇄 추돌 사고`,
-            admittedAt: new Date().toLocaleTimeString('ko-KR')
-          };
-          addGold(insurancePayout, `🏥 교통사고 보험금 수령 (${care.insured ? '종합보험 100%' : '대인/대물 기본 보상'})`);
-          pushTownActivity(
-            'hospital',
-            '🚑',
-            `<strong>${currentUser.nickname}</strong>님이 ${route.name} 주행 중 NPC 차량과 교통사고를 당해 <strong>50층 메디컬 센터에 입원</strong>했습니다! (보험금 ${formatKRW(insurancePayout)} 지급)`
-          );
-          showModal(
-            '🚑 교통사고 발생 · 병원 입원 및 보험금 지급',
-            `<strong>${route.name}</strong> 주행 중 NPC 차량과 큰 추돌 사고가 발생해 차량이 파손되고 <strong>50층 메디컬 센터(병원)</strong>에 입원했습니다!<br><br>
-            • 지급된 교통사고 보험금: <strong class="text-emerald-700">${formatKRW(insurancePayout)}</strong> (${care.insured ? '종합보험 특약 전액 보상' : '기본 책임보험 보상'})<br>
-            • 파손된 차량은 차고 정비소에서 수리할 수 있습니다.`,
-            `<button onclick="closeModal(); switchMainTab('ranking');" class="btn-gradient px-5 py-2.5 rounded-xl font-bold text-xs">메인에서 입원 현황 확인</button>`
-          );
-          renderGarageSubContent();
-          return;
-        }
-
-        if (practicalState.progress >= 100) {
-          practicalState.active = false;
-          clearActiveTimers();
-          const hitCount = Math.max(0, Math.round((100 - practicalState.score) / 15));
-          let minorInsurancePayout = 0;
-          if (hitCount > 0) {
-            const perHit = care.insured ? 65000 : 30000;
-            minorInsurancePayout = hitCount * perHit;
-          }
-          care.fuel = Math.max(0, care.fuel - 15);
-          care.condition = Math.max(0, care.condition - (hitCount > 0 ? hitCount * 10 + 5 : 8));
-          care.cleanliness = Math.max(0, care.cleanliness - 12);
-          const insuranceMult = care.insured ? 1.15 : 1.0;
-          const cleanMult = care.cleanliness >= 60 ? 1.10 : 1.0;
-          const scoreMult = practicalState.score / 100;
-          const reward = Math.floor(currentUser.equippedCar.bonus * route.mult * insuranceMult * cleanMult * scoreMult) + minorInsurancePayout;
-          if (minorInsurancePayout > 0) {
-            addGold(reward, `${route.icon} ${route.name} 완주 + NPC 접촉사고 보험금(${formatKRW(minorInsurancePayout)}) 입금`);
-          } else {
-            addGold(reward, `${route.icon} ${route.name} 무사고 완주 드라이브 수익 (${practicalState.score}점)`);
-          }
-          renderGarageSubContent();
-        }
-      }, 45);
-      activeTimers.push(timer);
+    function calculateAccidentFault(speed,limit,steer,direction){let fault=20;if(speed>limit+15)fault+=25;if(Math.abs(steer)>.72)fault+=20;if(direction==='cut-in')fault+=10;if(direction==='rear-end')fault=Math.max(10,fault-25);return Math.max(0,Math.min(100,Math.round(fault/5)*5));}
+    function processRoadAccident(obstacle,care,route){const playerFault=calculateAccidentFault(practicalState.speed,60,practicalState.steer,obstacle.direction),npcFault=100-playerFault,carValue=Math.max(1000000,Number(currentUser.equippedCar?.price)||1500000),damage=Math.round(carValue*(.012+Math.min(.025,practicalState.speed/5000))),liability=Math.round(damage*playerFault/100),payout=care.insured?Math.round(liability*.9):Math.round(liability*.2);care.condition=Math.max(0,care.condition-Math.max(4,Math.round(liability/carValue*100)));practicalState.score=Math.max(0,practicalState.score-(playerFault>=50?18:8));currentUser.accidentHistory=Array.isArray(currentUser.accidentHistory)?currentUser.accidentHistory:[];currentUser.accidentHistory.unshift({id:'acc_'+Date.now(),date:new Date().toLocaleString('ko-KR'),route:route.name,playerFault,npcFault,totalDamage:damage,playerLiability:liability,insurancePayout:payout,insured:Boolean(care.insured),speed:Math.round(practicalState.speed)});currentUser.accidentHistory=currentUser.accidentHistory.slice(0,30);if(payout)addGold(payout,'🛡️ 교통사고 보험 처리 보상금');pushTownActivity('accident','🚘',`<strong>${currentUser.nickname}</strong>님이 NPC 차량과 사고가 발생해 과실비율 ${playerFault}:${npcFault}로 보험 처리했습니다.`);showModal('🚨 교통사고 · 자동 과실 및 보험 처리',`<div class="space-y-2 text-sm"><p>게임 시뮬레이션 기준 사고 분석 결과</p><p>내 과실 <strong>${playerFault}%</strong> · NPC 과실 <strong>${npcFault}%</strong></p><p>총 손해액 <strong>${formatKRW(damage)}</strong></p><p>내 부담액 <strong>${formatKRW(liability)}</strong></p><p>보험 지급액 <strong class="text-emerald-700">${formatKRW(payout)}</strong></p><p class="text-xs text-slate-500">실제 사고 과실 판정이나 보험사의 보상 결정이 아닌 게임 내 가상 계산입니다.</p></div>`);saveCurrentUser();}
+    function startRoadDrive(){
+      if(currentUser.equippedCar?.licenseType==='special'){showToast('특수 차량은 공사 현장에서만 운행할 수 있습니다.','amber');return;}
+      if(!currentUser.license.practicalPassed&&!currentUser.license.secondClassPracticalPassed){showToast('운전면허 인증증 취득 후 도로에 진입할 수 있습니다.','amber');return;}
+      if(!currentUser.equippedCar){showToast('차량을 먼저 선택해 주세요.','amber');return;}
+      const care=currentUser.carCare||(currentUser.carCare={fuel:100,condition:100,cleanliness:100,insured:false});
+      if(care.fuel<15||care.condition<15){showToast('연료 또는 차량 내구도가 부족합니다. 주유소에서 정비해 주세요.','rose');return;}
+      clearActiveTimers();const route=DRIVING_ROUTES.find(r=>r.id===currentUser.selectedRouteId)||DRIVING_ROUTES[0];document.getElementById('road-drive-box')?.classList.remove('hidden');
+      practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:route.id,reverse:false,collisionCount:0};
+      const canvas=document.getElementById('road-drive-canvas');
+      const timer=setInterval(()=>{if(!practicalState.active)return;const st=practicalState,target=st.reverse?0:Math.max(0,Math.min(180,45+st.speedOffset*15));st.speed+=(target-st.speed)*.07;st.steer+=(st.steerTarget-st.steer)*.1;st.roadScroll+=st.speed*.02;st.progress=Math.min(100,st.progress+Math.max(.005,st.speed/180*.035));if(Math.random()<.018&&st.obstacles.length<5)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.75+Math.random()*.65,direction:['same','cut-in','rear-end'][Math.floor(Math.random()*3)]});st.obstacles.forEach(o=>o.y+=(1+st.speed/65)*o.speed);st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.23){st.collisionCount++;processRoadAccident(o,care,route);return false;}return o.y<270;});const p=document.getElementById('road-progress-text'),score=document.getElementById('road-score-text');if(p)p.textContent=Math.round(st.speed)+' km/h · '+(st.reverse?'후진':'전진');if(score)score.textContent=st.score+'점 · 사고 '+st.collisionCount+'회';drawDrivingCanvas(canvas,st);if(st.score<=0){st.active=false;clearActiveTimers();care.fuel=Math.max(0,care.fuel-10);care.cleanliness=Math.max(0,care.cleanliness-20);saveCurrentUser();showToast('안전 점수가 0점입니다. 주행을 종료합니다.','rose');renderGarageSubContent();return;}if(st.progress>=100){st.active=false;clearActiveTimers();care.fuel=Math.max(0,care.fuel-15);care.condition=Math.max(0,care.condition-5);care.cleanliness=Math.max(0,care.cleanliness-10);const reward=Math.floor(currentUser.equippedCar.bonus*route.mult*(st.score/100));addGold(reward,route.icon+' '+route.name+' 도로 주행 완료');saveCurrentUser();showToast('도로 주행 완료! 안전 점수 '+st.score+'점','emerald');renderGarageSubContent();}},50);activeTimers.push(timer);
     }
 
     /*************************************************************************
@@ -5917,30 +5810,15 @@
      * 16. EXPOSE FUNCTIONS TO WINDOW FOR INLINE HTML EVENT HANDLERS
      *************************************************************************/
     function drawDrivingCanvas(canvas,state){
-if(!canvas)return;
-const rect=canvas.getBoundingClientRect();canvas.width=rect.width||360;canvas.height=rect.height||360;
-const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
-if(state.mode!=="drive"){
-  const skyTest=c.createLinearGradient(0,0,0,h*.55);skyTest.addColorStop(0,"#7dd3fc");skyTest.addColorStop(1,"#e0f2fe");c.fillStyle=skyTest;c.fillRect(0,0,w,h);
-  c.fillStyle="#86a879";c.fillRect(0,h*.42,w,h*.58);
-  c.fillStyle="#374151";c.beginPath();c.moveTo(w*.43,h*.38);c.lineTo(w*.57,h*.38);c.lineTo(w*.92,h);c.lineTo(w*.08,h);c.closePath();c.fill();
-  c.strokeStyle="#fef3c7";c.lineWidth=3;c.setLineDash([12,12]);c.beginPath();c.moveTo(w*.5,h*.43);c.lineTo(w*.5,h);c.stroke();c.setLineDash([]);
-  (state.obstacles||[]).forEach(o=>{const z=Math.max(.2,Math.min(1,o.y/230));const x=w/2+(o.lane-1)*w*(.06+z*.18);const y=h*(.4+z*.48);c.font=(12+z*13)+"px sans-serif";c.textAlign="center";c.fillText("🚧",x,y);});
-  const px=w/2+(state.lane-1)*w*.22;c.font="36px sans-serif";c.textAlign="center";c.fillText("🚗",px,h*.88);
-  c.fillStyle="#0f172a";c.font="bold 12px sans-serif";c.textAlign="left";c.fillText("실기 주행 시험 · 진행 "+Math.min(100,Math.floor(state.progress||0))+"%",10,18);
-  c.fillText("안전 점수 "+Math.max(0,state.score||0),10,36);return;
-}
-const sky=c.createLinearGradient(0,0,0,h*.6);sky.addColorStop(0,"#67b9ed");sky.addColorStop(1,"#e0f2fe");c.fillStyle=sky;c.fillRect(0,0,w,h);
-c.fillStyle="#79a879";c.fillRect(0,h*.43,w,h*.57);
-c.fillStyle="#343b46";c.beginPath();c.moveTo(w*.45,h*.39);c.lineTo(w*.55,h*.39);c.lineTo(w*1.1,h*.84);c.lineTo(-w*.1,h*.84);c.closePath();c.fill();
-for(let n=1;n<=2;n++)for(let j=0;j<8;j++){let z=((j/8+(state.roadScroll||0)*.006)%1+1)%1,y=h*(.4+z*.44),x=w/2+(n-1)*w*(.045+z*.48);c.strokeStyle="#fff";c.lineWidth=1+z*3;c.beginPath();c.moveTo(x,y);c.lineTo(x,y+5+z*15);c.stroke();}
-for(let j=0;j<8;j++){let z=((j/8+(state.roadScroll||0)*.004)%1+1)%1,y=h*(.42+z*.4),scale=.2+z;for(let side of [-1,1]){let x=w/2+side*w*(.08+z*.56);c.fillStyle="#76543b";c.fillRect(x-2*scale,y-18*scale,4*scale,18*scale);c.fillStyle="#287a48";c.beginPath();c.arc(x,y-22*scale,11*scale,0,Math.PI*2);c.fill();}}
-c.fillStyle="#17212d";c.fillRect(0,0,w*.1,h*.52);c.fillRect(w*.9,0,w*.1,h*.52);
-c.fillStyle="#111827";c.fillRect(0,h*.52,w,h*.48);c.fillStyle="#263746";c.beginPath();c.moveTo(w*.22,h*.83);c.lineTo(w*.78,h*.83);c.lineTo(w*.92,h);c.lineTo(w*.08,h);c.closePath();c.fill();
-c.save();c.translate(w*.5,h*.94);c.rotate((state.steer||0)*.5);c.strokeStyle="#0b1119";c.lineWidth=12;c.beginPath();c.arc(0,0,w*.115,Math.PI*1.08,Math.PI*1.92);c.stroke();c.restore();
-c.fillStyle="#020617";c.fillRect(w*.34,h*.79,w*.32,h*.105);c.fillStyle="#67e8f9";c.font="bold 12px sans-serif";c.textAlign="center";c.fillText((state.reverse?"R":"D")+" · "+Math.round(35+(state.speedOffset||0)*22)+" km/h",w*.5,h*.835);
-c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="left";c.fillText("운전석 시점 · 도로 주행",12,22);
-}
+      if(!canvas)return;const r=canvas.getBoundingClientRect();canvas.width=r.width||360;canvas.height=r.height||360;const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,drive=state.mode==='drive';
+      const sky=c.createLinearGradient(0,0,0,h*.58);sky.addColorStop(0,'#68b9ec');sky.addColorStop(1,'#dff4ff');c.fillStyle=sky;c.fillRect(0,0,w,h);c.fillStyle='#719b6c';c.fillRect(0,h*.42,w,h*.58);
+      c.save();c.translate(w/2,h*.68);c.rotate(-(state.steer||0)*.10);c.translate(-w/2,-h*.68);
+      c.fillStyle='#303943';c.beginPath();c.moveTo(w*.44,h*.39);c.lineTo(w*.56,h*.39);c.lineTo(w*1.08,h);c.lineTo(-w*.08,h);c.closePath();c.fill();c.strokeStyle='#f8fafc';c.lineWidth=3;c.beginPath();c.moveTo(w*.44,h*.39);c.lineTo(-w*.08,h);c.moveTo(w*.56,h*.39);c.lineTo(w*1.08,h);c.stroke();
+      for(let lane=1;lane<=2;lane++)for(let j=0;j<9;j++){const z=((j/9+(state.roadScroll||0)*.009)%1+1)%1,y=h*(.41+z*.56),x=w/2+(lane-1.5)*w*(.05+z*.45);c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1+z*2;c.beginPath();c.moveTo(x,y);c.lineTo(x,y+3+z*14);c.stroke();}
+      for(let j=0;j<8;j++){const z=((j/8+(state.roadScroll||0)*.004)%1+1)%1,y=h*(.42+z*.43),scale=.2+z;for(const side of [-1,1]){const x=w/2+side*w*(.08+z*.56);c.fillStyle='#76543b';c.fillRect(x-2*scale,y-18*scale,4*scale,18*scale);c.fillStyle='#27804b';c.beginPath();c.arc(x,y-22*scale,12*scale,0,Math.PI*2);c.fill();}}
+      (state.obstacles||[]).forEach(o=>{const z=Math.max(.1,Math.min(1,o.y/270)),x=w/2+(o.lane-1)*w*(.05+z*.22),y=h*(.4+z*.48);c.font=(18+z*18)+'px sans-serif';c.textAlign='center';c.fillText('🚙',x,y);});c.restore();
+      if(drive){c.fillStyle='rgba(15,23,42,.82)';c.fillRect(8,8,Math.min(w-16,210),52);c.fillStyle='#fff';c.font='bold 12px sans-serif';c.textAlign='left';c.fillText('도로주행 · '+Math.round(state.speed||0)+' km/h',18,27);c.fillText('안전 '+Math.round(state.score||0)+'점 · '+Math.floor(state.progress||0)+'%',18,46);c.fillStyle='#101827';c.beginPath();c.moveTo(0,h*.78);c.quadraticCurveTo(w*.5,h*.66,w,h*.78);c.lineTo(w,h);c.lineTo(0,h);c.closePath();c.fill();c.save();c.translate(w*.5,h*.89);c.rotate((state.steer||0)*.48);c.strokeStyle='#0b1119';c.lineWidth=12;c.beginPath();c.arc(0,0,Math.min(w*.12,44),0,Math.PI*2);c.stroke();c.restore();c.fillStyle='#dbeafe';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText((state.reverse?'R':'D')+'  '+Math.round(state.speed||0)+' km/h',w*.5,h*.79);}else{c.fillStyle='#0f172a';c.font='bold 12px sans-serif';c.textAlign='left';c.fillText('도로주행 실기시험 · '+Math.floor(state.progress||0)+'%',10,20);c.fillText('안전 점수 '+Math.max(0,state.score||0),10,39);}
+    }
     Object.assign(window, {
       switchAuthTab,
       handleAuthSubmit,
