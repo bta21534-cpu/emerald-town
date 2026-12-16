@@ -289,7 +289,6 @@
      *************************************************************************/
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'emerald-town-50f';
     const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-    if (!firebaseConfig?.apiKey) { adminUsersSyncStatus='error'; adminUsersSyncError='Firebase 프로젝트 설정이 연결되지 않았습니다. 다른 기기의 회원 정보를 공유할 수 없습니다.'; }
     const ADMIN_NICKNAMES = ['한시화 32'];
     const LOCAL_DB_KEY = 'emerald_town_50f_users_v3';
     const LOCAL_FEED_KEY = 'emerald_town_50f_feed_v1';
@@ -302,6 +301,7 @@
     let adminUsersSyncStatus = 'loading';
     let adminUsersSyncError = '';
     let adminUsersLastSyncAt = 0;
+    if (!firebaseConfig?.apiKey) { adminUsersSyncStatus='error'; adminUsersSyncError='Firebase 프로젝트 설정이 연결되지 않았습니다. 다른 기기의 회원 정보를 공유할 수 없습니다.'; }
     let townLiveFeed = [];
     let unsubscribeUsersListener = null;
     let unsubscribeFeedListener = null;
