@@ -1194,7 +1194,7 @@
           <div class="flex items-center justify-between border-b border-sky-200/70 pb-2">
             <div class="flex items-center gap-1.5">
               <span class="text-base">🪪</span>
-              <span class="text-xs sm:text-sm font-black tracking-tight text-sky-950">한국도로공사 · 에메랄드 타운 게임 운전 인증증</span>
+              <span class="text-xs sm:text-sm font-black tracking-tight text-sky-950">에메랄드 타운 게임 운전 인증증</span>
             </div>
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${isIssued ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">
               ${isIssued ? '게임 내 취득 완료' : '면허 미취득'}
@@ -1226,7 +1226,7 @@
           </div>
 
           <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-sky-100">
-            <span>한국도로공사 · EMERALD TOWN</span>
+            <span>에메랄드 타운 · EMERALD TOWN</span>
             <span class="font-black text-emerald-700">GAME LICENSE · 실제 면허 아님</span>
           </div>
           <p class="text-[9px] text-slate-500 text-center">게임 내 수집용 인증증이며 대한민국 정부 발급 운전면허증이 아닙니다.</p>
@@ -3623,7 +3623,7 @@
         st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.24){st.score=Math.max(0,st.score-38);showToast('실기 감점: NPC 차량 접촉 사고 · -38점','rose');return false;}return o.y<270;});
         drawDrivingCanvas(canvas,st);const status=document.getElementById('driving-test-status');if(status)status.textContent='속도 '+Math.round(st.speed)+' km/h · 안전점수 '+st.score+'점 · 진행 '+Math.floor(st.progress)+'%';
         if(st.score<60){st.active=false;clearActiveTimers();try{screen.orientation?.unlock?.()}catch(e){}showToast('도로주행 실기 불합격: 안전 점수가 부족합니다. 다시 응시하세요.','rose');return;}
-        if(st.progress>=100){st.active=false;clearActiveTimers();try{screen.orientation?.unlock?.()}catch(e){}const lic=currentUser.license||(currentUser.license={});if(licenseClass==='2종 보통'){lic.secondClassPracticalPassed=true;lic.secondClassIssuedDate=new Date().toLocaleDateString('ko-KR');}else{lic.practicalPassed=true;lic.issuedDate=new Date().toLocaleDateString('ko-KR');}lic.issuingAuthority='한국도로공사';saveCurrentUser();showModal('🪪 도로주행 실기 합격!',licenseClass+' 도로주행 코스를 완주했습니다. 한국도로공사 표기가 포함된 에메랄드 타운 게임 운전 인증증을 발급했습니다. 실제 운전면허를 대신하지 않습니다.');renderGarageSubContent();}
+        if(st.progress>=100){st.active=false;clearActiveTimers();try{screen.orientation?.unlock?.()}catch(e){}const lic=currentUser.license||(currentUser.license={});if(licenseClass==='2종 보통'){lic.secondClassPracticalPassed=true;lic.secondClassIssuedDate=new Date().toLocaleDateString('ko-KR');}else{lic.practicalPassed=true;lic.issuedDate=new Date().toLocaleDateString('ko-KR');}lic.issuingAuthority='에메랄드 타운';saveCurrentUser();showModal('🪪 도로주행 실기 합격!',licenseClass+' 도로주행 코스를 완주했습니다. 에메랄드 타운 표기가 포함된 게임 운전 인증증을 발급했습니다. 실제 운전면허를 대신하지 않습니다.');renderGarageSubContent();}
       },50);activeTimers.push(timer);
     }
     function startPracticalTest(){startRoadPracticalTest('1종 보통');}
