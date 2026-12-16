@@ -288,7 +288,17 @@
      * 1. GLOBAL STATE, ADMIN CONFIG & CLOUD PERSISTENCE
      *************************************************************************/
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'emerald-town-50f';
-    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+      ? JSON.parse(__firebase_config)
+      : {
+          apiKey: "AIzaSyDmuEFYWomHXLKM5LgjwvOyaZlMsaGbxcw",
+          authDomain: "emerald-town-2f632.firebaseapp.com",
+          projectId: "emerald-town-2f632",
+          storageBucket: "emerald-town-2f632.firebasestorage.app",
+          messagingSenderId: "467689573423",
+          appId: "1:467689573423:web:6b28d45091e1119bb0cada",
+          measurementId: "G-ECTQEQ5KXH"
+        };
     const ADMIN_NICKNAMES = ['한시화 32'];
     const LOCAL_DB_KEY = 'emerald_town_50f_users_v3';
     const LOCAL_FEED_KEY = 'emerald_town_50f_feed_v1';
