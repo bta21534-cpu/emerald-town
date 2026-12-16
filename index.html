@@ -3091,6 +3091,7 @@
         practicalBrake();
       }
     });
+    window.addEventListener('keyup', (e) => { if (['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown'].includes(e.key.toLowerCase()) || e.code === 'Space') releaseDrivePedals(); });
 
     function renderGarageView() {
       const container = document.getElementById('view-garage');
@@ -3192,11 +3193,11 @@
               </div>
               <canvas id="road-drive-canvas" class="w-full h-[360px] sm:h-[460px] rounded-2xl border border-slate-700 bg-slate-900"></canvas>
               <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 max-w-2xl mx-auto">
-                <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">◀ 왼쪽 조향</button>
-                <button ontouchstart="practicalAccelerate()" onclick="practicalAccelerate()" class="py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-800 text-white font-black text-xs shadow">▲ 가속</button>
+                <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">◀ 왼쪽 조향</button>
+                <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-800 text-white font-black text-xs shadow">▲ 가속</button>
                 <button onclick="practicalReverse()" class="py-3.5 rounded-2xl bg-indigo-600 active:bg-indigo-800 text-white font-black text-xs shadow">↔ 전·후진</button>
-                <button ontouchstart="practicalBrake()" onclick="practicalBrake()" class="py-3.5 rounded-2xl bg-amber-500 active:bg-amber-700 text-white font-black text-xs shadow">■ 브레이크</button>
-                <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">오른쪽 조향 ▶</button>
+                <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3.5 rounded-2xl bg-amber-500 active:bg-amber-700 text-white font-black text-xs shadow">■ 브레이크</button>
+                <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">오른쪽 조향 ▶</button>
               </div>
             </div>
 
@@ -3341,11 +3342,11 @@
                 <canvas id="driving-canvas" class="w-full h-56 rounded-2xl bg-slate-800 border-2 border-sky-200"></canvas>
                 <div id="driving-test-status" class="rounded-xl bg-slate-900 text-white p-2 text-xs font-bold">시동 전 · 가속/브레이크/핸들 조작</div>
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">◀ 핸들 좌</button>
-                  <button ontouchstart="practicalAccelerate()" onclick="practicalAccelerate()" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">▲ 가속</button>
+                  <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">◀ 핸들 좌</button>
+                  <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">▲ 가속</button>
                   <button onclick="startPracticalTest()" class="btn-gradient py-3 rounded-xl font-extrabold text-xs">🚦 실기 시작</button>
-                  <button ontouchstart="practicalBrake()" onclick="practicalBrake()" class="py-3 rounded-xl bg-amber-500 text-white font-extrabold text-xs">■ 브레이크</button>
-                  <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">핸들 우 ▶</button>
+                  <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3 rounded-xl bg-amber-500 text-white font-extrabold text-xs">■ 브레이크</button>
+                  <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">핸들 우 ▶</button>
                 </div>
               </div>
             </div>
@@ -3362,11 +3363,11 @@
             <canvas id="second-driving-canvas" class="w-full h-56 rounded-2xl bg-slate-800 border-2 border-sky-200"></canvas>
             <div id="driving-test-status" class="rounded-xl bg-slate-900 text-white p-2 text-xs font-bold">시동 전 · 가속/브레이크/핸들 조작</div>
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <button ontouchstart="practicalMoveLeft()" onclick="practicalMoveLeft()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">◀ 핸들 좌</button>
-              <button ontouchstart="practicalAccelerate()" onclick="practicalAccelerate()" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">▲ 가속</button>
+              <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">◀ 핸들 좌</button>
+              <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">▲ 가속</button>
               <button onclick="startSecondClassPracticalTest()" ${secondPassed ? 'disabled' : ''} class="btn-gradient py-3 rounded-xl font-extrabold text-xs disabled:opacity-50">${secondPassed ? '면허 발급 완료' : '🚦 실기 시작'}</button>
-              <button ontouchstart="practicalBrake()" onclick="practicalBrake()" class="py-3 rounded-xl bg-amber-500 text-white font-extrabold text-xs">■ 브레이크</button>
-              <button ontouchstart="practicalMoveRight()" onclick="practicalMoveRight()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">핸들 우 ▶</button>
+              <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3 rounded-xl bg-amber-500 text-white font-extrabold text-xs">■ 브레이크</button>
+              <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">핸들 우 ▶</button>
             </div>
           </section>
         `;
@@ -3581,25 +3582,21 @@
 
     function practicalMoveLeft() {
       if (!practicalState.active) return;
-      if (practicalState.mode === 'drive') practicalState.steerTarget = Math.max(-1, (practicalState.steerTarget || 0) - 0.28);
+      if (practicalState.mode === 'drive') practicalState.steerTarget = -1;
       else practicalState.lane = Math.max(0, practicalState.lane - 1);
     }
 
     function practicalMoveRight() {
       if (!practicalState.active) return;
-      if (practicalState.mode === 'drive') practicalState.steerTarget = Math.min(1, (practicalState.steerTarget || 0) + 0.28);
+      if (practicalState.mode === 'drive') practicalState.steerTarget = 1;
       else practicalState.lane = Math.min(2, practicalState.lane + 1);
     }
 
-    function practicalAccelerate() {
-      if (!practicalState.active) return;
-      practicalState.speedOffset = Math.min(6, practicalState.speedOffset + 0.35);
-    }
+    function practicalAccelerate() { if (practicalState.active) { practicalState.accelerating = true; practicalState.braking = false; } }
+    function practicalBrake() { if (practicalState.active) { practicalState.braking = true; practicalState.accelerating = false; } }
+    function practicalCenterSteering() { if (practicalState.active && practicalState.mode === 'drive') practicalState.steerTarget = 0; }
+    function releaseDrivePedals() { practicalState.accelerating = false; practicalState.braking = false; practicalCenterSteering(); }
 
-    function practicalBrake() {
-      if (!practicalState.active) return;
-      practicalState.speedOffset = Math.max(-3.5, practicalState.speedOffset - 0.55);
-    }
 
     function practicalReverse() {
       if (!practicalState.active || practicalState.mode !== 'drive') return;
@@ -3610,13 +3607,13 @@
 
     function startRoadPracticalTest(licenseClass='1종 보통') {
       if(practicalState.active)return;clearActiveTimers();
-      practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:'route_coast',reverse:false,examClass:licenseClass};
+      practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,accelerating:false,braking:false,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:'route_coast',reverse:false,examClass:licenseClass};
       const canvas=document.getElementById(licenseClass==='2종 보통'?'second-driving-canvas':'driving-canvas');
       try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
       showToast('도로주행 실기 시작! 가속·브레이크·핸들을 직접 조작하세요.','sky');
       const timer=setInterval(()=>{
         if(!practicalState.active)return;const st=practicalState;
-        const target=st.reverse?0:Math.max(0,Math.min(120,35+st.speedOffset*14));
+        const target=st.reverse?0:(st.braking?0:(st.accelerating?100:Math.max(0,st.speed-.9)));
         st.speed+=(target-st.speed)*.08;st.steer+=(st.steerTarget-st.steer)*.12;
         st.roadScroll+=st.speed*.018;st.progress=Math.min(100,st.progress+Math.max(.015,st.speed/120*.055));
         if(Math.random()<.014&&st.obstacles.length<4)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.8+Math.random()*.5,direction:'same'});
@@ -3799,10 +3796,10 @@
       if(!currentUser.equippedCar){showToast('차량을 먼저 선택해 주세요.','amber');return;}
       const care=currentUser.carCare||(currentUser.carCare={fuel:100,condition:100,cleanliness:100,insured:false});
       if(care.fuel<15||care.condition<15){showToast('연료 또는 차량 내구도가 부족합니다. 주유소에서 정비해 주세요.','rose');return;}
-      clearActiveTimers();const route=DRIVING_ROUTES.find(r=>r.id===currentUser.selectedRouteId)||DRIVING_ROUTES[0];document.getElementById('road-drive-box')?.classList.remove('hidden');
-      practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:route.id,reverse:false,collisionCount:0};
+      clearActiveTimers();try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}const route=DRIVING_ROUTES.find(r=>r.id===currentUser.selectedRouteId)||DRIVING_ROUTES[0];document.getElementById('road-drive-box')?.classList.remove('hidden');
+      practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,accelerating:false,braking:false,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:route.id,reverse:false,collisionCount:0};
       const canvas=document.getElementById('road-drive-canvas');
-      const timer=setInterval(()=>{if(!practicalState.active)return;const st=practicalState,target=st.reverse?0:Math.max(0,Math.min(180,45+st.speedOffset*15));st.speed+=(target-st.speed)*.07;st.steer+=(st.steerTarget-st.steer)*.1;st.roadScroll+=st.speed*.02;st.progress=Math.min(100,st.progress+Math.max(.005,st.speed/180*.035));if(Math.random()<.018&&st.obstacles.length<5)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.75+Math.random()*.65,direction:['same','cut-in','rear-end'][Math.floor(Math.random()*3)]});st.obstacles.forEach(o=>o.y+=(1+st.speed/65)*o.speed);st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.23){st.collisionCount++;processRoadAccident(o,care,route);return false;}return o.y<270;});const p=document.getElementById('road-progress-text'),score=document.getElementById('road-score-text');if(p)p.textContent=Math.round(st.speed)+' km/h · '+(st.reverse?'후진':'전진');if(score)score.textContent=st.score+'점 · 사고 '+st.collisionCount+'회';drawDrivingCanvas(canvas,st);if(st.score<=0){st.active=false;clearActiveTimers();care.fuel=Math.max(0,care.fuel-10);care.cleanliness=Math.max(0,care.cleanliness-20);saveCurrentUser();showToast('안전 점수가 0점입니다. 주행을 종료합니다.','rose');renderGarageSubContent();return;}if(st.progress>=100){st.active=false;clearActiveTimers();care.fuel=Math.max(0,care.fuel-15);care.condition=Math.max(0,care.condition-5);care.cleanliness=Math.max(0,care.cleanliness-10);const reward=Math.floor(currentUser.equippedCar.bonus*route.mult*(st.score/100));addGold(reward,route.icon+' '+route.name+' 도로 주행 완료');saveCurrentUser();showToast('도로 주행 완료! 안전 점수 '+st.score+'점','emerald');renderGarageSubContent();}},50);activeTimers.push(timer);
+      const timer=setInterval(()=>{if(!practicalState.active)return;const st=practicalState,target=st.reverse?0:(st.braking?0:(st.accelerating?110:Math.max(0,st.speed-.9)));st.speed+=(target-st.speed)*.07;st.steer+=(st.steerTarget-st.steer)*.1;st.roadScroll+=st.speed*.02;st.progress=Math.min(100,st.progress+Math.max(.005,st.speed/180*.035));if(Math.random()<.018&&st.obstacles.length<5)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.75+Math.random()*.65,direction:['same','cut-in','rear-end'][Math.floor(Math.random()*3)]});st.obstacles.forEach(o=>o.y+=(1+st.speed/65)*o.speed);st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.23){st.collisionCount++;processRoadAccident(o,care,route);return false;}return o.y<270;});const p=document.getElementById('road-progress-text'),score=document.getElementById('road-score-text');if(p)p.textContent=Math.round(st.speed)+' km/h · '+(st.reverse?'후진':'전진');if(score)score.textContent=st.score+'점 · 사고 '+st.collisionCount+'회';drawDrivingCanvas(canvas,st);if(st.score<=0){st.active=false;clearActiveTimers();care.fuel=Math.max(0,care.fuel-10);care.cleanliness=Math.max(0,care.cleanliness-20);saveCurrentUser();showToast('안전 점수가 0점입니다. 주행을 종료합니다.','rose');renderGarageSubContent();return;}if(st.progress>=100){st.active=false;clearActiveTimers();try{screen.orientation?.unlock?.()}catch(e){}care.fuel=Math.max(0,care.fuel-15);care.condition=Math.max(0,care.condition-5);care.cleanliness=Math.max(0,care.cleanliness-10);const reward=Math.floor(currentUser.equippedCar.bonus*route.mult*(st.score/100));addGold(reward,route.icon+' '+route.name+' 도로 주행 완료');saveCurrentUser();showToast('도로 주행 완료! 안전 점수 '+st.score+'점','emerald');renderGarageSubContent();}},50);activeTimers.push(timer);
     }
 
     /*************************************************************************
@@ -5881,6 +5878,8 @@
       practicalMoveRight,
       practicalAccelerate,
       practicalBrake,
+      practicalCenterSteering,
+      releaseDrivePedals,
       practicalReverse,
       startPracticalTest,
       startSecondClassPracticalTest,
