@@ -439,6 +439,9 @@
             currentUser.stamina = serverSelf.stamina;
             currentUser.maxStamina = serverSelf.maxStamina;
             currentUser.license = serverSelf.license;
+            currentUser.cars = Array.isArray(serverSelf.cars) ? serverSelf.cars : currentUser.cars;
+            currentUser.equippedCar = serverSelf.equippedCar || currentUser.equippedCar;
+            currentUser.carGiftHistory = Array.isArray(serverSelf.carGiftHistory) ? serverSelf.carGiftHistory : (currentUser.carGiftHistory || []);
             if (typeof serverSelf.profilePhoto === 'string') currentUser.profilePhoto = serverSelf.profilePhoto;
             if (typeof serverSelf.roomNumber === 'string') currentUser.roomNumber = serverSelf.roomNumber;
             currentUser.cookedDishes = serverSelf.cookedDishes || currentUser.cookedDishes;
