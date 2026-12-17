@@ -3399,7 +3399,6 @@
     }));
 
 
-    function getDrivingVehicleProfile(car){
     function setGarageVehicleCategory(category) { garageVehicleCategory = category; garageSubTab = 'dealer'; renderGarageView(); }
     function setGarageVehicleSort(sort) { garageVehicleSort = sort; garageSubTab = 'dealer'; renderGarageView(); }
     function openCarCustomize(carId) {
@@ -3430,6 +3429,7 @@
     }
 
 
+    function getDrivingVehicleProfile(car){
       const type=String(car?.modelType||'')+' '+String(car?.name||'');
       const speedMatch=String(car?.speed||'').match(/[0-9]+/),maxSpeed=Math.max(60,Number(speedMatch?.[0]||180));
       const truck=/화물|트럭|버스|상용|덤프|트랙터/.test(type),bike=/바이크|스쿠터/.test(type),suv=/SUV|픽업|밴|MPV/.test(type),sports=/스포츠|슈퍼카|하이퍼카|쿠페|머슬/.test(type);
