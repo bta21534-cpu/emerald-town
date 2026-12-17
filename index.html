@@ -230,6 +230,7 @@
       <div id="view-minigames" class="tab-view hidden"></div>
       <div id="view-casino" class="tab-view hidden"></div>
       <div id="view-jobs" class="tab-view hidden"></div>
+      <div id="view-university" class="tab-view hidden"></div>
       <div id="view-lobby" class="tab-view hidden"></div>
       <div id="view-pets" class="tab-view hidden"></div>
       <div id="view-furniture" class="tab-view hidden"></div>
@@ -273,6 +274,7 @@
             <i class="fa-solid fa-briefcase text-sm sm:text-base mb-0.5"></i>
             <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">직업</span>
           </button>
+          <button onclick="switchMainTab('university')" data-tab="university" class="nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition"><i class="fa-solid fa-graduation-cap text-sm sm:text-base mb-0.5"></i><span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">대학교</span></button>
           <button onclick="switchMainTab('lobby')" data-tab="lobby" class="nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition">
             <i class="fa-solid fa-building text-sm sm:text-base mb-0.5"></i>
             <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">로비</span>
@@ -1614,6 +1616,7 @@
         minigames: renderMinigamesView,
         casino: renderCasinoView,
         jobs: renderJobsView,
+        university: renderUniversityView,
         lobby: renderLobbyView,
         pets: renderPetsView,
         furniture: renderFurnitureCraftingView,
@@ -6732,6 +6735,52 @@ const STUDENT_QUIZ_BANK=[
     function workAtJob(){if(!currentUser.job){showToast('먼저 직업을 선택해 주세요.','amber');return;}if(currentUser.job.id==='job_university'){showToast('대학생은 퀴즈로 학습 활동을 진행해 주세요.','sky');return;}if(currentUser.jobLastWorkDate===getKoreaDateKey()){showToast('오늘 업무를 완료했습니다. 자정 이후 다시 근무할 수 있습니다.','amber');return;}const j=JOBS_CATALOG.find(x=>x.id===currentUser.job.id);if(!j)return;if(!consumeStamina(j.staminaCost,j.workplace+' 업무'))return;currentUser.jobLastWorkDate=getKoreaDateKey();currentUser.jobWorkCount=(currentUser.jobWorkCount||0)+1;saveCurrentUser();showToast(j.task+' 급여 '+formatKRW(j.salary)+' 지급!','emerald');addGold(j.salary,j.icon+' '+j.workplace+' 업무 급여');renderJobsView();}
     function startStudentQuiz(){if(!currentUser.job||currentUser.job.id!=='job_university'){showToast('대학교 대학생 직업을 먼저 선택해 주세요.','amber');return;}const p=getStudentQuizProgress();if(p.count>=30){showToast('오늘 퀴즈 30회를 모두 완료했습니다.','amber');return;}if(!consumeStamina(5,'대학교 학습 퀴즈'))return;currentUser.studentQuizDate=p.date;currentUser.studentQuizCount=p.count+1;activeStudentQuiz={q:STUDENT_QUIZ_BANK[Math.floor(Math.random()*STUDENT_QUIZ_BANK.length)]};saveCurrentUser();renderJobsView();}
     function submitStudentQuiz(i){if(!activeStudentQuiz||!currentUser.job||currentUser.job.id!=='job_university')return;const q=activeStudentQuiz.q;activeStudentQuiz=null;if(Number(i)===q.c){addGold(20000,'대학교 퀴즈 정답 장학금');showToast('정답! 장학금 ₩20,000을 받았습니다.','emerald');}else showToast('오답입니다. 정답은 '+q.a[q.c]+'입니다.','amber');saveCurrentUser();renderJobsView();}
+
+    const UNIVERSITY_QUIZ_BANK = STUDENT_QUIZ_BANK.concat([
+      {q:'세상에서 가장 뜨거운 과일은?',a:['불수박','천도복숭아','핫바나나','열대망고'],c:0},
+      {q:'왕이 넘어지면?',a:['킹콩','왕창','왕뚜껑','킹받네'],c:0},
+      {q:'소가 웃으면?',a:['우하하','소소한 웃음','음메리카노','소름'],c:0},
+      {q:'세상에서 가장 지루한 중학교는?',a:['로딩중','시험중','공부중','방학중'],c:0},
+      {q:'오리가 얼면?',a:['언덕','꽁오리','빙수','얼음새'],c:0},
+      {q:'가장 뜨거운 전화는?',a:['화상전화','국제전화','장난전화','수신자부담'],c:0},
+      {q:'신발이 화가 나면?',a:['신발끈','발끈','운동화','슬리퍼'],c:1},
+      {q:'세상에서 가장 빠른 닭은?',a:['후다닥','치킨런','번개닭','꼬꼬레이서'],c:1},
+      {q:'깨가 죽으면?',a:['주근깨','깨소금','참깨','들깨'],c:0},
+      {q:'세상에서 가장 뜨거운 바다는?',a:['열받아','동해','홍해','남해'],c:0},
+      {q:'바나나가 웃으면?',a:['바나나킥','바나나 하하','바나나우유','웃음바나나'],c:1},
+      {q:'책이 넘어지면?',a:['북치기','책상','독서','페이지'],c:0},
+      {q:'자동차가 싫어하는 빵은?',a:['소보로빵','브레이크빵','단팥빵','크림빵'],c:1},
+      {q:'세종대왕이 만든 것은?',a:['한글','컴퓨터','자동차','전화기'],c:0},
+      {q:'식물이 햇빛으로 양분을 만드는 과정은?',a:['호흡','광합성','증발','응고'],c:1},
+      {q:'소금의 주성분 화학식은?',a:['NaCl','H2O','CO2','O2'],c:0},
+      {q:'지구에서 가장 가까운 별은?',a:['시리우스','태양','북극성','베가'],c:1},
+      {q:'9의 제곱은?',a:['18','72','81','99'],c:2},
+      {q:'표준 대기압에서 물이 끓는 온도는?',a:['0도','50도','100도','150도'],c:2},
+      {q:'지구 대기에서 가장 많은 기체는?',a:['산소','질소','이산화탄소','수소'],c:1},
+      {q:'피아노의 표준 건반 수는?',a:['66개','76개','88개','100개'],c:2},
+      {q:'빛이 진공에서 이동하는 속도는?',a:['초속 300km','초속 3만km','초속 30만km','초속 300만km'],c:2},
+      {q:'컴퓨터가 감기에 걸리면?',a:['바이러스','콧물','키보드','마우스'],c:0}
+    ]);
+    let activeUniversityQuiz=null;
+    let stickmanGame={started:false,over:false,lane:1,obstacle:0,score:0};
+    function getUniversityQuizProgress(u=currentUser){const date=getKoreaDateKey();return u.universityQuizDate===date?{date,count:Math.min(30,Math.max(0,Number(u.universityQuizCount)||0))}:{date,count:0};}
+    function renderUniversityView(){
+      const el=document.getElementById('view-university');if(!el||!currentUser)return;
+      const p=getUniversityQuizProgress(),q=activeUniversityQuiz,g=stickmanGame,lanes=['왼쪽','가운데','오른쪽'];
+      let quizHtml='';
+      if(q){quizHtml='<div class="text-center"><div class="text-4xl mb-3">❔</div><p class="font-black text-base sm:text-lg text-slate-800">'+escapeProfileText(q.q.q)+'</p></div><div class="grid grid-cols-2 gap-2">'+q.q.a.map((a,i)=>'<button onclick="submitUniversityQuiz('+i+')" class="min-h-[54px] rounded-xl border border-violet-200 bg-white p-2 text-xs sm:text-sm font-bold text-slate-800">'+(i+1)+'. '+escapeProfileText(a)+'</button>').join('')+'</div>';}
+      else{quizHtml='<div class="text-center space-y-3"><div class="text-5xl">🎓</div><h4 class="font-black text-lg">'+(p.count>=30?'오늘의 학습을 완료했어요!':'퀴즈에 도전해 볼까요?')+'</h4><p class="text-xs text-slate-500">'+(p.count>=30?'내일 자정 이후 새로운 30문제가 열립니다.':'문제 1개마다 체력 5가 소모됩니다.')+'</p><button onclick="startUniversityQuiz()" '+(p.count>=30||currentUser.stamina<5?'disabled':'')+' class="w-full max-w-[230px] mx-auto rounded-xl bg-violet-700 text-white py-3 font-black text-sm disabled:opacity-40">'+(p.count>=30?'오늘 퀴즈 완료':currentUser.stamina<5?'체력이 부족합니다':'문제 시작하기 · ⚡5')+'</button></div>';}
+      const gameLanes=lanes.map((name,i)=>'<div class="rounded-xl bg-white/70 border border-white flex flex-col items-center justify-between py-1"><span class="text-[9px] text-slate-400">'+name+'</span><span class="text-xl">'+(g.started&&!g.over&&g.obstacle===i?'🚧':'')+'</span><span class="text-2xl">'+(g.started&&g.lane===i?'🏃':'')+'</span></div>').join('');
+      const gameButtons=g.started&&!g.over?lanes.map((name,i)=>'<button onclick="moveStickman('+i+')" class="px-3 py-2 rounded-xl bg-sky-700 text-white text-xs font-black">'+name+'으로 이동</button>').join(''):'<button onclick="startStickmanGame()" class="px-5 py-2 rounded-xl bg-sky-700 text-white text-xs font-black">'+(g.over?'다시 도전':'게임 시작')+'</button>';
+      el.innerHTML='<div class="max-w-3xl mx-auto space-y-4 pb-4"><header class="glass-card rounded-3xl p-4 text-center border-2 border-amber-200 bg-gradient-to-br from-indigo-50 via-white to-amber-50"><div class="flex items-center justify-center gap-3"><svg viewBox="0 0 72 82" width="58" height="66" aria-label="에메랄드 대학 문양"><path d="M36 3 65 14v24c0 19-12 32-29 41C19 70 7 57 7 38V14Z" fill="#075b48" stroke="#c89b42" stroke-width="3"/><path d="M15 20h42v5H15zM20 29h32v25H20z" fill="#f8e7b0"/><path d="M25 34h22v15H25z" fill="#075b48"/><path d="M31 36h10v13H31z" fill="#f8e7b0"/><path d="M22 60h28M28 65h16" stroke="#f8e7b0" stroke-width="2"/></svg><div class="text-left"><div class="text-[10px] tracking-[.3em] font-black text-emerald-700">EMERALD UNIVERSITY</div><h2 class="text-2xl sm:text-3xl font-black text-emerald-950">에메랄 대학</h2><p class="text-xs text-slate-500">지식과 재치가 자라는 캠퍼스</p></div></div></header>'+
+      '<section class="glass-card rounded-3xl p-4 border border-violet-200 space-y-3"><div class="flex justify-between items-center"><div><h3 class="font-black text-lg">📚 오늘의 랜덤 퀴즈</h3><p class="text-xs text-slate-500">상식 퀴즈와 넌센스 문제</p></div><div class="text-right"><b class="text-sm text-violet-800">'+p.count+'/30</b><div class="text-[10px] text-slate-500">남은 '+(30-p.count)+'문제</div></div></div><div class="h-2 rounded-full bg-violet-100 overflow-hidden"><div class="h-full bg-violet-600" style="width:'+(p.count/30*100)+'%"></div></div>'+
+      '<div class="mx-auto w-full max-w-[390px] aspect-square rounded-3xl border-2 border-violet-200 bg-gradient-to-br from-white to-violet-50 p-4 flex flex-col justify-between shadow-inner"><div class="flex justify-between text-[10px] font-black text-violet-700"><span>EMERALD QUIZ</span><span>⚡ 문제당 체력 5</span></div><div class="space-y-3">'+quizHtml+'</div><div class="flex justify-between text-[10px] text-slate-400"><span>정답 보상 ₩20,000</span><span>매일 30문제</span></div></div><p class="text-xs text-slate-500 text-center">현재 체력 ⚡ '+currentUser.stamina+'/'+currentUser.maxStamina+' · 오답은 정답을 알려드립니다.</p></section>'+
+      '<section class="glass-card rounded-3xl p-3 border border-sky-200 space-y-2"><div class="flex justify-between items-center"><div><h3 class="font-black">🏃 졸라맨 장애물 피하기</h3><p class="text-[10px] text-slate-500">장애물이 있는 칸을 피해 이동하세요.</p></div><span class="text-xs font-black text-sky-700">점수 '+g.score+'</span></div><div class="rounded-2xl bg-gradient-to-b from-sky-100 to-emerald-50 border border-sky-200 p-2"><div class="grid grid-cols-3 gap-2 h-24">'+gameLanes+'</div></div><div class="flex gap-2 justify-center flex-wrap">'+gameButtons+'</div><p class="text-center text-[10px] text-slate-500">'+(g.over?'장애물에 부딪혔어요! 최종 점수: '+g.score:g.started?'장애물이 없는 칸으로 이동하세요.':'3차선 피하기 게임 · 체력 소모 없음')+'</p></section></div>';
+    }
+    function startUniversityQuiz(){if(!currentUser)return;const p=getUniversityQuizProgress();if(p.count>=30)return showToast('오늘의 퀴즈 30문제를 모두 완료했습니다.','amber');if(!consumeStamina(5,'에메랄 대학 퀴즈'))return;const used=currentUser.universityQuizUsedDate===p.date&&Array.isArray(currentUser.universityQuizUsed)?currentUser.universityQuizUsed:[];let available=UNIVERSITY_QUIZ_BANK.map((q,i)=>i).filter(i=>!used.includes(i));if(!available.length)available=UNIVERSITY_QUIZ_BANK.map((q,i)=>i);const idx=available[Math.floor(Math.random()*available.length)];currentUser.universityQuizDate=p.date;currentUser.universityQuizCount=p.count+1;currentUser.universityQuizUsedDate=p.date;currentUser.universityQuizUsed=used.concat([idx]);activeUniversityQuiz={q:UNIVERSITY_QUIZ_BANK[idx]};saveCurrentUser();renderUniversityView();}
+    function submitUniversityQuiz(i){if(!activeUniversityQuiz)return;const q=activeUniversityQuiz.q;activeUniversityQuiz=null;if(Number(i)===q.c){addGold(20000,'에메랄 대학 퀴즈 정답 장학금');showToast('정답입니다! 장학금 ₩20,000 지급!','emerald');}else showToast('아쉬워요! 정답은 '+q.a[q.c]+'입니다.','amber');saveCurrentUser();renderUniversityView();}
+    function startStickmanGame(){stickmanGame={started:true,over:false,lane:1,obstacle:Math.floor(Math.random()*3),score:0};renderUniversityView();}
+    function moveStickman(lane){const g=stickmanGame;if(!g.started||g.over)return;if(lane===g.obstacle){g.over=true;showToast('장애물에 부딪혔어요! 점수 '+g.score,'amber');}else{g.lane=lane;g.score++;g.obstacle=Math.floor(Math.random()*3);}renderUniversityView();}
     let activeLobbyFloor = '3F';
 
     const FLOOR3_STORE_FOODS = [
