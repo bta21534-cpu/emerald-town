@@ -3388,7 +3388,7 @@
       const type=String(car?.modelType||'')+' '+String(car?.name||'');
       const speedMatch=String(car?.speed||'').match(/[0-9]+/),maxSpeed=Math.max(60,Number(speedMatch?.[0]||180));
       const truck=/화물|트럭|버스|상용|덤프|트랙터/.test(type),bike=/바이크|스쿠터/.test(type),suv=/SUV|픽업|밴|MPV/.test(type),sports=/스포츠|슈퍼카|하이퍼카|쿠페|머슬/.test(type);
-      return {maxSpeed,accel:truck?.018:(bike?.065:(sports?.058:(suv?.034:.042)),brake:truck?.105:.16,handling:truck?.62:(bike?.9:(sports?1.08:(suv?.82:1))),mass:truck?2.1:(suv?1.25:(bike?.55:1)),gears:bike?6:truck?10:8};
+      return {maxSpeed,accel:truck ? .018 : (bike ? .065 : (sports ? .058 : (suv ? .034 : .042))),brake:truck ? .105 : .16,handling:truck ? .62 : (bike ? .9 : (sports ? 1.08 : (suv ? .82 : 1))),mass:truck ? 2.1 : (suv ? 1.25 : (bike ? .55 : 1)),gears:bike ? 6 : (truck ? 10 : 8)};
     }
     function getDrivingGear(speed,profile){return Math.max(1,Math.min(profile.gears,Math.floor(speed/Math.max(18,profile.maxSpeed/profile.gears))+1));}
     const DRIVING_ROUTES = [
