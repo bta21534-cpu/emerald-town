@@ -310,6 +310,11 @@
     let auth = null;
     let fbUser = null;
     let allServerUsersMap = {};
+    let publicDirectoryMap = {};
+    let publicBoards = { store: [], game: [] };
+    let lastRpsResult = null;
+    let unsubscribeDirectoryListener = null;
+    let unsubscribeBoardsListener = null;
     let adminUsersSyncStatus = 'loading';
     let adminUsersSyncError = '';
     let adminUsersLastSyncAt = 0;
@@ -321,7 +326,7 @@
     let unsubscribeFeedListener = null;
 
     let currentUser = null;
-    let activeTab = 'profile';
+    let activeTab = 'ranking';
     let activeTimers = [];
     let presenceHeartbeatTimer=null;
     async function updateMemberPresence(){if(!currentUser)return;currentUser.lastSeenAt=Date.now();allServerUsersMap[currentUser.nickname]=currentUser;saveLocalUsers(allServerUsersMap);if(db&&fbUser){try{await setDoc(getPlayerDocRef(currentUser.nickname),cloudSafeUser(currentUser,fbUser.uid),{merge:true});}catch(e){adminUsersSyncError=(e?.code?e.code+': ':'')+(e?.message||'회원 저장 실패');console.warn('Presence update failed',e);}}if(activeTab==='admin')renderAdminView();}
@@ -380,6 +385,52 @@
     function getPlayerDocRef(nickname) {
       const safeId = encodeURIComponent(nickname.trim());
       return doc(db, 'artifacts', appId, 'public', 'data', 'players', safeId);
+    }
+
+    function getPublicDirectoryRef(nickname) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'member_directory', encodeURIComponent(String(nickname || '').trim()));
+    }
+    function getPublicBoardsRef(boardId) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'public_boards', boardId);
+    }
+    async function syncPublicDirectoryRecord(user) {
+      if (!db || !fbUser || !user?.nickname) return;
+      const gamesPlayed = Math.max(0, Number(user.stats?.gamesPlayed) || 0);
+      const gamesWon = Math.max(0, Number(user.stats?.gamesWon) || 0);
+      const record = {
+        ownerUid: fbUser.uid,
+        nickname: user.nickname,
+        profilePhoto: typeof user.profilePhoto === 'string' ? user.profilePhoto : '',
+        gamesPlayed,
+        gamesWon,
+        updatedAt: Date.now()
+      };
+      await setDoc(getPublicDirectoryRef(user.nickname), record, { merge: true });
+      publicDirectoryMap[user.nickname] = record;
+    }
+    async function publishAdminPublicData(sourceMap) {
+      if (!db || !fbUser || !ADMIN_FIREBASE_UIDS.includes(fbUser.uid) || !ADMIN_AUTH_EMAILS.includes(String(fbUser.email || '').toLowerCase())) return;
+      const members = Object.values(sourceMap || {}).filter(m => m && m.nickname && m.ownerUid);
+      await Promise.all(members.map(m => setDoc(getPublicDirectoryRef(m.nickname), {
+        ownerUid: m.ownerUid,
+        nickname: m.nickname,
+        profilePhoto: typeof m.profilePhoto === 'string' ? m.profilePhoto : '',
+        gamesPlayed: Math.max(0, Number(m.stats?.gamesPlayed) || 0),
+        gamesWon: Math.max(0, Number(m.stats?.gamesWon) || 0),
+        updatedAt: Date.now()
+      }, { merge: true })));
+      const storeItems = members
+        .filter(m => m.store?.openedDate || m.store?.isOpen || Number(m.store?.sales) > 0)
+        .sort((a,b) => (Number(b.store?.sales)||0) - (Number(a.store?.sales)||0))
+        .map((m,i) => ({ rank:i+1, nickname:m.nickname, storeName:m.store?.name || (m.nickname + '의 가게') }));
+      const gameItems = members
+        .slice()
+        .sort((a,b) => getUserGameScore(b)-getUserGameScore(a))
+        .map((m,i) => ({ rank:i+1, nickname:m.nickname, winRate:(Number(m.stats?.gamesPlayed)>0 ? Math.round((Number(m.stats?.gamesWon)||0)/Number(m.stats.gamesPlayed)*100) : 0) }));
+      await Promise.all([
+        setDoc(getPublicBoardsRef('store'), { items:storeItems, updatedAt:Date.now() }),
+        setDoc(getPublicBoardsRef('game'), { items:gameItems, updatedAt:Date.now() })
+      ]);
     }
 
     function getTownFeedCollectionRef() {
@@ -448,6 +499,8 @@
       if (!db || !fbUser) { adminUsersSyncStatus='error'; adminUsersSyncError='Firebase 인증 또는 데이터베이스 연결이 없습니다.'; if(currentUser&&activeTab==='admin')renderAdminView(); return; }
       if (unsubscribeUsersListener) unsubscribeUsersListener();
       if (unsubscribeFeedListener) unsubscribeFeedListener();
+      if (unsubscribeDirectoryListener) unsubscribeDirectoryListener();
+      if (unsubscribeBoardsListener) unsubscribeBoardsListener();
 
       const isFirebaseAdmin = ADMIN_FIREBASE_UIDS.includes(fbUser?.uid) && ADMIN_AUTH_EMAILS.includes(String(fbUser?.email || '').toLowerCase());
       const playerSource = isFirebaseAdmin
@@ -471,6 +524,7 @@
           adminUsersSyncError = '';
           adminUsersLastSyncAt = Date.now();
           saveLocalUsers(updated);
+          if (isFirebaseAdmin) publishAdminPublicData(updated).catch(err => console.warn('Public board sync failed:', err));
 
           if (currentUser && updated[currentUser.nickname]) {
             const serverSelf = updated[currentUser.nickname];
@@ -497,6 +551,35 @@
           console.warn('Users snapshot error:', err);
           if (currentUser && activeTab === 'admin') renderAdminView();
         }
+      );
+
+      unsubscribeDirectoryListener = onSnapshot(
+        collection(db, 'artifacts', appId, 'public', 'data', 'member_directory'),
+        (snap) => {
+          const directory = {};
+          snap.forEach(d => {
+            const item = d.data();
+            if (item && item.nickname) directory[item.nickname] = item;
+          });
+          publicDirectoryMap = directory;
+          if (currentUser && activeTab === 'ranking') renderRankingView();
+        },
+        (err) => console.warn('Public member directory error:', err)
+      );
+
+      unsubscribeBoardsListener = onSnapshot(
+        collection(db, 'artifacts', appId, 'public', 'data', 'public_boards'),
+        (snap) => {
+          const next = { store: [], game: [] };
+          snap.forEach(d => {
+            const data = d.data() || {};
+            if (d.id === 'store' && Array.isArray(data.items)) next.store = data.items;
+            if (d.id === 'game' && Array.isArray(data.items)) next.game = data.items;
+          });
+          publicBoards = next;
+          if (currentUser && activeTab === 'ranking') renderRankingView();
+        },
+        (err) => console.warn('Public ranking boards error:', err)
       );
 
       unsubscribeFeedListener = onSnapshot(
@@ -719,6 +802,7 @@
       if (db && fbUser) {
         try {
           await setDoc(getPlayerDocRef(currentUser.nickname), cloudSafeUser(currentUser, fbUser.uid), { merge: true });
+          await syncPublicDirectoryRecord(currentUser);
         } catch (err) {
           adminUsersSyncStatus = 'error';
           adminUsersSyncError = err?.message || '회원 데이터 동기화에 실패했습니다.';
@@ -1055,7 +1139,7 @@
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
       updateTopHeader();
-      switchMainTab('profile');
+      switchMainTab('ranking');
       showToast(welcomeMsg, 'emerald');
     }
 
@@ -5859,157 +5943,134 @@ function practicalMoveLeft() {
     function renderRankingView() {
       const container = document.getElementById('view-ranking');
       const u = currentUser;
-      const mergedMap = { ...allServerUsersMap, [u.nickname]: u };
-      const allMembers = Object.values(mergedMap).filter(m => m && m.nickname);
-
-      const storeRanking = [...allMembers].sort((a, b) => (b.store?.sales || 0) - (a.store?.sales || 0));
-      const gameRanking = [...allMembers].sort((a, b) => getUserGameScore(b) - getUserGameScore(a));
-      const hospitalizedMembers = allMembers.filter(m => m.hospital?.hospitalized);
-
+      const directoryMembers = Object.values(publicDirectoryMap || {})
+        .filter(m => m && m.nickname)
+        .sort((a,b) => a.nickname.localeCompare(b.nickname, 'ko-KR'));
+      if (u && !directoryMembers.some(m => m.nickname === u.nickname)) {
+        directoryMembers.unshift({
+          nickname:u.nickname, profilePhoto:u.profilePhoto || '',
+          gamesPlayed:Number(u.stats?.gamesPlayed)||0, gamesWon:Number(u.stats?.gamesWon)||0
+        });
+      }
+      const storeRanking = Array.isArray(publicBoards.store) ? publicBoards.store : [];
+      const gameRanking = Array.isArray(publicBoards.game) ? publicBoards.game : [];
+      const otherMembers = directoryMembers.filter(m => m.nickname !== u.nickname);
       const filteredFeed = townLiveFeed.filter(ev => mainFeedFilter === 'all' || ev.type === mainFeedFilter);
-
+      const winRate = m => Number(m.gamesPlayed) > 0 ? Math.round((Number(m.gamesWon)||0)/Number(m.gamesPlayed)*100) : 0;
+      const avatar = m => m.profilePhoto
+        ? '<img src="' + escapeProfileText(m.profilePhoto) + '" alt="' + escapeProfileText(m.nickname) + '" class="w-11 h-11 rounded-2xl object-cover border border-sky-100 bg-white" />'
+        : '<div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-100 to-emerald-100 flex items-center justify-center text-lg font-black text-sky-700">' + escapeProfileText(String(m.nickname||'?').slice(0,1)) + '</div>';
+      const targetOptions = otherMembers.map(m => '<option value="' + escapeProfileText(m.nickname) + '">' + escapeProfileText(m.nickname) + '</option>').join('');
       container.innerHTML = `
         <div class="space-y-5">
-          <!-- Main Town Plaza Header -->
-          <div class="glass-card rounded-3xl p-5 bg-gradient-to-r from-sky-600 via-teal-500 to-emerald-500 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span class="px-3 py-0.5 rounded-full bg-white/20 text-xs font-extrabold">EMERALD TOWN 50F MAIN PLAZA</span>
-              <h2 class="text-xl sm:text-2xl font-black mt-1">🏙️ 50층 메인 광장 · 실시간 소식통 & 통합 랭킹</h2>
-              <p class="text-xs text-sky-100 mt-0.5">가입 회원 전용 가게 순위 · 게임 순위 · 잭팟 · 요리 선물 · 병원 입원 소식을 한눈에 확인하세요!</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="sendQuickGiftFromMain()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow">
-                🎁 회원에게 요리 선물하기 (${u.cookedDishes.length}개)
-              </button>
-            </div>
-          </div>
-
-          <!-- Emerald Town Advertisement Slot -->
-          <div class="glass-card rounded-3xl p-4 border border-dashed border-sky-300 bg-gradient-to-r from-sky-50 to-emerald-50 text-center space-y-1">
-            <div class="text-[10px] font-black tracking-[0.2em] text-sky-700">EMERALD TOWN · AD SPACE</div>
-            <div class="text-sm font-black text-sky-950">📣 메인 광장 광고 · 제휴 배너 영역</div>
-            <p class="text-[11px] text-slate-500">운영자가 등록한 이벤트, 상점 홍보 또는 제휴 광고가 이곳에 표시됩니다.</p>
-            <div class="text-[11px] text-slate-600">회원 게임 참여 및 가게 오픈 소식을 실시간으로 안내합니다.</div>
-            ${townLiveFeed.filter(ev => ['member_activity','gameplay','store_open'].includes(ev.type)).slice(0,8).map(ev => `<div class="rounded-xl bg-white border border-sky-100 px-3 py-2 text-left text-xs"><span class="mr-1">${ev.icon||'📣'}</span>${ev.message}<span class="block text-[10px] text-slate-400 mt-1">${escapeProfileText(ev.time||'')}</span></div>`).join('') || '<span class="inline-block px-2.5 py-1 rounded-full bg-white text-[10px] font-bold text-slate-400">아직 등록된 활동 소식이 없습니다.</span>'}
-          </div>
-
-          <!-- Hospitalized Members Alert Banner (if any) -->
-          ${hospitalizedMembers.length > 0 ? `
-            <div class="glass-card rounded-3xl p-4 border-2 border-rose-300 bg-rose-50/80 space-y-2">
-              <div class="text-xs font-black text-rose-800 flex items-center gap-1.5">
-                🚑 50층 메디컬 센터 현재 입원 회원 현황 (${hospitalizedMembers.length}명)
+          <section class="glass-card rounded-3xl p-5 bg-gradient-to-r from-sky-700 via-teal-600 to-emerald-600 text-white shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div><span class="px-3 py-0.5 rounded-full bg-white/20 text-xs font-extrabold">EMERALD TOWN · MAIN PLAZA</span>
+                <h2 class="text-2xl font-black mt-1">🏙️ 에메랄드 타운 메인 화면</h2>
+                <p class="text-xs text-sky-100 mt-1">가게 순위와 게임 순위, 가입 회원 소식을 확인하세요.</p>
               </div>
-              <div class="flex flex-wrap gap-2">
-                ${hospitalizedMembers.map(hm => `
-                  <span class="px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-bold text-rose-900">
-                    🏥 <strong>${hm.nickname}</strong> · ${hm.hospital.reason || '교통사고 치료 중'}
-                  </span>
-                `).join('')}
-              </div>
+              <div class="rounded-2xl bg-white/15 px-4 py-3 text-right"><div class="text-[10px] text-sky-100">가입 회원</div><div class="text-2xl font-black">${directoryMembers.length}명</div></div>
             </div>
-          ` : ''}
+          </section>
 
-          <!-- Real-Time 50F Town Live Activity Feed -->
-          <div class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-base font-black text-sky-950">📢 50층 타운 실시간 소식통 (잭팟 · 요리 선물 · 병원 입원 · 순위 상승)</h3>
-              <div class="flex flex-wrap gap-1">
-                ${[
-                  { id: 'all', label: '전체' },
-                  { id: 'jackpot', label: '🎰 잭팟/광고' },
-                  { id: 'gift', label: '🎁 요리 선물' },
-                  { id: 'hospital', label: '🚑 병원 입원' },
-                  { id: 'rankup', label: '📈 순위 향상' },
-                  { id: 'gameplay', label: '🎮 게임 참여' },
-                  { id: 'store_open', label: '🏪 가게 오픈' },
-                  { id: 'member_activity', label: '📣 회원 활동 광고' }
-                ].map(f => `
-                  <button onclick="setMainFeedFilter('${f.id}')"
-                    class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold ${mainFeedFilter === f.id ? 'btn-gradient' : 'bg-sky-50 text-sky-800 hover:bg-sky-100'}">
-                    ${f.label}
-                  </button>
-                `).join('')}
-              </div>
+          <section class="glass-card rounded-3xl p-5 space-y-3 border border-emerald-200">
+            <div class="flex items-center justify-between gap-2"><h3 class="text-lg font-black text-emerald-950">🏆 가게 순위</h3><span class="text-xs text-emerald-700">${storeRanking.length}개 점포</span></div>
+            <div class="space-y-2">
+              ${storeRanking.length ? storeRanking.slice(0,20).map((m,i)=>`
+                <div class="flex items-center gap-3 rounded-2xl border border-emerald-100 bg-white p-3">
+                  <span class="w-9 text-center font-black text-emerald-800">${i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'위'}</span>
+                  <div class="min-w-0 flex-1"><div class="text-sm font-black text-slate-900 truncate">${escapeProfileText(m.storeName || (m.nickname+'의 가게'))}</div><div class="text-xs text-slate-500">${escapeProfileText(m.nickname)}</div></div>
+                  <span class="text-xs font-bold text-emerald-700">영업 점포</span>
+                </div>`).join('') : '<div class="rounded-2xl bg-emerald-50 p-5 text-center text-sm text-emerald-800">아직 등록된 가게 순위가 없습니다.</div>'}
             </div>
+          </section>
 
-            <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
-              ${filteredFeed.length === 0 ? `
-                <div class="p-6 text-center text-xs text-slate-400 bg-sky-50/40 rounded-2xl">
-                  아직 등록된 실시간 타운 소식이 없습니다. 카지노 잭팟, 미니게임 승리, 요리 선물, 출석 체크에 참여해 보세요!
-                </div>
-              ` : filteredFeed.map(ev => `
-                <div class="p-3 rounded-2xl bg-white border border-sky-100 flex items-center justify-between gap-3 text-xs">
-                  <div class="flex items-center gap-2.5">
-                    <span class="text-xl">${ev.icon || '✨'}</span>
-                    <span class="text-slate-700 leading-relaxed">${ev.message}</span>
-                  </div>
-                  <span class="text-[10px] font-bold text-slate-400 whitespace-nowrap">${ev.time || ''}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Dual Rankings: Real-Player Store Ranking & Game Ranking -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <!-- Store Ranking (Real Players Only) -->
-            <div class="glass-card rounded-3xl p-5 space-y-3 border border-emerald-200">
-              <div class="flex items-center justify-between">
-                <h3 class="text-base font-black text-emerald-950">🏆 실제 가입 회원 가게 매출 순위</h3>
-                <span class="text-[11px] font-bold text-emerald-700">총 ${storeRanking.length}개 점포</span>
-              </div>
+            <section class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200">
+              <h3 class="text-lg font-black text-sky-950">🎮 게임 순위</h3>
               <div class="space-y-2">
-                ${storeRanking.map((m, idx) => {
-                  const isSelf = m.nickname === u.nickname;
-                  const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}위`;
-                  return `
-                    <div class="p-3 rounded-2xl border ${isSelf ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-slate-100'} flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-8 text-center font-black text-sm text-sky-900">${medal}</span>
-                        <div class="min-w-0">
-                          <div class="text-xs font-black text-slate-900 truncate">
-                            ${m.store?.name || `${m.nickname}의 가게`} <span class="text-[10px] text-slate-400">(${m.nickname})</span>
-                          </div>
-                          <div class="text-[10px] text-slate-500">업종: ${m.store?.category || '카페'} · 평판 ${m.store?.reputation || 100}</div>
-                        </div>
-                      </div>
-                      <div class="text-xs font-black text-emerald-700 whitespace-nowrap">${formatKRW(m.store?.sales || 0)}</div>
-                    </div>
-                  `;
-                }).join('')}
+                ${gameRanking.length ? gameRanking.slice(0,15).map((m,i)=>`
+                  <div class="flex items-center gap-3 rounded-2xl border border-sky-100 bg-white p-3">
+                    <span class="w-8 text-center font-black text-sky-800">${i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'위'}</span>
+                    <div class="flex-1 min-w-0"><div class="text-sm font-black truncate">${escapeProfileText(m.nickname)}</div><div class="text-[11px] text-slate-500">승률 ${Number(m.winRate)||0}%</div></div>
+                  </div>`).join('') : '<div class="rounded-2xl bg-sky-50 p-5 text-center text-sm text-sky-800">게임 순위 데이터가 준비 중입니다.</div>'}
               </div>
-            </div>
+            </section>
 
-            <!-- Mini-Game Ranking (Real Players Only) -->
-            <div class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200">
-              <div class="flex items-center justify-between">
-                <h3 class="text-base font-black text-sky-950">🎮 실제 가입 회원 아케이드 게임 순위</h3>
-                <span class="text-[11px] font-bold text-sky-700">총 ${gameRanking.length}명</span>
+            <section class="glass-card rounded-3xl p-5 space-y-3 border border-violet-200">
+              <div class="flex items-center justify-between"><h3 class="text-lg font-black text-violet-950">👥 가입 회원 목록</h3><span class="text-xs text-violet-700">${directoryMembers.length}명</span></div>
+              <p class="text-[11px] text-slate-500">공개 정보는 프로필 사진, 닉네임, 게임 승률뿐입니다. 자금·차량·직업·주거 등 상세 정보는 관리자만 확인할 수 있습니다.</p>
+              <div class="space-y-2 max-h-[440px] overflow-y-auto pr-1">
+                ${directoryMembers.length ? directoryMembers.map(m=>`
+                  <div class="flex items-center gap-3 rounded-2xl border border-violet-100 bg-white p-3">
+                    ${avatar(m)}
+                    <div class="min-w-0 flex-1"><div class="text-sm font-black text-slate-900 truncate">${escapeProfileText(m.nickname)} ${m.nickname===u.nickname?'<span class="text-[10px] text-emerald-700">(나)</span>':''}</div><div class="text-[11px] text-slate-500">승률 ${winRate(m)}%</div></div>
+                  </div>`).join('') : '<div class="rounded-2xl bg-violet-50 p-5 text-center text-sm text-violet-800">회원 목록을 불러오는 중입니다.</div>'}
               </div>
-              <div class="space-y-2">
-                ${gameRanking.map((m, idx) => {
-                  const isSelf = m.nickname === u.nickname;
-                  const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}위`;
-                  const pts = getUserGameScore(m);
-                  return `
-                    <div class="p-3 rounded-2xl border ${isSelf ? 'bg-sky-50 border-sky-400' : 'bg-white border-slate-100'} flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-8 text-center font-black text-sm text-sky-900">${medal}</span>
-                        <div class="min-w-0">
-                          <div class="text-xs font-black text-slate-900 truncate">
-                            ${m.nickname} <span class="text-[10px] text-sky-600">(${m.job ? m.job.title : '50F 입주민'})</span>
-                          </div>
-                          <div class="text-[10px] text-slate-500">미니게임 승리: ${m.stats?.gamesWon || 0}회</div>
-                        </div>
-                      </div>
-                      <div class="text-xs font-black text-sky-800 whitespace-nowrap">${pts.toLocaleString('ko-KR')} pts</div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
+            </section>
           </div>
-        </div>
-      `;
+
+          <section class="glass-card rounded-3xl p-5 space-y-3 border-2 border-amber-200 bg-gradient-to-br from-amber-50 to-white">
+            <div><h3 class="text-lg font-black text-amber-950">✊ 돈 빼앗기 · 자동 가위바위보</h3><p class="text-xs text-slate-600 mt-1">다른 회원을 선택하면 서버가 가위바위보 3판을 자동 진행합니다. 2선승자가 패자에게서 게임머니 10,000원을 가져갑니다.</p></div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select id="rps-target-member" class="flex-1 rounded-xl border border-amber-200 bg-white px-3 py-3 text-sm font-bold" ${otherMembers.length?'':'disabled'}>
+                ${targetOptions || '<option value="">대결할 회원이 없습니다.</option>'}
+              </select>
+              <button id="rps-play-button" type="button" onclick="playRpsSteal()" ${otherMembers.length?'':'disabled'} class="rounded-xl bg-amber-500 px-5 py-3 text-sm font-black text-amber-950 disabled:opacity-40">🎲 자동 대결 시작</button>
+            </div>
+            <div id="rps-result" class="rounded-2xl bg-white/80 border border-amber-100 p-3 text-xs text-slate-700">
+              ${lastRpsResult ? escapeProfileText(lastRpsResult.message || '') : '대결 금액: 10,000원 · 두 회원 모두 최소 10,000원 이상 보유해야 합니다.'}
+            </div>
+          </section>
+
+          <section class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200">
+            <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-base font-black text-sky-950">📢 타운 실시간 소식</h3>
+              <div class="flex flex-wrap gap-1">${[{id:'all',label:'전체'},{id:'jackpot',label:'잭팟'},{id:'gift',label:'요리 선물'},{id:'hospital',label:'병원'},{id:'rankup',label:'순위'},{id:'gameplay',label:'게임'}].map(f=>`<button onclick="setMainFeedFilter('${f.id}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${mainFeedFilter===f.id?'btn-gradient':'bg-sky-50 text-sky-800'}">${f.label}</button>`).join('')}</div>
+            </div>
+            <div class="space-y-2 max-h-60 overflow-y-auto">${filteredFeed.length?filteredFeed.slice(0,30).map(ev=>`<div class="rounded-xl bg-white border border-sky-100 p-3 text-xs flex justify-between gap-3"><span>${ev.icon||'✨'} ${ev.message}</span><span class="text-[10px] text-slate-400 whitespace-nowrap">${escapeProfileText(ev.time||'')}</span></div>`).join(''):'<div class="p-5 text-center text-xs text-slate-400">아직 등록된 소식이 없습니다.</div>'}</div>
+          </section>
+        </div>`;
+    }
+
+    async function playRpsSteal() {
+      const targetNickname = document.getElementById('rps-target-member')?.value;
+      const button = document.getElementById('rps-play-button');
+      if (!currentUser || !targetNickname || targetNickname === currentUser.nickname) {
+        showToast('대결할 회원을 선택해 주세요.', 'amber');
+        return;
+      }
+      if (!fbUser || typeof fbUser.getIdToken !== 'function') {
+        showToast('Firebase 로그인이 확인되지 않습니다.', 'rose');
+        return;
+      }
+      if (button) { button.disabled = true; button.textContent = '가위바위보 진행 중…'; }
+      try {
+        const token = await fbUser.getIdToken();
+        const response = await fetch('/api/rps-settle', {
+          method:'POST',
+          headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+          body:JSON.stringify({callerNickname:currentUser.nickname,targetNickname,requestId:'rps_'+Date.now()+'_'+Math.random().toString(36).slice(2,10)})
+        });
+        const result = await response.json().catch(()=>({}));
+        if (!response.ok) throw new Error(result.error || '대결 처리에 실패했습니다.');
+        if (typeof result.callerGold === 'number') currentUser.gold = result.callerGold;
+        if (result.callerStats) currentUser.stats = result.callerStats;
+        allServerUsersMap[currentUser.nickname] = currentUser;
+        saveLocalUsers(allServerUsersMap);
+        const rounds = (result.rounds || []).map((r,i)=>(i+1)+'판: 나 '+r.caller+' / 상대 '+r.target+' → '+r.winner).join(' · ');
+        lastRpsResult = { message: rounds+' | 승자: '+result.winnerNickname+' | '+(result.winnerNickname===currentUser.nickname?'10,000원을 획득했습니다.':'10,000원을 잃었습니다.') };
+        await saveCurrentUser();
+        showToast(result.winnerNickname===currentUser.nickname?'가위바위보 승리! 10,000원 획득':'가위바위보 패배… 10,000원 차감', result.winnerNickname===currentUser.nickname?'emerald':'amber');
+        renderRankingView();
+      } catch (err) {
+        lastRpsResult = { message:err.message || '대결 처리 중 오류가 발생했습니다.' };
+        const resultBox = document.getElementById('rps-result');
+        if (resultBox) resultBox.textContent = lastRpsResult.message;
+        showToast(lastRpsResult.message,'rose');
+      } finally {
+        const currentButton = document.getElementById('rps-play-button');
+        if (currentButton) { currentButton.disabled = false; currentButton.textContent = '🎲 자동 대결 시작'; }
+      }
     }
 
     /*************************************************************************
@@ -6039,6 +6100,7 @@ function practicalMoveLeft() {
       renderAdminView,
       adminSelectMember,
       adminCloseMemberDetail,
+      playRpsSteal,
       adminGrantLicense,
       adminRestoreUserStamina,
       adminDeleteUser,
