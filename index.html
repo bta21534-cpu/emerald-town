@@ -5335,6 +5335,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       const u = currentUser;
       const games = [
         { id: 'ramen', name: '슈의 라면가게', icon: '🍜', cost: 15 },
+        { id: 'watermelon', name: '수박 게임', icon: '🍉', cost: 20 },
         { id: 'gomoku', name: '오목 / 바둑', icon: '⚫', cost: 20 },
         { id: 'chess', name: '체스', icon: '♟️', cost: 25 },
         { id: 'sudoku', name: '스도쿠', icon: '🔢', cost: 20 },
@@ -5354,7 +5355,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
                 🏢 로비 3층 가게에서 체력 회복 →
               </button>
             </div>
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
               ${games.map(g => `
                 <button onclick="selectMiniGame('${g.id}')"
                   class="p-2.5 rounded-2xl border text-center transition flex flex-col items-center gap-0.5 ${activeMiniGame === g.id ? 'btn-gradient border-transparent shadow-md' : 'bg-white border-sky-100 hover:bg-sky-50 text-slate-700'}">
@@ -5425,6 +5426,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       if (!stage) return;
       if (activeMiniGame === 'growth') renderGrowthWorld(stage);
       else if (activeMiniGame === 'ramen') initRamenShopGame(stage);
+      else if (activeMiniGame === 'watermelon') initWatermelonGame(stage);
       else if (activeMiniGame === 'gomoku') initGomokuGame(stage);
       else if (activeMiniGame === 'chess') initChessGame(stage);
       else if (activeMiniGame === 'sudoku') initSudokuGame(stage);
@@ -5432,6 +5434,16 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       else if (activeMiniGame === 'soccer') initSoccerGame(stage);
     }
 
+    // 수박 게임: 과일을 떨어뜨려 같은 종류끼리 합치는 모바일 대응 미니게임
+    let watermelonState=null;
+    const watermelonTypes=[{emoji:'🍒',r:13,score:2},{emoji:'🍓',r:17,score:4},{emoji:'🍇',r:21,score:8},{emoji:'🍊',r:25,score:16},{emoji:'🍎',r:29,score:32},{emoji:'🍐',r:34,score:64},{emoji:'🍑',r:39,score:128},{emoji:'🍍',r:45,score:256},{emoji:'🍈',r:51,score:512},{emoji:'🍉',r:59,score:1024}];
+    function initWatermelonGame(stage){watermelonState={fruits:[],score:0,over:false,started:false,lastDrop:0,width:320,height:420,dropX:160,frame:null,paid:false};stage.innerHTML='<div class="max-w-md mx-auto space-y-3"><div class="text-center"><div class="text-4xl">🍉</div><h3 class="text-xl font-black text-emerald-900">수박 게임</h3><p class="text-xs text-slate-500">화면을 눌러 과일을 떨어뜨리세요. 같은 과일 두 개가 만나면 더 큰 과일로 합쳐집니다!</p></div><div class="flex justify-between text-sm font-black"><span>점수 <b id="watermelon-score">0</b></span><span>다음 과일 <b id="watermelon-next">🍒</b></span></div><canvas id="watermelon-canvas" width="320" height="420" class="w-full rounded-2xl border-2 border-emerald-300 bg-gradient-to-b from-sky-100 to-emerald-50 touch-none"></canvas><div class="flex gap-2"><button onclick="dropWatermelonFruit()" class="flex-1 rounded-xl bg-emerald-700 text-white py-3 font-black">🍒 과일 떨어뜨리기</button><button onclick="initWatermelonGame(document.getElementById(\'minigame-stage\'))" class="rounded-xl bg-slate-200 px-4 py-3 font-bold">다시 시작</button></div><p id="watermelon-status" class="text-center text-xs text-slate-500">과일을 떨어뜨려 수박을 만들어 보세요. 첫 과일을 떨어뜨릴 때 체력 20을 사용합니다.</p></div>';const canvas=document.getElementById('watermelon-canvas');if(!canvas)return;canvas.addEventListener('pointerdown',e=>{const rect=canvas.getBoundingClientRect();watermelonState.dropX=Math.max(18,Math.min(302,(e.clientX-rect.left)/rect.width*320));dropWatermelonFruit();});drawWatermelonGame();}
+    function drawWatermelonGame(){const st=watermelonState,canvas=document.getElementById('watermelon-canvas');if(!st||!canvas)return;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,320,420);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(0,0,320,420);ctx.strokeStyle='#b45309';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(5,5);ctx.lineTo(5,415);ctx.lineTo(315,415);ctx.lineTo(315,5);ctx.stroke();ctx.setLineDash([5,5]);ctx.strokeStyle='#dc2626';ctx.beginPath();ctx.moveTo(8,75);ctx.lineTo(312,75);ctx.stroke();ctx.setLineDash([]);st.fruits.forEach(f=>{const t=watermelonTypes[f.type];ctx.font=(t.r*1.8)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t.emoji,f.x,f.y);});if(!st.over){ctx.fillStyle='#334155';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('터치해서 과일 놓기',160,22);}const score=document.getElementById('watermelon-score');if(score)score.textContent=st.score;const next=document.getElementById('watermelon-next');if(next)next.textContent=watermelonTypes[st.nextType??0].emoji;}
+    function dropWatermelonFruit(){const st=watermelonState;if(!st||st.over||Date.now()-st.lastDrop<420)return;if(!st.paid){if(!consumeStamina(20,'수박 게임'))return;st.paid=true;st.started=true;}st.lastDrop=Date.now();const type=Math.floor(Math.random()*4);st.nextType=type;st.fruits.push({x:st.dropX,y:42,vx:0,vy:1,type});drawWatermelonGame();if(!st.frame){st.frame=setInterval(stepWatermelonGame,35);activeTimers.push(st.frame);}}
+    function stepWatermelonGame(){const st=watermelonState;if(!st||st.over)return;for(const f of st.fruits){f.vy=Math.min(8,f.vy+.28);f.y+=f.vy;f.x+=f.vx;if(f.x<8+watermelonTypes[f.type].r||f.x>312-watermelonTypes[f.type].r)f.vx*=-.65;f.x=Math.max(8+watermelonTypes[f.type].r,Math.min(312-watermelonTypes[f.type].r,f.x));if(f.y>415-watermelonTypes[f.type].r){f.y=415-watermelonTypes[f.type].r;f.vy=0;f.vx*=.8;}}
+      let merged=true,guard=0;while(merged&&guard++<20){merged=false;for(let i=0;i<st.fruits.length&&!merged;i++)for(let j=i+1;j<st.fruits.length;j++){const a=st.fruits[i],b=st.fruits[j];if(a.type!==b.type||a.type>=watermelonTypes.length-1)continue;const r=watermelonTypes[a.type].r;if(Math.hypot(a.x-b.x,a.y-b.y)<r*1.55){st.fruits.splice(j,1);st.fruits.splice(i,1);st.fruits.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,vx:0,vy:-1.5,type:a.type+1});st.score+=watermelonTypes[a.type+1].score;merged=true;break;}}}
+      if(st.fruits.some(f=>f.y<75&&f.vy===0)){st.over=true;clearInterval(st.frame);st.frame=null;const status=document.getElementById('watermelon-status');if(status)status.textContent='게임 종료! 최종 점수 '+st.score+'점 · 다시 시작해 도전하세요.';showToast('수박 게임 종료! '+st.score+'점','amber');}
+      drawWatermelonGame();}
     let ramenShop={order:null,selected:{noodle:false,soup:false,egg:false,greenOnion:false,cheese:false}};
     const ramenOrders=[{name:'기본 라면',need:['noodle','soup'],pay:18000},{name:'계란 라면',need:['noodle','soup','egg'],pay:26000},{name:'치즈 라면',need:['noodle','soup','cheese'],pay:28000},{name:'파 듬뿍 라면',need:['noodle','soup','greenOnion'],pay:25000},{name:'치즈 계란 라면',need:['noodle','soup','egg','cheese'],pay:36000}];
     function initRamenShopGame(stage){ramenShop={order:ramenOrders[Math.floor(Math.random()*ramenOrders.length)],selected:{noodle:false,soup:false,egg:false,greenOnion:false,cheese:false}};renderRamenShop(stage);}
