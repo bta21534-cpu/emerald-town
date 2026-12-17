@@ -1674,13 +1674,14 @@
                           <div class="flex flex-col gap-1.5 min-w-[230px]">
                             <div class="flex items-center gap-1.5">
                               <input id="admin-gold-${index}" type="number" min="1" max="1000000000000" step="1" value="1000000" class="w-28 px-2 py-2 rounded-lg border border-slate-200 text-xs font-bold" aria-label="${escapeProfileText(member.nickname)} 골드 지급량" />
-                              <button onclick="adminAdjustUserGold(${nickArg}, 1, 'admin-gold-${index}', 'admin-gold-reason-${index}')" class="px-2.5 py-2 rounded-lg bg-emerald-600 text-white font-bold whitespace-nowrap">지급</button>
+                              <button type="button" onclick="adminAdjustUserGold(${nickArg}, 1, 'admin-gold-${index}', 'admin-gold-reason-${index}', 'admin-gold-status-${index}')" class="px-2.5 py-2 rounded-lg bg-emerald-600 text-white font-bold whitespace-nowrap">지급</button>
                             </div>
                             <input id="admin-gold-reason-${index}" type="text" maxlength="120" placeholder="지급 사유 (필수)" aria-label="${escapeProfileText(member.nickname)} 골드 지급 사유" class="w-full px-2 py-2 rounded-lg border border-amber-200 text-xs" />
                             <div class="flex gap-1">
-                              <button onclick="adminAdjustUserGold(${nickArg}, 1000000, null, 'admin-gold-reason-${index}')" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+100만</button>
-                              <button onclick="adminAdjustUserGold(${nickArg}, 10000000, null, 'admin-gold-reason-${index}')" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+1천만</button>
+                              <button type="button" onclick="adminAdjustUserGold(${nickArg}, 1000000, null, 'admin-gold-reason-${index}', 'admin-gold-status-${index}')" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+100만</button>
+                              <button type="button" onclick="adminAdjustUserGold(${nickArg}, 10000000, null, 'admin-gold-reason-${index}', 'admin-gold-status-${index}')" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+1천만</button>
                             </div>
+                            <div id="admin-gold-status-${index}" role="status" aria-live="polite" class="text-[11px] font-bold text-slate-500 min-h-4">지급 대기</div>
                           </div>
                         </td>
                         <td class="p-3">
@@ -1855,112 +1856,88 @@
       `;
     }
 
-    async function adminAdjustUserGold(targetNick, amount, inputId = null, reasonInputId = null) {
-      const adminEmail = 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
-      const adminUid = 'aSwHAZ5yqYWWU6FfWLaPXyGWhrX2';
-      const signedInEmail = String(fbUser?.email || '').trim().toLowerCase();
-      if (!isAdminUser(currentUser?.nickname) || !fbUser ||
-          fbUser.uid !== adminUid || signedInEmail !== adminEmail.toLowerCase()) {
-        showToast('관리자 Firebase 계정 인증을 확인할 수 없습니다. 관리자 계정으로 다시 로그인해 주세요.', 'rose');
-        return;
-      }
-      if (!db || typeof runTransaction !== 'function') {
-        showToast('Firebase 데이터베이스 연결이 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.', 'rose');
-        return;
-      }
+    function setAdminGoldStatus(statusId, message, tone = 'neutral') {
+      if (!statusId) return;
+      const el = document.getElementById(statusId);
+      if (!el) return;
+      const toneClass = tone === 'error' ? 'text-rose-700' : tone === 'success' ? 'text-emerald-700' : tone === 'working' ? 'text-sky-700' : 'text-slate-500';
+      el.className = 'text-[11px] font-bold min-h-4 ' + toneClass;
+      el.textContent = message;
+    }
 
-      targetNick = String(targetNick || '').trim();
-      if (!targetNick) {
-        showToast('골드를 지급할 회원을 확인할 수 없습니다.', 'rose');
-        return;
-      }
-      if (inputId) {
-        const input = document.getElementById(inputId);
-        if (!input) {
-          showToast('골드 입력란을 찾을 수 없습니다. 관리자 회원 목록을 새로고침해 주세요.', 'rose');
-          return;
-        }
-        amount = Number(input.value);
-      }
-      const reasonInput = reasonInputId ? document.getElementById(reasonInputId) : null;
-      const reason = String(reasonInput?.value || '').trim();
-      if (!reason) {
-        showToast('골드 지급 사유를 입력해 주세요.', 'rose');
-        reasonInput?.focus();
-        return;
-      }
-      if (!Number.isSafeInteger(Number(amount)) || Number(amount) <= 0 || Number(amount) > 1000000000000) {
-        showToast('골드 지급량은 1 이상 1조 이하의 정수로 입력해 주세요.', 'rose');
-        return;
-      }
-      amount = Number(amount);
-
-      const now = Date.now();
-      const grantId = 'gold_grant_' + now + '_' + Math.random().toString(36).slice(2, 10);
-      const grantRecord = {
-        id: grantId,
-        amount,
-        reason,
-        targetNickname: targetNick,
-        adminNickname: currentUser.nickname,
-        createdAt: new Date(now).toISOString()
+    async function adminAdjustUserGold(targetNick, amount, inputId = null, reasonInputId = null, statusId = null) {
+      const fail = (message, code = '') => {
+        const visible = code ? message + ' [' + code + ']' : message;
+        setAdminGoldStatus(statusId, visible, 'error');
+        try { showToast(visible, 'rose'); } catch (toastError) { console.error('Toast display failed:', toastError); }
       };
-      const feedEntry = {
-        id: grantId,
-        type: 'gold_grant',
-        icon: '💰',
-        message: `관리자 <strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(targetNick)}</strong>님에게 <strong>${formatKRW(amount)}</strong> 골드를 지급했습니다. 사유: ${escapeProfileText(reason)}`,
-        createdAt: now,
-        time: new Date(now).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
-      };
-
-      let committedUser;
+      setAdminGoldStatus(statusId, '지급 요청 확인 중…', 'working');
       try {
-        committedUser = await runTransaction(db, async (transaction) => {
+        const adminEmail = 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
+        const adminUid = 'aSwHAZ5yqYWWU6FfWLaPXyGWhrX2';
+        const signedInEmail = String(fbUser?.email || '').trim().toLowerCase();
+        if (!isAdminUser(currentUser?.nickname) || !fbUser || fbUser.uid !== adminUid || signedInEmail !== adminEmail.toLowerCase()) {
+          fail('관리자 Firebase 계정 인증이 일치하지 않습니다. 관리자 계정으로 다시 로그인해 주세요.', 'ADMIN_AUTH_MISMATCH'); return;
+        }
+        if (!db || typeof runTransaction !== 'function') {
+          fail('Firebase 데이터베이스 연결이 준비되지 않았습니다.', 'FIREBASE_NOT_READY'); return;
+        }
+        targetNick = String(targetNick || '').trim();
+        if (!targetNick) { fail('지급 대상 회원을 확인할 수 없습니다.', 'TARGET_MISSING'); return; }
+        if (inputId) {
+          const input = document.getElementById(inputId);
+          if (!input) { fail('골드 입력란을 찾을 수 없습니다. 회원 목록을 새로고침해 주세요.', 'AMOUNT_INPUT_MISSING'); return; }
+          amount = Number(input.value);
+        }
+        const reasonInput = reasonInputId ? document.getElementById(reasonInputId) : null;
+        const reason = String(reasonInput?.value || '').trim();
+        if (!reason) { fail('지급 사유를 입력해 주세요.', 'REASON_REQUIRED'); reasonInput?.focus(); return; }
+        if (!Number.isSafeInteger(Number(amount)) || Number(amount) <= 0 || Number(amount) > 1000000000000) {
+          fail('골드 지급량은 1 이상 1조 이하의 정수로 입력해 주세요.', 'INVALID_AMOUNT'); return;
+        }
+        amount = Number(amount);
+        const now = Date.now();
+        const grantId = 'gold_grant_' + now + '_' + Math.random().toString(36).slice(2, 10);
+        const grantRecord = { id: grantId, amount, reason, targetNickname: targetNick, adminNickname: currentUser.nickname, createdAt: new Date(now).toISOString() };
+        const feedEntry = {
+          id: grantId, type: 'gold_grant', icon: '💰',
+          message: `관리자 <strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(targetNick)}</strong>님에게 <strong>${formatKRW(amount)}</strong> 골드를 지급했습니다. 사유: ${escapeProfileText(reason)}`,
+          createdAt: now, time: new Date(now).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+        };
+        setAdminGoldStatus(statusId, 'Firebase 저장 중…', 'working');
+        const committedUser = await runTransaction(db, async (transaction) => {
           const playerRef = getPlayerDocRef(targetNick);
           const feedRef = doc(getTownFeedCollectionRef(), grantId);
           const snap = await transaction.get(playerRef);
-          if (!snap.exists()) throw new Error('서버 회원 문서가 존재하지 않습니다. 회원 닉네임을 확인해 주세요.');
+          if (!snap.exists()) throw new Error('서버 회원 문서가 없습니다. 회원 닉네임 또는 데이터 경로를 확인해 주세요.');
           const live = snap.data();
-          if (!live.ownerUid || !live.authEmail) {
-            throw new Error('회원의 Firebase 소유 정보가 비어 있습니다. 해당 회원의 계정 동기화가 필요합니다.');
-          }
+          if (!live.ownerUid || !live.authEmail) throw new Error('회원 Firebase 소유 정보(ownerUid/authEmail)가 비어 있습니다.');
           const currentGold = Math.max(0, Math.floor(Number(live.gold) || 0));
-          if (!Number.isSafeInteger(currentGold) || currentGold + amount > Number.MAX_SAFE_INTEGER) {
-            throw new Error('지급 후 골드가 허용 범위를 초과합니다.');
-          }
+          if (!Number.isSafeInteger(currentGold) || currentGold + amount > Number.MAX_SAFE_INTEGER) throw new Error('지급 후 골드가 허용 범위를 초과합니다.');
           const history = Array.isArray(live.goldGrantHistory) ? live.goldGrantHistory.slice() : [];
           history.unshift(grantRecord);
           const nextGold = currentGold + amount;
-          transaction.update(playerRef, {
-            gold: nextGold,
-            goldGrantHistory: history.slice(0, 100)
-          });
+          transaction.update(playerRef, { gold: nextGold, goldGrantHistory: history.slice(0, 100) });
           transaction.set(feedRef, feedEntry);
           return { ...live, gold: nextGold, goldGrantHistory: history.slice(0, 100) };
         });
+        allServerUsersMap[targetNick] = migrateUserSchema({ ...committedUser, nickname: targetNick });
+        if (targetNick === currentUser.nickname) currentUser = allServerUsersMap[targetNick];
+        saveLocalUsers(allServerUsersMap);
+        townLiveFeed = [{ ...feedEntry, syncStatus: 'synced' }, ...townLiveFeed.filter(ev => ev?.id !== grantId)].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 60);
+        saveLocalFeed(townLiveFeed);
+        updateTopHeader();
+        if (activeTab === 'ranking') renderRankingView();
+        if (activeTab === 'admin') renderAdminView();
+        setAdminGoldStatus(statusId, '지급 완료 · ' + formatKRW(amount) + ' 골드 · 소식통 등록 완료', 'success');
+        showToast('[' + targetNick + '] 골드 ' + formatKRW(amount) + ' 지급 및 소식통 등록 완료', 'emerald');
       } catch (err) {
-        console.error('Admin gold grant transaction failed:', err);
-        const code = err?.code ? String(err.code) : '';
-        const message = err?.message ? String(err.message) : '알 수 없는 오류';
-        const permissionHint = code.includes('permission-denied')
-          ? ' Firebase Firestore 보안 규칙이 아직 게시되지 않았거나 관리자 UID/이메일이 일치하지 않습니다.'
-          : '';
-        showToast('골드 지급 실패 (' + (code || '오류') + '): ' + message + permissionHint, 'rose');
-        return;
+        console.error('Admin gold grant failed:', err);
+        const code = err?.code ? String(err.code) : 'GRANT_FAILED';
+        const detail = err?.message ? String(err.message) : '알 수 없는 오류';
+        const hint = code.includes('permission-denied') ? ' Firestore 규칙의 관리자 UID/이메일 및 players/town_feed 경로를 확인해야 합니다.' : '';
+        fail('골드 지급 실패: ' + detail + hint, code);
       }
-
-      allServerUsersMap[targetNick] = migrateUserSchema({ ...committedUser, nickname: targetNick });
-      if (targetNick === currentUser.nickname) currentUser = allServerUsersMap[targetNick];
-      saveLocalUsers(allServerUsersMap);
-      townLiveFeed = [ { ...feedEntry, syncStatus: 'synced' }, ...townLiveFeed.filter(ev => ev?.id !== grantId) ]
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-        .slice(0, 60);
-      saveLocalFeed(townLiveFeed);
-      updateTopHeader();
-      if (activeTab === 'ranking') renderRankingView();
-      if (activeTab === 'admin') renderAdminView();
-      showToast(`[ ${targetNick} ] 골드 ${formatKRW(amount)} 지급 및 소식통 등록 완료`, 'emerald');
     }
 
     async function adminGrantWelcomeBonusToAll() {
