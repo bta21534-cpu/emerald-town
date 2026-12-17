@@ -1358,8 +1358,6 @@
         appShell.setAttribute('aria-hidden', 'false');
       }
       // Never allow audio, header, or a heavy first-view renderer to reverse a successful login.
-      try { townAudio.mount(); townAudio.ensure(); townAudio.setScene('ambient'); }
-      catch (audioError) { console.warn('Post-login audio initialization warning:', audioError); }
       try { updateTopHeader(); }
       catch (headerError) { console.warn('Post-login header render warning:', headerError); }
       let openedMainView = false;
