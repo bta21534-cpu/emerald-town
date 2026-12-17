@@ -3871,7 +3871,7 @@
 async function buildRoad3D(canvas,st){
  if(!threeModulePromise)threeModulePromise=import('https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js');
  const T=await threeModulePromise,R=new T.WebGLRenderer({canvas,antialias:true,alpha:false});R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));R.shadowMap.enabled=true;
- const S=new T.Scene(),C=new T.PerspectiveCamera(48,1,.1,700);C.position.set(0,68,18);C.up.set(0,1,0);C.lookAt(0,0,-22);
+ const S=new T.Scene(),C=new T.PerspectiveCamera(68,1,.1,700);C.position.set(0,2.7,8.8);C.up.set(0,1,0);C.lookAt(0,1.2,-45);
  const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.82}),asphalt=mat('#343a40'),white=mat('#f0e8d2'),grass=mat('#65864d'),water=mat('#187fa7'),glass=new T.MeshStandardMaterial({color:'#8bbdca',roughness:.22}),body=mat(currentUser?.equippedCar?.paintColor||'#dce4e8');
  S.background=new T.Color('#8cc8e6');S.fog=new T.Fog('#b7d5df',100,420);S.add(new T.HemisphereLight(0xe4f5ff,0x53624d,2.1));const sun=new T.DirectionalLight(0xffedcf,2.2);sun.position.set(-25,55,20);sun.castShadow=true;S.add(sun);
  const G=new T.Group();S.add(G);const box=(x,y,z,a,b,c,m,parent=G)=>{const o=new T.Mesh(new T.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
@@ -3896,8 +3896,8 @@ function drawDrivingCanvas3D(canvas,st){
  o.G.position.z=((st.roadScroll||0)*.7)%15;o.player.position.x=Math.max(-7,Math.min(7,(st.worldX||0)*.12+(st.steer||0)*1.4));o.player.rotation.y=st.heading||0;
  const live=new Set(st.obstacles||[]);for(const [ob,mesh] of o.traffic){if(!live.has(ob)){o.G.remove(mesh);o.traffic.delete(ob);}}
  for(const ob of (st.obstacles||[])){let mesh=o.traffic.get(ob);if(!mesh){mesh=o.makeTraffic(['#e7e9e9','#b84a3f','#365e87','#d8b04c'][Math.abs(ob.lane)%4]);o.G.add(mesh);o.traffic.set(ob,mesh);}mesh.position.set((ob.lane-1)*5.5,.04,-70+(ob.y/270)*74);mesh.rotation.y=ob.direction==='cut-in'?.12:0;}
- const zoom=Math.max(.7,Math.min(1.5,st.cameraZoom||1)),height=68/zoom,yaw=st.cameraYaw||0,targetX=(st.cameraPanX||0)*.018,targetZ=-22+(st.cameraPanY||0)*.018,radius=height*.27;
- o.C.position.set(targetX+Math.sin(yaw)*radius,height,targetZ+Math.cos(yaw)*radius);o.C.up.set(0,1,0);o.C.lookAt(targetX,0,targetZ);o.R.render(o.S,o.C);
+ const cameraX=o.player.position.x*.68,heading=st.heading||0;
+ o.C.position.set(cameraX+Math.sin(heading)*.8,2.65,8.6+Math.cos(heading)*.25);o.C.up.set(0,1,0);o.C.lookAt(cameraX*.35+Math.sin(heading)*8,1.25,-48);o.R.render(o.S,o.C);
 }
 function practicalMoveLeft() {
       if (!practicalState.active) return;
@@ -3924,16 +3924,28 @@ function practicalMoveLeft() {
     function createRoadCockpit(title){
       closeRoadCockpit(false);
       const panel=document.createElement('div');panel.id='road-cockpit-screen';
-      panel.style.cssText='position:fixed;inset:0;z-index:10000;background:#071321;color:white;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);overflow:hidden';
-      panel.innerHTML=`<header class="flex items-center justify-between py-2 shrink-0"><div><b>🚘 주행 시뮬레이터</b><span class="ml-2 text-[10px] text-sky-200">전방 시뮬레이터 시점 · ${title}</span></div><button onclick="closeRoadCockpit()" class="rounded-xl bg-rose-600 px-3 py-2 text-xs font-black">나가기 ✕</button></header>
-      <div class="flex justify-between gap-1 text-[11px] sm:text-xs font-bold bg-slate-800 rounded-xl px-3 py-2 shrink-0"><span id="cockpit-speed">0 km/h</span><span id="cockpit-progress">진행 0%</span><span id="cockpit-score">안전 100점</span><span id="cockpit-stamina">체력 300</span></div>
-      <canvas id="road-cockpit-canvas" class="w-full flex-1 min-h-0 rounded-2xl border border-sky-300/40 my-2" style="height:55vh;touch-action:none"></canvas>
-      <div id="cockpit-controls" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pb-2 shrink-0">
-        <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointerleave="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="rounded-2xl bg-sky-600 active:bg-sky-800 py-4 font-black text-sm shadow-lg">◀ 좌회전</button>
-        <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointerleave="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="rounded-2xl bg-sky-600 active:bg-sky-800 py-4 font-black text-sm shadow-lg">우회전 ▶</button>
-        <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="rounded-2xl bg-amber-500 active:bg-amber-700 py-4 font-black text-sm shadow-lg">■ 브레이크</button>
-        <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="rounded-2xl bg-emerald-600 active:bg-emerald-800 py-4 font-black text-sm shadow-lg">▲ 가속</button>
-      </div>`;
+      panel.style.cssText='position:fixed;inset:0;z-index:10000;background:#080f18;color:white;overflow:hidden;isolation:isolate;touch-action:manipulation';
+      panel.innerHTML=`
+        <div style="position:absolute;inset:0;background:#111;overflow:hidden"><canvas id="road-cockpit-canvas" style="width:100%;height:100%;display:block;touch-action:none"></canvas><div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.22),transparent 12%,transparent 88%,rgba(0,0,0,.22)),linear-gradient(180deg,rgba(0,0,0,.16),transparent 18%,transparent 66%,rgba(0,0,0,.55) 100%)"></div></div>
+        <header style="position:absolute;top:env(safe-area-inset-top,8px);left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;z-index:3;pointer-events:none"><div style="background:rgba(7,18,30,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:7px 11px;max-width:72%;font-size:11px;font-weight:800"><span style="color:#7dd3fc">● LIVE DRIVE</span><div style="font-size:12px;margin-top:2px">${title}</div></div><button onclick="closeRoadCockpit()" style="pointer-events:auto;background:rgba(153,27,27,.9);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:9px 13px;font-size:12px;font-weight:900;color:white">주행 종료 ✕</button></header>
+        <div style="position:absolute;top:calc(env(safe-area-inset-top,8px) + 62px);left:50%;transform:translateX(-50%);width:min(38vw,210px);height:38px;border:2px solid rgba(220,240,255,.45);border-top:0;border-radius:0 0 50% 50%;background:linear-gradient(180deg,rgba(18,39,54,.72),rgba(105,153,177,.25));box-shadow:0 5px 16px #0005;display:flex;justify-content:center;align-items:center;z-index:2;pointer-events:none"><span style="font-size:9px;letter-spacing:2px;color:#dbeafe;text-shadow:0 1px 4px #000">REAR VIEW</span></div>
+        <div style="position:absolute;left:0;right:0;bottom:0;z-index:4;padding:0 10px calc(env(safe-area-inset-bottom,4px) + 7px);background:linear-gradient(180deg,rgba(9,15,22,.04),rgba(8,13,20,.94) 18%,#080d14 100%)">
+          <div style="display:flex;justify-content:space-around;align-items:center;gap:5px;padding:10px 5px 7px;border-top:2px solid rgba(148,163,184,.38);border-radius:18px 18px 0 0">
+            <div style="text-align:center;min-width:72px"><div id="cockpit-speed" style="font-size:clamp(27px,6vw,42px);font-weight:950;line-height:1;color:#f8fafc;font-variant-numeric:tabular-nums">0</div><div style="font-size:9px;color:#93c5fd;font-weight:800;letter-spacing:1px">KM/H</div></div>
+            <div style="text-align:center"><div id="cockpit-gear" style="font-size:22px;font-weight:900;color:#a7f3d0">D</div><div style="font-size:9px;color:#94a3b8">기어</div></div>
+            <div style="text-align:center;min-width:60px"><div id="cockpit-rpm" style="font-size:19px;font-weight:900;color:#fde68a">850</div><div style="font-size:9px;color:#94a3b8">RPM</div></div>
+            <div style="text-align:center"><div id="cockpit-score" style="font-size:18px;font-weight:900">100</div><div style="font-size:9px;color:#94a3b8">안전 점수</div></div>
+            <div style="text-align:center"><div id="cockpit-stamina" style="font-size:18px;font-weight:900;color:#7dd3fc">—</div><div style="font-size:9px;color:#94a3b8">체력</div></div>
+          </div>
+          <div style="height:4px;background:#334155;border-radius:8px;overflow:hidden;margin:0 8px 8px"><div id="cockpit-rpm-bar" style="height:100%;width:8%;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);transition:width .1s"></div></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:7px;max-width:760px;margin:0 auto">
+            <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointerleave="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" style="touch-action:none;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:14px 3px;color:white;font-size:14px;font-weight:950">◀ 좌회전</button>
+            <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointerleave="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" style="touch-action:none;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:14px 3px;color:white;font-size:14px;font-weight:950">우회전 ▶</button>
+            <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#b45309;border:1px solid #fbbf24;border-radius:13px;padding:14px 3px;color:white;font-size:14px;font-weight:950">■ 브레이크</button>
+            <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#047857;border:1px solid #34d399;border-radius:13px;padding:14px 3px;color:white;font-size:14px;font-weight:950">▲ 가속</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 5px 0;font-size:10px;color:#cbd5e1"><span id="cockpit-progress">진행 0%</span><span id="cockpit-route-label">도로 주행</span><span>버튼을 누르고 있는 동안 조작</span></div>
+        </div>`;
       document.body.appendChild(panel);
       const roadCanvas=panel.querySelector('#road-cockpit-canvas');
       if(roadCanvas){roadCanvas.width=Math.max(320,Math.floor(roadCanvas.clientWidth||360));roadCanvas.height=Math.max(220,Math.floor(roadCanvas.clientHeight||300));}
@@ -3958,7 +3970,17 @@ function practicalMoveLeft() {
     function toggleRoadPedalLayout(){roadCockpitPedalsReversed=!roadCockpitPedalsReversed;const el=document.querySelector('#cockpit-controls > div:last-child');if(el)el.style.direction=roadCockpitPedalsReversed?'rtl':'ltr';}
     function toggleRoadDrift(){if(!practicalState.active)return;practicalState.drifting=!practicalState.drifting;const b=document.getElementById('cockpit-drift');if(b){b.textContent='드리프트 '+(practicalState.drifting?'ON':'OFF');b.className='rounded-lg px-3 py-2 text-[11px] '+(practicalState.drifting?'bg-fuchsia-500':'bg-fuchsia-700');}}
     function closeRoadCockpit(stop=true){const panel=document.getElementById('road-cockpit-screen');if(panel)panel.remove();if(stop&&practicalState.active){practicalState.active=false;clearActiveTimers();releaseDrivePedals();try{screen.orientation?.unlock?.()}catch(e){}if(typeof renderGarageSubContent==='function')renderGarageSubContent();}}
-    function updateRoadCockpitHud(st){const a=document.getElementById('cockpit-speed'),b=document.getElementById('cockpit-progress'),c=document.getElementById('cockpit-score'),d=document.getElementById('cockpit-stamina'),w=document.getElementById('cockpit-steering-wheel');if(a)a.textContent=Math.round(st.speed||0)+' km/h';if(b)b.textContent='진행 '+Math.floor(st.progress||0)+'%';if(c)c.textContent='안전 '+Math.round(st.score||0)+'점';if(d)d.textContent='체력 '+(currentUser?.stamina??'—');if(w)w.style.transform='rotate('+((st.steer||0)*135)+'deg)';}
+    function updateRoadCockpitHud(st){
+      const speed=document.getElementById('cockpit-speed'),progress=document.getElementById('cockpit-progress'),score=document.getElementById('cockpit-score'),stamina=document.getElementById('cockpit-stamina'),gear=document.getElementById('cockpit-gear'),rpm=document.getElementById('cockpit-rpm'),bar=document.getElementById('cockpit-rpm-bar'),route=document.getElementById('cockpit-route-label');
+      if(speed)speed.textContent=Math.round(st.speed||0);
+      if(progress)progress.textContent='진행 '+Math.floor(st.progress||0)+'%';
+      if(score)score.textContent=Math.round(st.score||0);
+      if(stamina)stamina.textContent=String(currentUser?.stamina??'—');
+      if(gear)gear.textContent=st.reverse?'R':(st.gear===0?'N':(st.gear||1));
+      if(rpm)rpm.textContent=Math.round(st.rpm||850).toLocaleString('ko-KR');
+      if(bar)bar.style.width=Math.max(3,Math.min(100,(st.rpm||850)/6500*100))+'%';
+      if(route)route.textContent=(DRIVING_ROUTES.find(r=>r.id===st.routeId)?.name||'도로 주행')+' · '+(st.collisionCount||0)+'회 접촉';
+    }
     function startRoadPracticalTest(licenseClass='1종 보통') {
       if(practicalState.active)return;if(currentUser?.hospital?.hospitalized){showToast('입원 중에는 운전할 수 없습니다.','rose');return;}if(!consumeStamina(2,'운전 실기시험'))return;clearActiveTimers();
       practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,accelerating:false,braking:false,drifting:false,driftAngle:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:'route_coast',reverse:false,examClass:licenseClass,worldX:0,worldY:0,heading:0,cameraYaw:0,cameraZoom:1,cameraPanX:0,cameraPanY:0};
@@ -6155,7 +6177,8 @@ function practicalMoveLeft() {
     function resetRoadCamera(){if(!practicalState.active)return;practicalState.cameraPanX=0;practicalState.cameraPanY=0;practicalState.cameraZoom=1;practicalState.cameraYaw=0;}
     function drawDrivingCanvas(canvas,state){
       if(!canvas)return;
-      drawDrivingCanvasFallback(canvas,state);
+      if(canvas.dataset.threeFailed){drawDrivingCanvasFallback(canvas,state);return;}
+      drawDrivingCanvas3D(canvas,state);
     }
 
     Object.assign(window, {
