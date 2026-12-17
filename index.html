@@ -3321,6 +3321,30 @@
         ['used_bmw3','중고 BMW 3시리즈','중고 수입 세단',30000000,235,'🚘'],['used_benz_c','중고 벤츠 C클래스','중고 수입 세단',32000000,230,'🚘'],
         ['used_tesla3','중고 테슬라 모델 3','중고 전기차',35000000,220,'⚡'],['used_porsche','중고 포르쉐 911','중고 스포츠카',110000000,275,'🏎️'],
         ['used_range_rover','중고 레인지로버','중고 럭셔리 SUV',90000000,245,'🚙'],['used_ferrari','중고 페라리 488','중고 슈퍼카',220000000,310,'🏁']
+      ]},
+      { tier: '픽업·밴', cars: [
+        ['ford_ranger','포드 레인저','픽업트럭',52000000,180,'🛻'],['toyota_hilux','토요타 하이럭스','픽업트럭',48000000,175,'🛻'],['jeep_gladiator','지프 글래디에이터','오프로드 픽업',75000000,175,'🛻'],
+        ['kia_carnival','기아 카니발','대형 MPV',42000000,200,'🚐'],['hyundai_staria','현대 스타리아','승합 밴',38000000,190,'🚐'],['mercedes_sprinter','메르세데스-벤츠 스프린터','상용 밴',85000000,160,'🚐'],
+        ['vw_multivan','폭스바겐 멀티밴','패밀리 밴',80000000,190,'🚐']
+      ]},
+      { tier: '스포츠·쿠페', cars: [
+        ['toyota_supra','토요타 GR 수프라','스포츠 쿠페',90000000,250,'🏎️'],['nissan_gtr','닛산 GT-R','고성능 스포츠카',180000000,315,'🏎️'],['nissan_z','닛산 Z','스포츠 쿠페',75000000,250,'🏎️'],
+        ['mazda_mx5','마쓰다 MX-5','경량 로드스터',45000000,220,'🏎️'],['chevrolet_corvette','쉐보레 콜벳','미드십 스포츠카',150000000,310,'🏎️'],['ford_mustang','포드 머스탱 GT','머슬카',85000000,250,'🏎️'],
+        ['dodge_challenger','닷지 챌린저','머슬 쿠페',90000000,270,'🏎️'],['aston_martin_db12','애스턴마틴 DB12','그랜드 투어러',300000000,325,'🏎️']
+      ]},
+      { tier: '전기차', cars: [
+        ['tesla_modely','테슬라 모델 Y','전기 SUV',65000000,217,'⚡'],['tesla_models','테슬라 모델 S','전기 세단',125000000,250,'⚡'],['hyundai_ioniq6','현대 아이오닉 6','전기 세단',55000000,185,'⚡'],
+        ['kia_ev9','기아 EV9','대형 전기 SUV',80000000,200,'⚡'],['bmw_ix','BMW iX','전기 SUV',145000000,200,'⚡'],['porsche_taycan','포르쉐 타이칸','전기 스포츠 세단',160000000,260,'⚡'],
+        ['lucid_air','루시드 에어','럭셔리 전기 세단',150000000,270,'⚡'],['rivian_r1t','리비안 R1T','전기 픽업트럭',110000000,200,'🛻']
+      ]},
+      { tier: '상용·대형', cars: [
+        ['hyundai_porter','현대 포터 II','소형 화물트럭',22000000,150,'🚚'],['kia_bongo','기아 봉고 III','소형 화물트럭',22000000,150,'🚚'],['hyundai_mighty','현대 마이티','중형 화물트럭',65000000,130,'🚚'],
+        ['hyundai_pavise','현대 파비스','대형 화물트럭',110000000,120,'🚛'],['volvo_fh','볼보 FH 트랙터','대형 트랙터',180000000,120,'🚛'],['scania_r','스카니아 R시리즈','대형 트랙터',190000000,120,'🚛'],
+        ['hyundai_universe','현대 유니버스','고속버스',160000000,110,'🚌'],['kia_granbird','기아 그랜버드','고속버스',150000000,110,'🚌'],['hyundai_elec_city','현대 일렉시티','전기 시내버스',130000000,90,'🚌']
+      ]},
+      { tier: '이륜차', cars: [
+        ['honda_cbr650r','혼다 CBR650R','스포츠 바이크',12500000,220,'🏍️'],['yamaha_r1','야마하 YZF-R1','슈퍼스포츠 바이크',25000000,299,'🏍️'],['kawasaki_z900','가와사키 Z900','네이키드 바이크',15000000,240,'🏍️'],
+        ['bmw_r1250gs','BMW R 1250 GS','어드벤처 바이크',30000000,220,'🏍️'],['vespa_gts','베스파 GTS','스쿠터',9000000,130,'🛵']
       ]}
     ];
     const CARS_CATALOG = [
@@ -3360,6 +3384,13 @@
     }));
 
 
+    function getDrivingVehicleProfile(car){
+      const type=String(car?.modelType||'')+' '+String(car?.name||'');
+      const speedMatch=String(car?.speed||'').match(/[0-9]+/),maxSpeed=Math.max(60,Number(speedMatch?.[0]||180));
+      const truck=/화물|트럭|버스|상용|덤프|트랙터/.test(type),bike=/바이크|스쿠터/.test(type),suv=/SUV|픽업|밴|MPV/.test(type),sports=/스포츠|슈퍼카|하이퍼카|쿠페|머슬/.test(type);
+      return {maxSpeed,accel:truck?.018:(bike?.065:(sports?.058:(suv?.034:.042)),brake:truck?.105:.16,handling:truck?.62:(bike?.9:(sports?1.08:(suv?.82:1))),mass:truck?2.1:(suv?1.25:(bike?.55:1)),gears:bike?6:truck?10:8};
+    }
+    function getDrivingGear(speed,profile){return Math.max(1,Math.min(profile.gears,Math.floor(speed/Math.max(18,profile.maxSpeed/profile.gears))+1));}
     const DRIVING_ROUTES = [
       { id: 'route_coast', name: '에메랄드 해안도로', desc: '푸른 바다와 야자수를 따라 달리는 기본 코스', mult: 1.0, icon: '🌊', bgColor: '#0284c7' },
       { id: 'route_sky50', name: '50층 스카이 야경 고가도로', desc: '에메랄드 타워 도심 야경을 가로지르는 하이웨이', mult: 1.3, icon: '🌃', bgColor: '#1e3a8a' },
@@ -3945,7 +3976,7 @@ function practicalMoveLeft() {
       const timer=setInterval(()=>{
         if(!practicalState.active)return;const st=practicalState;if(!st.lastStaminaTick||Date.now()-st.lastStaminaTick>=30000){st.lastStaminaTick=Date.now();if(!consumeStamina(1,'운전')){st.active=false;clearActiveTimers();closeRoadCockpit(false);showToast('체력이 부족해 운전을 종료합니다.','rose');return;}}
         const target=st.accelerating?100:0;
-        st.speed+=(target-st.speed)*(st.braking?.18:(st.accelerating?.05:.025));if(st.boostFrames>0)st.boostFrames--;st.steer+=(st.steerTarget-st.steer)*.12;st.heading=(st.heading||0)+st.steer*(.012+st.speed*.00045);const move=st.speed*.035;st.worldX=(st.worldX||0)+Math.sin(st.heading)*move;st.worldY=(st.worldY||0)-Math.cos(st.heading)*move;st.driftAngle=st.drifting?st.driftAngle*.82+st.steer*.18:st.driftAngle*.7;if(st.drifting)st.score=Math.max(0,st.score-.012);
+        st.speed+=(target-st.speed)*(st.braking?.18:(st.accelerating?.05:.025));if(st.boostFrames>0)st.boostFrames--;st.steer+=(st.steerTarget-st.steer)*.12;st.heading=(st.heading||0)+st.steer*vehicleProfile.handling*(.008+st.speed*.00032);const move=st.speed*.035;st.worldX=(st.worldX||0)+Math.sin(st.heading)*move;st.worldY=(st.worldY||0)-Math.cos(st.heading)*move;st.driftAngle=st.drifting?st.driftAngle*.82+st.steer*.18:st.driftAngle*.7;if(st.drifting)st.score=Math.max(0,st.score-.012);
         st.roadScroll+=st.speed*.018;st.progress=Math.min(100,st.progress+Math.max(.015,st.speed/120*.055));
         if(Math.random()<.014&&st.obstacles.length<4)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.8+Math.random()*.5,direction:'same'});
         st.obstacles.forEach(o=>o.y+=(1+st.speed/55)*o.speed);
@@ -4099,9 +4130,9 @@ function practicalMoveLeft() {
       const care=currentUser.carCare||(currentUser.carCare={fuel:100,condition:100,cleanliness:100,insured:false});
       if(care.fuel<15||care.condition<15){showToast('연료 또는 차량 내구도가 부족합니다. 주유소에서 정비해 주세요.','rose');return;}
       clearActiveTimers();try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}const route=DRIVING_ROUTES.find(r=>r.id===currentUser.selectedRouteId)||DRIVING_ROUTES[0];document.getElementById('road-drive-box')?.classList.remove('hidden');
-      practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,accelerating:false,braking:false,drifting:false,driftAngle:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:route.id,reverse:false,collisionCount:0,worldX:0,worldY:0,heading:0,cameraYaw:0,cameraZoom:1,cameraPanX:0,cameraPanY:0};
+      practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,accelerating:false,braking:false,drifting:false,driftAngle:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:route.id,reverse:false,collisionCount:0,gear:1,rpm:850,worldX:0,worldY:0,heading:0,cameraYaw:0,cameraZoom:1,cameraPanX:0,cameraPanY:0};
       createRoadCockpit(route.name+' · 운전석 시점 주행');const canvas=document.getElementById('road-cockpit-canvas');
-      const timer=setInterval(()=>{if(!practicalState.active)return;const st=practicalState;if(!st.lastStaminaTick||Date.now()-st.lastStaminaTick>=30000){st.lastStaminaTick=Date.now();if(!consumeStamina(1,'도로 운전')){st.active=false;clearActiveTimers();closeRoadCockpit(false);showToast('체력이 부족해 운전을 종료합니다.','rose');return;}}const target=st.accelerating?110:0;const response=st.braking?.18:(st.accelerating?.045:.025);st.speed+=(target-st.speed)*response;if(st.boostFrames>0)st.boostFrames--;st.steer+=(st.steerTarget-st.steer)*.1;st.heading=(st.heading||0)+st.steer*(.012+st.speed*.00045);const move=st.speed*.035;st.worldX=(st.worldX||0)+Math.sin(st.heading)*move;st.worldY=(st.worldY||0)-Math.cos(st.heading)*move;st.driftAngle=st.drifting?st.driftAngle*.82+st.steer*.18:st.driftAngle*.7;if(st.drifting)st.score=Math.max(0,st.score-.01);st.roadScroll+=st.speed*.02;st.progress=Math.min(100,st.progress+Math.max(.005,st.speed/180*.035));if(Math.random()<.018&&st.obstacles.length<5)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.75+Math.random()*.65,direction:['same','cut-in','rear-end'][Math.floor(Math.random()*3)]});st.obstacles.forEach(o=>o.y+=(1+st.speed/65)*o.speed);st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.23){st.collisionCount++;processRoadAccident(o,care,route);return false;}return o.y<270;});const p=document.getElementById('road-progress-text'),score=document.getElementById('road-score-text');if(p)p.textContent=Math.round(st.speed)+' km/h · '+(st.reverse?'후진':'전진');if(score)score.textContent=st.score+'점 · 사고 '+st.collisionCount+'회';drawDrivingCanvas(canvas,st);updateRoadCockpitHud(st);if(st.score<=0){st.active=false;clearActiveTimers();closeRoadCockpit(false);care.fuel=Math.max(0,care.fuel-10);care.cleanliness=Math.max(0,care.cleanliness-20);saveCurrentUser();showToast('안전 점수가 0점입니다. 주행을 종료합니다.','rose');renderGarageSubContent();return;}if(st.progress>=100){st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}care.fuel=Math.max(0,care.fuel-15);care.condition=Math.max(0,care.condition-5);care.cleanliness=Math.max(0,care.cleanliness-10);const reward=Math.floor(currentUser.equippedCar.bonus*route.mult*(st.score/100));addGold(reward,route.icon+' '+route.name+' 도로 주행 완료');saveCurrentUser();showToast('도로 주행 완료! 안전 점수 '+st.score+'점','emerald');renderGarageSubContent();}},50);activeTimers.push(timer);
+      const timer=setInterval(()=>{if(!practicalState.active)return;const st=practicalState;if(!st.lastStaminaTick||Date.now()-st.lastStaminaTick>=30000){st.lastStaminaTick=Date.now();if(!consumeStamina(1,'도로 운전')){st.active=false;clearActiveTimers();closeRoadCockpit(false);showToast('체력이 부족해 운전을 종료합니다.','rose');return;}}const vehicleProfile=getDrivingVehicleProfile(currentUser.equippedCar);const target=st.accelerating?vehicleProfile.maxSpeed:0;const response=st.braking?vehicleProfile.brake:(st.accelerating?vehicleProfile.accel:.012);st.speed+=(target-st.speed)*response;st.speed=Math.max(0,Math.min(vehicleProfile.maxSpeed,st.speed));st.gear=getDrivingGear(st.speed,vehicleProfile);st.rpm=st.speed===0?850:Math.round(900+(st.speed/vehicleProfile.maxSpeed)*5700+Math.sin(Date.now()/180)*120);st.engineLoad=st.accelerating?Math.min(100,Math.round(25+st.speed/vehicleProfile.maxSpeed*75)):Math.max(0,Math.round(st.speed/vehicleProfile.maxSpeed*35));if(st.boostFrames>0)st.boostFrames--;st.steer+=(st.steerTarget-st.steer)*.1;st.heading=(st.heading||0)+st.steer*(.012+st.speed*.00045);const move=st.speed*.035;st.worldX=(st.worldX||0)+Math.sin(st.heading)*move;st.worldY=(st.worldY||0)-Math.cos(st.heading)*move;st.driftAngle=st.drifting?st.driftAngle*.82+st.steer*.18:st.driftAngle*.7;if(st.drifting)st.score=Math.max(0,st.score-.01);st.roadScroll+=st.speed*.02;st.progress=Math.min(100,st.progress+Math.max(.005,st.speed/180*.035));if(Math.random()<.018&&st.obstacles.length<5)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.75+Math.random()*.65,direction:['same','cut-in','rear-end'][Math.floor(Math.random()*3)]});st.obstacles.forEach(o=>o.y+=(1+st.speed/65)*o.speed);st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.23){st.collisionCount++;processRoadAccident(o,care,route);return false;}return o.y<270;});const p=document.getElementById('road-progress-text'),score=document.getElementById('road-score-text');if(p)p.textContent=Math.round(st.speed)+' km/h · '+(st.reverse?'후진':'전진')+' · '+(st.gear||1)+'단 · '+(st.rpm||850)+' rpm';if(score)score.textContent=st.score+'점 · 사고 '+st.collisionCount+'회';drawDrivingCanvas(canvas,st);updateRoadCockpitHud(st);if(st.score<=0){st.active=false;clearActiveTimers();closeRoadCockpit(false);care.fuel=Math.max(0,care.fuel-10);care.cleanliness=Math.max(0,care.cleanliness-20);saveCurrentUser();showToast('안전 점수가 0점입니다. 주행을 종료합니다.','rose');renderGarageSubContent();return;}if(st.progress>=100){st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}care.fuel=Math.max(0,care.fuel-15);care.condition=Math.max(0,care.condition-5);care.cleanliness=Math.max(0,care.cleanliness-10);const reward=Math.floor(currentUser.equippedCar.bonus*route.mult*(st.score/100));addGold(reward,route.icon+' '+route.name+' 도로 주행 완료');saveCurrentUser();showToast('도로 주행 완료! 안전 점수 '+st.score+'점','emerald');renderGarageSubContent();}},50);activeTimers.push(timer);
     }
 
     /*************************************************************************
