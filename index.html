@@ -289,7 +289,7 @@
      *************************************************************************/
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'emerald-town-50f';
     const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
-      ? JSON.parse(__firebase_config)
+      ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
       : {
           apiKey: "AIzaSyDmuEFYWomHXLKM5LgjwvOyaZlMsaGbxcw",
           authDomain: "emerald-town-2f632.firebaseapp.com",
@@ -523,32 +523,52 @@
     async function initFirebaseBackend() {
       allServerUsersMap = loadLocalUsers();
       townLiveFeed = loadLocalFeed();
-      if (!firebaseConfig || !firebaseConfig.apiKey) return;
+      if (!firebaseConfig || !firebaseConfig.apiKey) {
+        throw new Error('Firebase 프로젝트 설정이 없습니다. 관리자에게 연결 설정을 확인해 주세요.');
+      }
       try {
         const [appSdk, authSdk, storeSdk] = await Promise.all([
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
         ]);
-        ({ initializeApp } = appSdk);
+        const { initializeApp, getApp, getApps } = appSdk;
         ({ getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } = authSdk);
         ({ getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, runTransaction } = storeSdk);
-        firebaseModulesReady = true;
-        const app = initializeApp(firebaseConfig);
+        const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
-        // Wait for the player's nickname/password sign-in; do not create a separate anonymous identity.
-        await new Promise((resolve) => {
-          let stop = null;
-          stop = onAuthStateChanged(auth, (user) => {
+        firebaseModulesReady = true;
+        // Resolve the current auth state once; do not create a separate anonymous identity.
+        await new Promise((resolve, reject) => {
+          let unsubscribe = null;
+          let settled = false;
+          const finish = (user) => {
+            if (settled) return;
+            settled = true;
             fbUser = user || null;
-            if (stop) stop();
-            resolve(user || null);
-          });
+            if (unsubscribe) unsubscribe();
+            resolve(fbUser);
+          };
+          try {
+            unsubscribe = onAuthStateChanged(auth, finish, (error) => {
+              if (settled) return;
+              settled = true;
+              if (unsubscribe) unsubscribe();
+              reject(error);
+            });
+          } catch (error) {
+            reject(error);
+          }
         });
+        return true;
       } catch (err) {
-        db = null; auth = null; fbUser = null;
-        console.warn('Firebase unavailable; continuing with local game storage:', err);
+        db = null;
+        auth = null;
+        fbUser = null;
+        firebaseModulesReady = false;
+        console.error('Firebase initialization failed:', err);
+        throw new Error('로그인 서버 연결에 실패했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요. (' + (err?.code || err?.message || '초기화 오류') + ')');
       }
     }
 
@@ -927,9 +947,14 @@
       }
       if (submitButton) { submitButton.disabled = true; submitButton.dataset.originalText = submitButton.innerHTML; submitButton.innerHTML = '계정 확인 중…'; }
       try {
-        if (!firebaseInitPromise && firebaseConfig?.apiKey) firebaseInitPromise = initFirebaseBackend();
-        if (firebaseInitPromise) await firebaseInitPromise;
-        if (!auth || !firebaseModulesReady) throw new Error('Firebase 인증 연결을 확인할 수 없습니다. 네트워크와 Firebase 설정을 확인해 주세요.');
+        if (!firebaseInitPromise) firebaseInitPromise = initFirebaseBackend();
+        try {
+          await firebaseInitPromise;
+        } catch (initError) {
+          firebaseInitPromise = null;
+          throw initError;
+        }
+        if (!auth || !firebaseModulesReady) throw new Error('로그인 서버가 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.');
 
         const localUsers = loadLocalUsers();
         allServerUsersMap = { ...allServerUsersMap, ...localUsers };
@@ -1022,9 +1047,13 @@
         currentUser = null;
         const message = err?.code === 'auth/email-already-in-use'
           ? '이 닉네임의 인증 계정이 이미 있습니다. 기존 비밀번호로 로그인하거나 계정 복구가 필요합니다.'
-          : err?.code === 'auth/invalid-credential' || err?.code === 'auth/wrong-password'
+          : ['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials'].includes(err?.code)
             ? '닉네임 또는 비밀번호를 확인해 주세요.'
-            : (err?.message || '로그인 처리 중 문제가 발생했습니다.');
+            : err?.code === 'auth/network-request-failed'
+              ? '네트워크 연결이 불안정합니다. 인터넷 연결을 확인하고 다시 시도해 주세요.'
+              : err?.code === 'auth/too-many-requests'
+                ? '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.'
+                : (err?.message || '로그인 처리 중 문제가 발생했습니다.');
         showToast(message, 'rose');
       } finally {
         if (submitButton) { submitButton.disabled = false; submitButton.innerHTML = submitButton.dataset.originalText || '50층 게임 센터 입장하기'; }
