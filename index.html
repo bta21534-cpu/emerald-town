@@ -3705,15 +3705,39 @@
     function rotateStoreDecorItem(key){const layout=ensureStoreDecor().floorLayouts[String(selectedStoreFloor)]||{};if(!layout[key])return;layout[key].rotation=((Number(layout[key].rotation)||0)+45)%360;saveCurrentUser();renderStoreView();showToast('가구 방향을 회전했습니다.','sky');}
     function removeStoreDecorItem(key){const layout=ensureStoreDecor().floorLayouts[String(selectedStoreFloor)]||{};if(!layout[key])return;const it=getStoreDecorItem(layout[key].type,layout[key].id);delete layout[key];saveCurrentUser();showToast((it?.name||'소품')+'을 치웠습니다.','sky');renderStoreView();}
     function renderStoreDecoratorEditor(u){
-      const d=ensureStoreDecor(),level=Number(u.store.level)||1,count=getStoreFloorCount(level),floor=Math.min(selectedStoreFloor,count),style=d.floorStyles[String(floor)]||{},wall=getStoreDecorItem('wallpaper',style.wallpaper||d.wallpaper)||STORE_DECOR_ITEMS.wallpaper[0],flooring=getStoreDecorItem('flooring',style.flooring||d.flooring)||STORE_DECOR_ITEMS.flooring[0];
+      const d=ensureStoreDecor();
+      const level=Number(u.store.level)||1;
+      const count=getStoreFloorCount(level);
+      const floor=Math.min(selectedStoreFloor,count);
+      const style=d.floorStyles[String(floor)]||{};
+      const wall=getStoreDecorItem('wallpaper',style.wallpaper||d.wallpaper)||STORE_DECOR_ITEMS.wallpaper[0];
+      const flooring=getStoreDecorItem('flooring',style.flooring||d.flooring)||STORE_DECOR_ITEMS.flooring[0];
       const starters=[['furn_sofa',20,66],['furn_table',43,68],['furn_chair',57,69],['light_floor',78,48],['furn_counter',88,70]];
-      const furniture=starters.map(([id,x,y])=>{const type=id==='light_floor'?'lighting':'furniture',it=getStoreDecorItem(type,id);return it?'<div class="absolute z-10 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style="left:'+x+'%;top:'+y+'%"><span class="text-4xl leading-none drop-shadow" title="'+it.name+'">'+it.icon+'</span><span class="mt-1 rounded bg-white/85 px-1.5 py-0.5 text-[9px] font-bold text-slate-900">'+it.name+'</span></div>':'';}).join('');
-      const floorTabs=Array.from({length:count},(_,i)=>'<button type="button" onclick="selectStoreFloor('+(i+1)+')" class="rounded-xl px-3 py-2 text-xs font-black '+(floor===i+1?'bg-violet-700 text-white':'bg-white border text-slate-700')+'">'+(i+1)+'층 · '+getStoreFloorArea(level,i+1)+'평</button>').join('');
-      const stylePicker=(type,label,items,current)=>'<div class="rounded-2xl border p-3"><b class="block text-sm text-slate-900 mb-2">'+label+'</b><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+items.map(it=>'<button type="button" onclick="setStoreFloorStyle(\\''+type+'\\',\\''+it.id+'\\')" class="rounded-xl border p-2 text-left text-[11px] '+(current===it.id?'border-violet-500 bg-violet-50':'bg-white')+'"><span class="text-lg">'+it.icon+'</span><b class="block mt-1 text-slate-900">'+it.name+'</b><span class="block mt-1 text-[10px] text-slate-700">'+(current===it.id?'적용 중':(it.price?formatKRW(it.price):'무료'))+'</span></button>').join('')+'</div></div>';
-      return '<section class="rounded-3xl border-2 border-violet-200 bg-white p-4 space-y-4"><header><h3 class="text-lg font-black text-violet-950">🏠 가게 실내</h3><p class="text-xs text-slate-600">기본 가구가 배치된 넓은 실내입니다. 벽지와 바닥재만 변경할 수 있습니다.</p></header>'+
-      '<div class="rounded-2xl border overflow-hidden"><div class="bg-slate-900 text-white p-2 text-xs font-black">'+floor+'층 실내 · '+(typeof getStoreFloorArea(level,floor)==='number'?'약 '+getStoreFloorArea(level,floor)+'평':getStoreFloorArea(level,floor))+'</div><div class="overflow-x-auto bg-slate-100 p-2"><div class="relative mx-auto overflow-hidden rounded-lg shadow-inner" style="width:100%;min-width:960px;height:300px;background:'+flooring.color+';"><div class="absolute inset-x-0 top-0 h-[23%] border-b-4 border-white/80 shadow-md pointer-events-none" style="background:linear-gradient(180deg,'+wall.color+',#ffffff22)"></div><div class="absolute left-0 top-0 bottom-0 w-[12%] border-r-4 border-white/70 pointer-events-none" style="background:'+wall.color+';clip-path:polygon(0 0,100% 18%,100% 82%,0 100%);filter:brightness(.78)"></div><div class="absolute right-0 top-0 bottom-0 w-[12%] border-l-4 border-white/70 pointer-events-none" style="background:'+wall.color+';clip-path:polygon(0 18%,100% 0,100% 100%,0 82%);filter:brightness(.68)"></div><div class="absolute left-[16%] top-2 rounded bg-white/85 px-2 py-1 text-[10px] font-bold text-slate-900">'+wall.name+'</div>'+furniture+'</div></div><div class="p-2 text-[11px] font-semibold text-slate-700">기본 가구 5종 고정 배치 · 가로형 실내</div></div>'+
-      '<div class="rounded-2xl bg-violet-50 p-3 space-y-2"><b class="text-sm text-violet-950">층 선택</b><div class="flex flex-wrap gap-2">'+floorTabs+'</div></div>'+
-      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'+stylePicker('wallpaper','🧱 벽지 변경',STORE_DECOR_ITEMS.wallpaper,style.wallpaper||d.wallpaper)+stylePicker('flooring','🪵 바닥재 변경',STORE_DECOR_ITEMS.flooring,style.flooring||d.flooring)+'</div></section>';
+      const furniture=starters.map(([id,x,y])=>{
+        const type=id==='light_floor'?'lighting':'furniture';
+        const item=getStoreDecorItem(type,id);
+        return item ? `<div class="absolute z-10 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style="left:${x}%;top:${y}%"><span class="text-4xl leading-none drop-shadow" title="${item.name}">${item.icon}</span><span class="mt-1 rounded bg-white/90 px-1.5 py-0.5 text-[9px] font-bold text-slate-900">${item.name}</span></div>` : '';
+      }).join('');
+      const floorTabs=Array.from({length:count},(_,i)=>`<button type="button" onclick="selectStoreFloor(${i+1})" class="rounded-xl px-3 py-2 text-xs font-black ${floor===i+1?'bg-violet-700 text-white':'bg-white border text-slate-700'}">${i+1}층 · ${getStoreFloorArea(level,i+1)}평</button>`).join('');
+      const stylePicker=(type,label,items,current)=>`<div class="rounded-2xl border p-3"><b class="block text-sm text-slate-900 mb-2">${label}</b><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${items.map(item=>`<button type="button" onclick="setStoreFloorStyle('${type}','${item.id}')" class="rounded-xl border p-2 text-left text-[11px] ${current===item.id?'border-violet-500 bg-violet-50':'bg-white'}"><span class="text-lg">${item.icon}</span><b class="block mt-1 text-slate-900">${item.name}</b><span class="block mt-1 text-[10px] text-slate-700">${current===item.id?'적용 중':(item.price?formatKRW(item.price):'무료')}</span></button>`).join('')}</div></div>`;
+      return `<section class="rounded-3xl border-2 border-violet-200 bg-white p-4 space-y-4">
+        <header><h3 class="text-lg font-black text-violet-950">🏠 가게 실내</h3><p class="text-xs text-slate-600">기본 가구가 배치된 넓은 실내입니다. 벽지와 바닥재만 변경할 수 있습니다.</p></header>
+        <div class="rounded-2xl border overflow-hidden">
+          <div class="bg-slate-900 text-white p-2 text-xs font-black">${floor}층 실내 · 약 ${getStoreFloorArea(level,floor)}평</div>
+          <div class="overflow-x-auto bg-slate-100 p-2">
+            <div class="relative mx-auto overflow-hidden rounded-lg shadow-inner" style="width:100%;min-width:960px;height:300px;background:${flooring.color};">
+              <div class="absolute inset-x-0 top-0 h-[23%] border-b-4 border-white/80 shadow-md pointer-events-none" style="background:linear-gradient(180deg,${wall.color},#ffffff22)"></div>
+              <div class="absolute left-0 top-0 bottom-0 w-[12%] border-r-4 border-white/70 pointer-events-none" style="background:${wall.color};clip-path:polygon(0 0,100% 18%,100% 82%,0 100%);filter:brightness(.78)"></div>
+              <div class="absolute right-0 top-0 bottom-0 w-[12%] border-l-4 border-white/70 pointer-events-none" style="background:${wall.color};clip-path:polygon(0 18%,100% 0,100% 100%,0 82%);filter:brightness(.68)"></div>
+              <div class="absolute left-[16%] top-2 rounded bg-white/90 px-2 py-1 text-[10px] font-bold text-slate-900">${wall.name}</div>
+              ${furniture}
+            </div>
+          </div>
+          <div class="p-2 text-[11px] font-semibold text-slate-700">기본 가구 5종 고정 배치 · 좌우로 긴 가로형 실내</div>
+        </div>
+        <div class="rounded-2xl bg-violet-50 p-3 space-y-2"><b class="text-sm text-violet-950">층 선택</b><div class="flex flex-wrap gap-2">${floorTabs}</div></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${stylePicker('wallpaper','🧱 벽지 변경',STORE_DECOR_ITEMS.wallpaper,style.wallpaper||d.wallpaper)}${stylePicker('flooring','🪵 바닥재 변경',STORE_DECOR_ITEMS.flooring,style.flooring||d.flooring)}</div>
+      </section>`;
     }
     function updateStoreLevel(){const s=currentUser.store;const sales=Number(s.sales)||0,customers=Number(s.servedCustomers)||0;const next=sales>=5000000&&customers>=150?3:sales>=500000&&customers>=25?2:1;if(next>(s.level||1)){s.level=next;showToast('🎉 가게가 '+next+'단계로 성장했습니다!','emerald');}}
     function openStoreBranch(){const s=currentUser.store;if((s.level||1)<2){showToast('2단계 달성 후 분점을 열 수 있습니다.','amber');return;}if(s.branches.length>=3){showToast('분점은 최대 3개까지 운영할 수 있습니다.','amber');return;}const cost=250000;if((currentUser.gold||0)<cost){showToast('분점 개설 비용 250,000원이 필요합니다.','rose');return;}currentUser.gold-=cost;s.branches.push({id:'branch_'+Date.now(),name:s.name+' '+(s.branches.length+2)+'호점',sales:0,openedAt:Date.now()});saveCurrentUser();showToast('분점 개설 완료!','emerald');renderStoreView();}
