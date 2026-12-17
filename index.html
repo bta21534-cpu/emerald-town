@@ -839,7 +839,8 @@
           reputation: 100,
           customPrices: {},
           soldCounts: {},
-          listedCrafted: []
+          listedCrafted: [], level: 1, servedCustomers: 0, branches: [], selectedBasicItemId: 'cafe_1',
+          decor: { wallpaper: 'wall_white', flooring: 'floor_wood', window: 'window_basic', furniture: [] }
         },
         bank: { balance: 0, lastInterestTime: Date.now(), totalEarnedInterest: 0 },
         hospital: { hospitalized: false, reason: '', admittedAt: null },
@@ -882,6 +883,12 @@
       if (!user.store.customPrices) user.store.customPrices = {};
       if (!user.store.soldCounts) user.store.soldCounts = {};
       if (!user.store.listedCrafted) user.store.listedCrafted = [];
+      if (!Number.isFinite(user.store.level)) user.store.level = 1;
+      if (!Number.isFinite(user.store.servedCustomers)) user.store.servedCustomers = 0;
+      if (!Array.isArray(user.store.branches)) user.store.branches = [];
+      if (!user.store.decor) user.store.decor = { wallpaper: 'wall_white', flooring: 'floor_wood', window: 'window_basic', furniture: [] };
+      if (!Array.isArray(user.store.decor.furniture)) user.store.decor.furniture = [];
+      if (!user.store.selectedBasicItemId) user.store.selectedBasicItemId = 'cafe_1';
       if (!Number.isFinite(user.store.vaultBalance)) user.store.vaultBalance = 0;
       if (!user.store.npcOrder || typeof user.store.npcOrder !== 'object') user.store.npcOrder = null;
       if (!Array.isArray(user.store.listedItems)) user.store.listedItems = [];
@@ -3421,6 +3428,7 @@
       if(!Array.isArray(store.listedItems))store.listedItems=[];
       const safePrice=Math.floor(Number(price));
       if(!Number.isSafeInteger(safePrice)||safePrice<1){showToast('판매 가격을 올바르게 입력해 주세요.','amber');return false;}
+      if(kind==='catalog') store.listedItems=store.listedItems.filter(x=>x.kind!=='catalog');
       const existing=store.listedItems.find(x=>x.kind===kind&&x.itemId===itemId&&x.itemName===itemName&&x.price===safePrice);
       if(existing)existing.quantity=(Number(existing.quantity)||0)+1;
       else store.listedItems.push({id:'listing_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind,itemId:itemId||'',itemName:String(itemName),icon:icon||'📦',price:safePrice,quantity:1,payload:payload?JSON.parse(JSON.stringify(payload)):null,listedAt:Date.now()});
@@ -3432,7 +3440,7 @@
     function recordStoreRevenue(amount,reason='상품 판매'){
       if(!currentUser)return;const value=Math.max(0,Math.floor(Number(amount)||0));
       currentUser.store.sales=(currentUser.store.sales||0)+value;currentUser.store.vaultBalance=(currentUser.store.vaultBalance||0)+value;
-      currentUser.store.reputation=(currentUser.store.reputation||100)+2;saveCurrentUser();
+      currentUser.store.reputation=(currentUser.store.reputation||100)+2;updateStoreLevel();saveCurrentUser();
       showToast('💰 '+reason+' · '+formatKRW(value)+' 금고 입금 완료','emerald');
     }
     function serveNpcStoreOrder(){
@@ -3446,6 +3454,7 @@
       listing.quantity--;
       if(listing.quantity<=0)list.splice(idx,1);
       currentUser.store.npcOrder=null;
+      currentUser.store.servedCustomers=(currentUser.store.servedCustomers||0)+1;
       recordStoreRevenue(listing.price,'🧑‍🤝‍🧑 '+order.customer+'님에게 '+listing.itemName+' 판매');
       ensureNpcStoreOrder();
       renderStoreView();
@@ -3463,6 +3472,10 @@
       showToast('가게 금고 전액 '+formatKRW(amount)+' 출금 완료','emerald');renderStoreView();
     }
 
+    const STORE_DECOR_ITEMS={wallpaper:[{id:'wall_white',name:'클라우드 화이트 벽지',icon:'⬜',price:0,color:'#f8fafc'},{id:'wall_emerald',name:'에메랄드 벽지',icon:'🟩',price:45000,color:'#a7f3d0'},{id:'wall_sky',name:'스카이 블루 벽지',icon:'🟦',price:45000,color:'#bae6fd'},{id:'wall_cream',name:'크림 베이지 벽지',icon:'🟨',price:60000,color:'#fef3c7'}],flooring:[{id:'floor_wood',name:'내추럴 원목 바닥',icon:'🪵',price:0,color:'#c4a484'},{id:'floor_marble',name:'화이트 대리석 바닥',icon:'⬜',price:90000,color:'#e2e8f0'},{id:'floor_dark',name:'다크 우드 바닥',icon:'🟫',price:70000,color:'#795548'},{id:'floor_mint',name:'민트 타일 바닥',icon:'🟩',price:65000,color:'#99f6e4'}],window:[{id:'window_basic',name:'기본 통창',icon:'🪟',price:0},{id:'window_panorama',name:'파노라마 통유리',icon:'🌆',price:120000},{id:'window_arch',name:'아치형 고급 창문',icon:'🏛️',price:160000}],furniture:[{id:'furn_table',name:'원목 테이블',icon:'🪑',price:55000},{id:'furn_sofa',name:'라운지 소파',icon:'🛋️',price:95000},{id:'furn_counter',name:'고급 카운터',icon:'🧾',price:110000},{id:'furn_plant',name:'실내 관엽식물',icon:'🪴',price:25000},{id:'furn_light',name:'펜던트 조명',icon:'💡',price:40000},{id:'furn_shelf',name:'진열 선반',icon:'🗄️',price:70000}]};
+    function updateStoreLevel(){const s=currentUser.store;const sales=Number(s.sales)||0,customers=Number(s.servedCustomers)||0;const next=sales>=5000000&&customers>=150?3:sales>=500000&&customers>=25?2:1;if(next>(s.level||1)){s.level=next;showToast('🎉 가게가 '+next+'단계로 성장했습니다!','emerald');}}
+    function buyStoreDecoration(type,id){const item=(STORE_DECOR_ITEMS[type]||[]).find(x=>x.id===id);if(!item)return;const s=currentUser.store;s.decor=s.decor||{wallpaper:'wall_white',flooring:'floor_wood',window:'window_basic',furniture:[]};if(type==='furniture'&&s.decor.furniture.includes(id)){showToast('이미 구매한 가구입니다.','amber');return;}if(type!=='furniture'&&s.decor[type]===id){showToast('이미 적용 중입니다.','amber');return;}if((currentUser.gold||0)<item.price){showToast('골드가 부족합니다.','rose');return;}currentUser.gold-=item.price;if(type==='furniture')s.decor.furniture.push(id);else s.decor[type]=id;saveCurrentUser();showToast(item.name+' 구매 및 적용 완료!','emerald');renderStoreView();}
+    function openStoreBranch(){const s=currentUser.store;if((s.level||1)<2){showToast('2단계 달성 후 분점을 열 수 있습니다.','amber');return;}if(s.branches.length>=3){showToast('분점은 최대 3개까지 운영할 수 있습니다.','amber');return;}const cost=250000;if((currentUser.gold||0)<cost){showToast('분점 개설 비용 250,000원이 필요합니다.','rose');return;}currentUser.gold-=cost;s.branches.push({id:'branch_'+Date.now(),name:s.name+' '+(s.branches.length+2)+'호점',sales:0,openedAt:Date.now()});saveCurrentUser();showToast('분점 개설 완료!','emerald');renderStoreView();}
     function renderStoreView() {
       const container = document.getElementById('view-store');
       const u = currentUser;
@@ -3491,7 +3504,15 @@
                 <div class="text-xs text-sky-100">누적 가게 매출</div>
                 <div class="text-2xl font-black">${formatKRW(u.store.sales)}</div>
               </div>
-              ${!isStoreOpen ? `
+              <section class="glass-card rounded-3xl p-5 border-2 border-violet-200 space-y-3">
+            <h3 class="font-black text-violet-950">🏬 가게 성장 · ${u.store.level||1}단계</h3>
+            <div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-violet-50 p-3"><b>${u.store.level||1}/3</b><div class="text-[10px]">단계</div></div><div class="rounded-xl bg-sky-50 p-3"><b>${formatKRW(u.store.sales||0)}</b><div class="text-[10px]">누적 매출</div></div><div class="rounded-xl bg-emerald-50 p-3"><b>${u.store.servedCustomers||0}명</b><div class="text-[10px]">응대한 손님</div></div></div>
+            <p class="text-xs">2단계: 매출 500,000원 + 손님 25명 → 2층 매장 · 3단계: 매출 5,000,000원 + 손님 150명 → 건물 전체 사용</p>
+            <div class="rounded-xl border p-4 text-center" style="background:${(STORE_DECOR_ITEMS.wallpaper.find(x=>x.id===u.store.decor?.wallpaper)||STORE_DECOR_ITEMS.wallpaper[0]).color}"><div class="text-4xl">${(u.store.level||1)===1?'🏪':(u.store.level||1)===2?'🏬':'🏢'}</div><b>${(u.store.level||1)===1?'1층 단층 매장':(u.store.level||1)===2?'2층 복층 매장':'건물 전체 단독 사용'}</b><div class="mt-2 rounded-lg p-2" style="background:${(STORE_DECOR_ITEMS.flooring.find(x=>x.id===u.store.decor?.flooring)||STORE_DECOR_ITEMS.flooring[0]).color}">${(u.store.decor?.furniture||[]).map(id=>(STORE_DECOR_ITEMS.furniture.find(x=>x.id===id)||{}).icon||'').join(' ')||'매장 내부'}</div><div>${(STORE_DECOR_ITEMS.window.find(x=>x.id===u.store.decor?.window)||STORE_DECOR_ITEMS.window[0]).icon}</div></div>
+            ${[['wallpaper','벽지'],['flooring','바닥재'],['window','창문'],['furniture','가구']].map(([type,label])=>'<div class="rounded-xl border p-3"><b class="text-xs">'+label+'</b><div class="grid grid-cols-2 gap-2 mt-2">'+STORE_DECOR_ITEMS[type].map(it=>'<button onclick="buyStoreDecoration(\''+type+'\',\''+it.id+'\')" class="rounded-lg border p-2 text-left text-xs"><b>'+it.icon+' '+it.name+'</b><span class="block text-[10px]">'+(it.price?formatKRW(it.price):'무료')+'</span></button>').join('')+'</div></div>').join('')}
+            <div class="rounded-xl bg-amber-50 p-3"><b>🏬 분점</b><p class="text-xs">2단계부터 개설 가능 · 1개당 250,000원 · 최대 3개</p><button onclick="openStoreBranch()" ${(u.store.level||1)<2||(u.store.branches||[]).length>=3?'disabled':''} class="mt-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-black disabled:opacity-40">분점 개설하기</button><div class="text-xs mt-2">${(u.store.branches||[]).map(b=>'🏪 '+escapeProfileText(b.name)).join(' · ')||'개설된 분점 없음'}</div></div>
+          </section>
+          ${!isStoreOpen ? `
                 <button onclick="prepareAndOpenStore()" class="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow-lg">
                   🧹 가게 오픈 준비하기 (⚡ 체력 50 소모)
                 </button>
@@ -3564,11 +3585,12 @@
           <div class="glass-card rounded-3xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-base font-black text-sky-950">${catInfo.icon} [${currentCat}] 기본 상품 진열대 (가격 직접 지정)</h3>
-              <button onclick="sellAllStoreItemsOnce()" class="btn-gradient px-4 py-2 rounded-xl text-xs font-extrabold shadow">전 품목 1세트씩 일괄 진열</button>
+              <span class="text-xs font-bold text-emerald-700">기본 상품은 한 번에 1종만 진열</span>
             </div>
 
+            <label class="block text-xs font-bold">가판대 기본 상품 선택</label><select class="w-full rounded-xl border p-3 text-sm" onchange="currentUser.store.selectedBasicItemId=this.value;saveCurrentUser();renderStoreView()">${catInfo.items.map(item=>'<option value="'+item.id+'" '+((u.store.selectedBasicItemId||catInfo.items[0].id)===item.id?'selected':'')+'>'+item.icon+' '+item.name+'</option>').join('')}</select>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              ${catInfo.items.map(item => {
+              ${catInfo.items.filter(item=>item.id===(u.store.selectedBasicItemId||catInfo.items[0].id)).map(item => {
                 const customPrice = u.store.customPrices[item.id] ?? item.defaultPrice;
                 const soldCount = u.store.soldCounts[item.id] || 0;
                 return `
@@ -3720,6 +3742,7 @@
     function updateStoreItemPrice(itemId, rawVal) {
       const price = Math.max(100, Math.floor(Number(rawVal) || 1000));
       currentUser.store.customPrices[itemId] = price;
+      currentUser.store.selectedBasicItemId = itemId;
       saveCurrentUser();
       showToast(`판매 가격이 ${formatKRW(price)}(으)로 설정되었습니다.`, 'sky');
     }
@@ -7075,7 +7098,10 @@ function practicalMoveLeft() {
       singAtKaraoke,
       setMainFeedFilter,
       sendQuickGiftFromMain,
-      openExternalPublishGuide
+      openExternalPublishGuide,
+      buyStoreDecoration,
+      openStoreBranch,
+      updateStoreLevel
     });
 
     window.activateKartBoost=activateKartBoost;
