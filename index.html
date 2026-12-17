@@ -3811,6 +3811,7 @@ function practicalMoveLeft() {
       if(event&&event.currentTarget&&event.pointerId!=null){try{event.currentTarget.releasePointerCapture(event.pointerId);}catch(e){}}
     }
     function activateKartBoost(){if(!practicalState.active||practicalState.boostFrames>0)return;practicalState.boostFrames=45;practicalState.speed=Math.min(180,(practicalState.speed||0)+22);showToast('⚡ 카트 부스터 발동!','sky');const b=document.getElementById('kart-boost');if(b){b.disabled=true;b.textContent='부스터 충전 중';setTimeout(()=>{if(b.isConnected){b.disabled=false;b.textContent='⚡ 부스터';}},2250);}}
+    let roadCockpitPedalsReversed=false;
     function toggleRoadPedalLayout(){roadCockpitPedalsReversed=!roadCockpitPedalsReversed;const el=document.querySelector('#cockpit-controls > div:last-child');if(el)el.style.direction=roadCockpitPedalsReversed?'rtl':'ltr';}
     function toggleRoadDrift(){if(!practicalState.active)return;practicalState.drifting=!practicalState.drifting;const b=document.getElementById('cockpit-drift');if(b){b.textContent='드리프트 '+(practicalState.drifting?'ON':'OFF');b.className='rounded-lg px-3 py-2 text-[11px] '+(practicalState.drifting?'bg-fuchsia-500':'bg-fuchsia-700');}}
     function closeRoadCockpit(stop=true){const panel=document.getElementById('road-cockpit-screen');if(panel)panel.remove();if(stop&&practicalState.active){practicalState.active=false;clearActiveTimers();releaseDrivePedals();try{screen.orientation?.unlock?.()}catch(e){}if(typeof renderGarageSubContent==='function')renderGarageSubContent();}}
