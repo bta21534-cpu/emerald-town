@@ -1227,30 +1227,32 @@
         }
 
         if (existingUser) {
-          // One-time migration: verify the legacy password locally, then create/sign into
-          // the corresponding Firebase Auth account before removing the plaintext password.
-          if (existingUser.password && existingUser.password !== password) {
-            showToast('기존 계정 비밀번호가 일치하지 않습니다. 다시 확인해 주세요.', 'rose');
-            return;
-          }
-          if (!existingUser.password && !fbUser) {
-            const credential = await signInWithEmailAndPassword(auth, email, authPassword);
-            fbUser = credential.user;
-          } else if (!existingUser.password && fbUser?.email !== email) {
-            const credential = await signInWithEmailAndPassword(auth, email, authPassword);
-            fbUser = credential.user;
-          } else if (existingUser.password) {
+          // Prefer Firebase authentication for migrated accounts. A stale local legacy
+          // password must not block a valid current Firebase password after a password change.
+          if (existingUser.password) {
             try {
-              const credential = await createUserWithEmailAndPassword(auth, email, authPassword);
+              const credential = await signInWithEmailAndPassword(auth, email, authPassword);
               fbUser = credential.user;
-            } catch (createErr) {
-              if (createErr?.code === 'auth/email-already-in-use') {
-                const credential = await signInWithEmailAndPassword(auth, email, authPassword);
+            } catch (signInErr) {
+              const canMigrateLegacy = ['auth/user-not-found','auth/invalid-credential','auth/wrong-password','auth/invalid-login-credentials'].includes(signInErr?.code);
+              if (!canMigrateLegacy) throw signInErr;
+              if (existingUser.password !== password) throw signInErr;
+              // Only create the Firebase identity when the saved legacy password is verified.
+              try {
+                const credential = await createUserWithEmailAndPassword(auth, email, authPassword);
                 fbUser = credential.user;
-              } else {
-                throw createErr;
+              } catch (createErr) {
+                if (createErr?.code === 'auth/email-already-in-use') {
+                  const credential = await signInWithEmailAndPassword(auth, email, authPassword);
+                  fbUser = credential.user;
+                } else {
+                  throw createErr;
+                }
               }
             }
+          } else if (!fbUser || String(fbUser.email || '').toLowerCase() !== String(email).toLowerCase()) {
+            const credential = await signInWithEmailAndPassword(auth, email, authPassword);
+            fbUser = credential.user;
           }
           currentUser = migrateUserSchema({ ...existingUser });
         } else {
