@@ -3225,17 +3225,17 @@
           ` : ''}
 
           <div class="glass-card rounded-3xl p-5 border-2 border-emerald-200 space-y-3">
-            <div class="flex items-center justify-between gap-2"><div><div class="text-xs font-bold text-emerald-700">🏦 가게 금고</div><div class="text-2xl font-black text-emerald-950">\${formatKRW(u.store.vaultBalance||0)}</div></div><span class="text-[10px] text-slate-500">판매 수익 자동 보관</span></div>
+            <div class="flex items-center justify-between gap-2"><div><div class="text-xs font-bold text-emerald-700">🏦 가게 금고</div><div class="text-2xl font-black text-emerald-950">${formatKRW(u.store.vaultBalance||0)}</div></div><span class="text-[10px] text-slate-500">판매 수익 자동 보관</span></div>
             <div class="flex flex-wrap gap-2"><input id="store-vault-withdraw-amount" type="number" min="1" placeholder="출금할 금액" class="flex-1 min-w-36 px-3 py-2 rounded-xl border text-xs font-bold"><button onclick="withdrawStoreVault()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">금액 출금</button><button onclick="withdrawAllStoreVault()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">전액 출금</button></div>
           </div>
-          \${isStoreOpen ? \`
+          ${isStoreOpen ? `
             <div class="glass-card rounded-3xl p-5 border-2 border-sky-200 space-y-3">
-              <div class="flex items-center justify-between"><div><div class="text-xs font-bold text-sky-700">🧑‍🤝‍🧑 NPC 손님 방문</div><div class="text-lg font-black text-sky-950">\${u.store.npcOrder?.customer||'손님'}님의 주문</div></div><span class="text-3xl">\${u.store.npcOrder?.icon||'🧑'}</span></div>
-              <div class="p-3 rounded-xl bg-sky-50"><div class="text-sm font-black">\${u.store.npcOrder?.itemName||'주문 준비 중'}</div><div class="text-xs text-slate-600 mt-1">주문 금액 \${formatKRW(u.store.npcOrder?.price||0)}</div></div>
-              <p class="text-[10px] text-slate-500">\${u.store.npcOrder?.kind==='special'?'주문 전용 간편 조리: 부족한 재료는 자동 구매 후 바로 조리·판매합니다.':'주문을 처리하면 판매 금액이 가게 금고에 입금됩니다.'}</p>
+              <div class="flex items-center justify-between"><div><div class="text-xs font-bold text-sky-700">🧑‍🤝‍🧑 NPC 손님 방문</div><div class="text-lg font-black text-sky-950">${u.store.npcOrder?.customer||'손님'}님의 주문</div></div><span class="text-3xl">${u.store.npcOrder?.icon||'🧑'}</span></div>
+              <div class="p-3 rounded-xl bg-sky-50"><div class="text-sm font-black">${u.store.npcOrder?.itemName||'주문 준비 중'}</div><div class="text-xs text-slate-600 mt-1">주문 금액 ${formatKRW(u.store.npcOrder?.price||0)}</div></div>
+              <p class="text-[10px] text-slate-500">${u.store.npcOrder?.kind==='special'?'주문 전용 간편 조리: 부족한 재료는 자동 구매 후 바로 조리·판매합니다.':'주문을 처리하면 판매 금액이 가게 금고에 입금됩니다.'}</p>
               <button onclick="serveNpcStoreOrder()" class="btn-gradient w-full py-3 rounded-xl text-xs font-black">주문 접수 · 판매 완료</button>
             </div>
-          \` : ''}
+          ` : ''}
 
           <!-- Store Category Selector -->
           <div class="glass-card rounded-3xl p-4 space-y-2.5">
@@ -3291,12 +3291,12 @@
             </div>
           </div>
 
-          \${currentCat === '피자 가게' || currentCat === '치킨 가게' ? \`
+          ${currentCat === '피자 가게' || currentCat === '치킨 가게' ? `
             <div class="glass-card rounded-3xl p-5 border-2 border-orange-200 space-y-3">
-              <div class="flex items-center justify-between"><h3 class="font-black text-orange-950">\${currentCat==='피자 가게'?'🍕 직접 만든 피자':'🍗 직접 만든 치킨'} 판매</h3><button onclick="switchMainTab('cooking');setCookingSubTab('\${currentCat==='피자 가게'?'pizza':'chicken'}')" class="text-xs font-bold text-orange-700">요리 탭에서 만들기 →</button></div>
-              \${(u.specialDishes||[]).map((d,i)=>({d,i})).filter(x=>x.d.type===(currentCat==='피자 가게'?'pizza':'chicken')).map(x=>\`<div class="p-3 rounded-xl bg-orange-50 border flex items-center justify-between gap-2"><div><b class="text-xs">\${x.d.icon} \${x.d.name}</b><div class="text-[10px]">\${formatKRW(x.d.sellPrice)}</div><input id="special-food-price-\${x.i}" type="number" value="\${x.d.sellPrice}" class="mt-1 w-28 px-2 py-1 rounded border text-xs"></div><button onclick="sellSpecialFoodInStore(\${x.i})" class="btn-gradient px-3 py-2 rounded-lg text-xs">판매</button></div>\`).join('') || '<p class="text-xs text-slate-500">요리 탭에서 피자 또는 치킨을 만들어 주세요.</p>'}
+              <div class="flex items-center justify-between"><h3 class="font-black text-orange-950">${currentCat==='피자 가게'?'🍕 직접 만든 피자':'🍗 직접 만든 치킨'} 판매</h3><button onclick="switchMainTab('cooking');setCookingSubTab('${currentCat==='피자 가게'?'pizza':'chicken'}')" class="text-xs font-bold text-orange-700">요리 탭에서 만들기 →</button></div>
+              ${(u.specialDishes||[]).map((d,i)=>({d,i})).filter(x=>x.d.type===(currentCat==='피자 가게'?'pizza':'chicken')).map(x=>`<div class="p-3 rounded-xl bg-orange-50 border flex items-center justify-between gap-2"><div><b class="text-xs">${x.d.icon} ${x.d.name}</b><div class="text-[10px]">${formatKRW(x.d.sellPrice)}</div><input id="special-food-price-${x.i}" type="number" value="${x.d.sellPrice}" class="mt-1 w-28 px-2 py-1 rounded border text-xs"></div><button onclick="sellSpecialFoodInStore(${x.i})" class="btn-gradient px-3 py-2 rounded-lg text-xs">판매</button></div>`).join('') || '<p class="text-xs text-slate-500">요리 탭에서 피자 또는 치킨을 만들어 주세요.</p>'}
             </div>
-          \` : ''}
+          ` : ''}
           ${currentCat === '바' ? `
             <div class="glass-card rounded-3xl p-5 border-2 border-violet-200 space-y-3">
               <div class="flex items-center justify-between"><h3 class="font-black text-violet-950">🍸 직접 만든 칵테일 판매 (${(u.cocktails||[]).length}잔)</h3><button onclick="switchMainTab('cooking')" class="text-xs font-bold text-violet-700">칵테일 만들기 →</button></div>
