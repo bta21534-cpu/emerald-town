@@ -4913,16 +4913,38 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       if(mobileDrive){
         panel.dataset.mobileDrive='1';
         panel.style.touchAction='none';
+        panel.style.background='#101820';
         const turnControls=panel.querySelector('#cockpit-turn-controls');if(turnControls)turnControls.remove();
-        const junctionStatus=panel.querySelector('#cockpit-junction-status');if(junctionStatus?.parentElement)junctionStatus.parentElement.remove();
+        ['cockpit-junction-status','cockpit-rpm-bar','cockpit-progress','cockpit-route-label'].forEach(id=>{const el=panel.querySelector('#'+id);if(el){const row=el.closest('div');if(row)row.style.display='none';}});
         const extraControls=panel.querySelector('#cockpit-walk')?.parentElement;if(extraControls)extraControls.remove();
-        const controls=panel.querySelector('#cockpit-controls');
-        if(controls){controls.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';controls.style.maxWidth='420px';controls.style.gap='9px';controls.querySelectorAll('button').forEach(button=>{button.style.padding='17px 8px';button.style.fontSize='15px';button.style.borderRadius='16px';button.style.minHeight='56px';});}
-        const cameraButton=panel.querySelector('#road-camera-toggle');if(cameraButton)cameraButton.style.display='none';
+        const oldHud=panel.querySelector('#cockpit-speed')?.parentElement;if(oldHud)oldHud.style.display='none';
+        const cameraButton=panel.querySelector('#road-camera-toggle');if(cameraButton){cameraButton.style.display='block';cameraButton.style.background='rgba(15,35,58,.88)';cameraButton.style.border='1px solid rgba(255,255,255,.28)';cameraButton.style.fontSize='clamp(12px,3.2vw,16px)';cameraButton.style.padding='12px 13px';}
         if(panel.children[2])panel.children[2].style.display='none';
-        ['cockpit-gear','cockpit-rpm','cockpit-score','cockpit-stamina'].forEach(id=>{const el=panel.querySelector('#'+id);if(el?.parentElement)el.parentElement.style.display='none';});
-        const hud=panel.querySelector('#cockpit-speed')?.parentElement;if(hud){hud.style.minWidth='82px';}
-        const bottom=panel.querySelector('#cockpit-controls')?.parentElement;if(bottom){bottom.style.paddingBottom='max(10px, env(safe-area-inset-bottom))';}
+        const header=panel.querySelector('header');if(header){header.style.padding='max(10px,env(safe-area-inset-top)) 14px 8px';header.style.alignItems='flex-start';const titleBox=header.firstElementChild;if(titleBox){titleBox.style.maxWidth='56%';titleBox.style.padding='10px 13px';titleBox.style.fontSize='clamp(13px,3.5vw,17px)';titleBox.style.borderRadius='15px';titleBox.innerHTML='<span style="color:#7dd3fc">🏙️ 에메랄드 타운 · 오픈월드</span>';}}
+        const bottom=panel.querySelector('#cockpit-controls')?.parentElement;
+        if(bottom){bottom.style.position='absolute';bottom.style.left='0';bottom.style.right='0';bottom.style.bottom='0';bottom.style.padding='0 16px max(22px,env(safe-area-inset-bottom))';bottom.style.background='linear-gradient(180deg,transparent 0%,rgba(10,18,29,.12) 12%,rgba(10,18,29,.78) 100%)';bottom.style.borderTop='0';bottom.style.zIndex='6';}
+        const controls=panel.querySelector('#cockpit-controls');
+        if(controls){
+          controls.style.display='grid';controls.style.gridTemplateColumns='1fr 1fr 1.05fr .82fr';controls.style.alignItems='end';controls.style.gap='clamp(7px,2vw,14px)';controls.style.maxWidth='none';controls.style.width='100%';controls.style.margin='0 auto';controls.style.padding='0';
+          const buttons=[...controls.querySelectorAll('button')];
+          const specs=[
+            ['◀','좌회전','rgba(25,31,43,.78)','rgba(255,255,255,.45)'],
+            ['▶','우회전','rgba(25,31,43,.78)','rgba(255,255,255,.45)'],
+            ['●','브레이크','linear-gradient(145deg,#e5e7eb,#64748b)','rgba(255,255,255,.85)'],
+            ['╱','가속','linear-gradient(145deg,#f8fafc,#64748b)','rgba(125,211,252,.95)']
+          ];
+          buttons.forEach((b,i)=>{const s=specs[i];b.innerHTML='<span style="display:block;font-size:'+(i<2?'clamp(34px,10vw,58px)':'clamp(30px,8vw,48px)')+';line-height:1.05;font-weight:1000">'+s[0]+'</span><span style="display:block;font-size:clamp(12px,3.4vw,17px);font-weight:950;margin-top:5px">'+s[1]+'</span>';b.style.cssText+=';touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;color:'+(i<2?'#fff':'#172033')+';background:'+s[2]+';border:2px solid '+s[3]+';box-shadow:0 8px 22px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.35);font-weight:950;';b.style.width='100%';b.style.minWidth='0';b.style.minHeight=i===3?'clamp(126px,23vh,190px)':'clamp(88px,16vh,142px)';b.style.borderRadius=i<2?'50%':(i===3?'28px':'22px');b.style.padding='10px 3px';if(i===3)b.style.transform='translateY(-9px)';});
+        }
+        panel.insertAdjacentHTML('beforeend',`
+          <div id="mobile-drive-speed" style="position:absolute;z-index:5;top:calc(env(safe-area-inset-top,8px) + 78px);left:14px;min-width:145px;padding:10px 15px;border-radius:0 15px 15px 0;background:rgba(12,34,57,.78);border:1px solid rgba(255,255,255,.2);box-shadow:0 5px 18px #0004;backdrop-filter:blur(8px);pointer-events:none">
+            <div style="font-size:clamp(13px,3.8vw,18px);font-weight:800;color:#dbeafe">속도</div>
+            <div style="display:flex;align-items:baseline;gap:6px"><strong id="mobile-drive-speed-value" style="font-size:clamp(29px,8vw,43px);line-height:1.1;font-weight:1000;font-variant-numeric:tabular-nums">0</strong><b style="font-size:15px;color:#dbeafe">km/h</b></div>
+          </div>
+          <div id="mobile-drive-map" style="position:absolute;z-index:5;top:calc(env(safe-area-inset-top,8px) + 76px);right:14px;width:clamp(112px,27vw,158px);aspect-ratio:1;border-radius:18px;overflow:hidden;border:2px solid rgba(255,255,255,.65);background-color:rgba(61,72,69,.9);box-shadow:0 7px 20px #0005;pointer-events:none">
+            <svg viewBox="0 0 150 150" width="100%" height="100%" style="display:block">
+              <rect width="150" height="150" fill="#626e66"/><path d="M-5 25H155 M-5 72H155 M-5 119H155 M28 -5V155 M78 -5V155 M127 -5V155" stroke="#d9ded6" stroke-width="8"/><path d="M-8 130L130 -8 M-8 146L146 -8" stroke="#aeb8af" stroke-width="4"/><path d="M78 150V92" stroke="#f7fafc" stroke-width="2" stroke-dasharray="5 5"/><path d="M78 105L68 126L78 120L88 126Z" fill="#22b8ff" stroke="#e0f2fe" stroke-width="2"/><circle cx="78" cy="114" r="17" fill="none" stroke="#38bdf8" stroke-opacity=".4" stroke-width="3"/><text x="75" y="13" fill="#101820" font-size="11" font-weight="bold">N</text>
+            </svg>
+          </div>`);
       }
       const roadCanvas=panel.querySelector('#road-cockpit-canvas');
       if(roadCanvas){roadCanvas.width=Math.max(320,Math.floor(roadCanvas.clientWidth||360));roadCanvas.height=Math.max(220,Math.floor(roadCanvas.clientHeight||300));}
@@ -4968,7 +4990,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
     function closeRoadCockpit(stop=true){const panel=document.getElementById('road-cockpit-screen');if(panel)panel.remove();if(stop&&practicalState.active){practicalState.active=false;clearActiveTimers();releaseDrivePedals();try{screen.orientation?.unlock?.()}catch(e){}if(typeof renderGarageSubContent==='function')renderGarageSubContent();}}
     function updateRoadCockpitHud(st){
       const speed=document.getElementById('cockpit-speed'),progress=document.getElementById('cockpit-progress'),score=document.getElementById('cockpit-score'),stamina=document.getElementById('cockpit-stamina'),gear=document.getElementById('cockpit-gear'),rpm=document.getElementById('cockpit-rpm'),bar=document.getElementById('cockpit-rpm-bar'),route=document.getElementById('cockpit-route-label'),junction=document.getElementById('cockpit-junction-status');
-      if(speed)speed.textContent=Math.round(st.speed||0);
+      if(speed)speed.textContent=Math.round(st.speed||0);const mobileSpeed=document.getElementById('mobile-drive-speed-value');if(mobileSpeed)mobileSpeed.textContent=String(Math.round(st.speed||0));
       if(progress)progress.textContent='진행 '+Math.floor(st.progress||0)+'%';
       if(score)score.textContent=Math.round(st.score||0);
       if(stamina)stamina.textContent=String(currentUser?.stamina??'—');
