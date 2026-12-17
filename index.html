@@ -138,6 +138,7 @@
           <span>50층 게임 센터 입장하기</span>
           <i class="fa-solid fa-arrow-right"></i>
         </button>
+        <div id="login-status" role="status" aria-live="polite" class="hidden mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold leading-relaxed text-sky-900"></div>
       </form>
 
       <!-- Password Recovery Form (Nickname Only) -->
@@ -1106,10 +1107,20 @@
         return;
       }
       if (submitButton) { submitButton.disabled = true; submitButton.dataset.originalText = submitButton.innerHTML; submitButton.innerHTML = '계정 확인 중…'; }
+      const loginStatus = document.getElementById('login-status');
+      const setLoginStatus = (message, tone = 'info') => {
+        if (!loginStatus) return;
+        loginStatus.classList.remove('hidden','border-sky-200','bg-sky-50','text-sky-900','border-rose-200','bg-rose-50','text-rose-900','border-emerald-200','bg-emerald-50','text-emerald-900');
+        const styles = tone === 'error' ? ['border-rose-200','bg-rose-50','text-rose-900'] : tone === 'success' ? ['border-emerald-200','bg-emerald-50','text-emerald-900'] : ['border-sky-200','bg-sky-50','text-sky-900'];
+        loginStatus.classList.add(...styles);
+        loginStatus.textContent = message;
+      };
       let loginStage = '입력 확인';
+      setLoginStatus('로그인 요청을 확인했습니다. 잠시만 기다려 주세요.');
       try {
         cloudProfileWriteBlocked = false;
         loginStage = 'Firebase 서버 연결';
+        setLoginStatus('Firebase 서버 연결 단계입니다.');
         if (!firebaseInitPromise) firebaseInitPromise = initFirebaseBackend();
         try {
           await withLoginTimeout(firebaseInitPromise, 18000, 'Firebase 로그인 서버 응답이 지연되고 있습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.');
@@ -1120,6 +1131,7 @@
         if (!auth || !firebaseModulesReady) throw new Error('로그인 서버가 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.');
         // Re-assert durable sign-in before every credential operation (including legacy account migration).
         loginStage = '로그인 저장소 확인';
+        setLoginStatus('로그인 저장소 확인 단계입니다.');
         await withLoginTimeout(configurePersistentAuth(), 10000, '로그인 저장소 초기화가 지연되고 있습니다. 브라우저 사이트 데이터 설정을 확인해 주세요.');
 
         const localUsers = loadLocalUsers();
@@ -1156,6 +1168,7 @@
         }
 
         loginStage = '계정 인증';
+        setLoginStatus('계정 인증 단계입니다.');
         if (existingUser) {
           // Prefer Firebase authentication for migrated accounts. A stale local legacy
           // password must not block a valid current Firebase password after a password change.
@@ -1230,6 +1243,7 @@
         }
 
         loginStage = '회원 정보 준비';
+        setLoginStatus('회원 정보 준비 단계입니다.');
         if (!fbUser) throw new Error('Firebase 계정 인증이 완료되지 않았습니다.');
         delete currentUser.password;
         currentUser.ownerUid = fbUser.uid;
@@ -1241,12 +1255,29 @@
         if (authPersistenceMode !== 'indexedDB' && authPersistenceMode !== 'local') showToast('이 브라우저에서는 로그인 유지 저장이 제한되어 앱을 닫으면 로그아웃될 수 있습니다. 브라우저 사이트 데이터 저장을 허용해 주세요.', 'amber');
         // Cache the authenticated profile, then open the main plaza immediately.
         loginStage = '메인 화면 전환';
+        setLoginStatus('메인 화면 전환 단계입니다.');
         allServerUsersMap[currentUser.nickname] = currentUser;
-        saveLocalUsers(allServerUsersMap);
         const welcomeMessage = existingUser
           ? `다시 오신 것을 환영합니다, ${nickname}님!`
           : '🎉 신규 가입 완료! ₩ 5,000,000 + 기본 차량 1대가 지급되었습니다!';
-        enterGameCenter(welcomeMessage);
+        try {
+          enterGameCenter(welcomeMessage);
+        } catch (screenError) {
+          console.error('Main screen transition failed:', screenError);
+          const authPanel = document.getElementById('auth-screen');
+          const shell = document.getElementById('app-shell');
+          const home = document.getElementById('view-home');
+          if (authPanel) { authPanel.classList.add('hidden'); authPanel.style.setProperty('display','none','important'); }
+          if (shell) { shell.classList.remove('hidden'); shell.style.setProperty('display','flex','important'); }
+          document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
+          if (home) {
+            home.classList.remove('hidden');
+            home.innerHTML = '<section class="glass-card rounded-3xl p-6"><h2 class="text-xl font-black">에메랄드 타운 메인 광장</h2><p class="mt-2 text-sm">로그인되었습니다. 화면을 복구했습니다.</p><button class="btn-gradient mt-4 rounded-xl px-4 py-3" onclick="switchMainTab(\'profile\')">프로필 열기</button></section>';
+          }
+          activeTab = 'home';
+        }
+        saveLocalUsers(allServerUsersMap);
+        setLoginStatus('로그인에 성공했습니다. 메인 화면으로 이동했습니다.', 'success');
 
         // Administrator balance verification is deliberately non-blocking: Firestore
         // transactions can wait on network/rules and must never hold the login screen open.
@@ -1313,7 +1344,6 @@
             delete currentUser.password;
             currentUser.ownerUid = fbUser.uid;
             allServerUsersMap[currentUser.nickname] = currentUser;
-            saveLocalUsers(allServerUsersMap);
             try { localStorage.setItem(LOGIN_SESSION_KEY, currentUser.nickname); } catch (storageError) {}
             const authScreen = document.getElementById('auth-screen');
             const appShell = document.getElementById('app-shell');
@@ -1334,6 +1364,7 @@
               appShell.classList.remove('hidden');
               appShell.style.setProperty('display', 'flex', 'important');
             }
+            setLoginStatus('인증은 성공했지만 추가 처리에 문제가 있습니다. 메인 화면은 열었습니다. 단계: ' + loginStage + (err?.code ? ' (' + err.code + ')' : '') + ' · ' + (err?.message || ''), 'success');
             showToast('로그인 인증은 완료됐습니다. 후속 처리 단계에서 문제가 발생했습니다: ' + loginStage + (err?.code ? ' (' + err.code + ')' : ''), 'amber');
             return;
           } catch (recoveryError) {
@@ -1357,6 +1388,7 @@
                 ? '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.'
                 : (err?.message || '로그인 처리 중 문제가 발생했습니다.');
         const diagnosticCode = err?.code ? ` (오류 코드: ${err.code})` : (err?.message?.includes('응답이 지연') || err?.message?.includes('시간이 오래') || err?.message?.includes('초기화가 지연') ? ' (시간 초과)' : '');
+        setLoginStatus('로그인 실패 · 단계: ' + loginStage + ' · ' + message + diagnosticCode, 'error');
         showToast(message + diagnosticCode + ' · 단계: ' + loginStage, 'rose');
       } finally {
         if (submitButton) { submitButton.disabled = false; submitButton.innerHTML = submitButton.dataset.originalText || '50층 게임 센터 입장하기'; }
