@@ -314,6 +314,7 @@
     let adminUsersSyncError = '';
     let adminUsersLastSyncAt = 0;
     let selectedAdminMemberNickname = '';
+    let selectedAdminMemberData = null;
     if (!firebaseConfig?.apiKey) { adminUsersSyncStatus='error'; adminUsersSyncError='Firebase 프로젝트 설정이 연결되지 않았습니다. 다른 기기의 회원 정보를 공유할 수 없습니다.'; }
     let townLiveFeed = [];
     let unsubscribeUsersListener = null;
@@ -1432,7 +1433,15 @@
     }
     function adminSelectMember(nickname) {
       if (!isAdminUser(currentUser?.nickname)) { showToast('관리자 계정만 이용할 수 있습니다.','rose'); return; }
+      const member = Object.values(allServerUsersMap || {}).find(m => m && m.nickname === nickname) || (currentUser?.nickname === nickname ? currentUser : null);
+      if (!member) { showToast('회원 상세 데이터를 찾지 못했습니다. 회원 목록을 새로고침해 주세요.','amber'); return; }
       selectedAdminMemberNickname = nickname;
+      selectedAdminMemberData = member;
+      renderAdminView();
+    }
+    function adminCloseMemberDetail() {
+      selectedAdminMemberNickname = '';
+      selectedAdminMemberData = null;
       renderAdminView();
     }
     function renderAdminMemberDetailPanel(member) {
@@ -1465,7 +1474,7 @@
       const gameMembers = serverMembers.filter(m => Number(m.stats?.gamesPlayed) > 0 || Number(m.stats?.gamesWon) > 0 || getUserGameScore(m) > 0);
       const storeMembers = serverMembers.filter(m => m.store?.openedDate || m.store?.isOpen || Number(m.store?.sales) > 0);
       const unpaidMembers = serverMembers.filter(m => !m.welcomeBonus5000000At);
-      const selectedAdminMember = members.find(m => m.nickname === selectedAdminMemberNickname) || null;
+      const selectedAdminMember = (selectedAdminMemberData?.nickname === selectedAdminMemberNickname ? selectedAdminMemberData : null) || members.find(m => m.nickname === selectedAdminMemberNickname) || null;
       const expectedAdminEmail = 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
       const signedInEmail = fbUser?.email || '(이메일 인증 정보 없음)';
       const signedInUid = fbUser?.uid || '(UID 없음)';
@@ -1520,7 +1529,7 @@
                     return `
                       <tr class="${member.nickname === currentUser.nickname ? 'bg-amber-50' : 'hover:bg-slate-50'}">
                         <td class="p-3 font-black text-slate-900">${escapeProfileText(member.nickname)} ${isAdminUser(member.nickname) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-300 text-amber-950 text-[10px]">관리자</span>' : ''}</td><td class="p-3 whitespace-nowrap">${member.lastSeenAt&&Date.now()-member.lastSeenAt<65000?'<b class="text-emerald-700">● 온라인</b>':'<b class="text-slate-400">○ 오프라인</b>'}</td><td class="p-3">${member.hospital?.hospitalized?'🏥 입원 중':'퇴원'}</td>
-                        <td class="p-3"><button onclick="adminSelectMember(${nickArg})" class="rounded-lg px-3 py-2 bg-sky-700 text-white font-bold whitespace-nowrap">상세 보기</button></td>
+                        <td class="p-3"><button onclick="window.adminSelectMember(${nickArg})" class="rounded-lg px-3 py-2 bg-sky-700 text-white font-bold whitespace-nowrap">상세 보기</button></td>
                         <td class="p-3 font-extrabold text-emerald-700 whitespace-nowrap">${formatKRW(member.gold)}</td>
                         <td class="p-3 font-bold text-sky-700 whitespace-nowrap">${stamina}/${maxStamina}</td>
                         <td class="p-3 text-slate-600">${escapeProfileText(member.job?.title || '무직')} · ${member.license?.practicalPassed ? '면허 보유' : '미취득'}</td>
@@ -6022,6 +6031,7 @@ function practicalMoveLeft() {
       adminGrantWelcomeBonusToAll,
       renderAdminView,
       adminSelectMember,
+      adminCloseMemberDetail,
       adminGrantLicense,
       adminRestoreUserStamina,
       adminDeleteUser,
