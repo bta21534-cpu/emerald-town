@@ -307,6 +307,8 @@
     let db = null;
     let auth = null;
     let fbUser = null;
+    // Prevent writes when a cloud profile could not be read; this protects existing member data.
+    let cloudProfileWriteBlocked = false;
     let allServerUsersMap = {};
     let adminUsersSyncStatus = 'loading';
     let adminUsersSyncError = '';
@@ -320,7 +322,7 @@
     let activeTab = 'profile';
     let activeTimers = [];
     let presenceHeartbeatTimer=null;
-    async function updateMemberPresence(){if(!currentUser)return;currentUser.lastSeenAt=Date.now();allServerUsersMap[currentUser.nickname]=currentUser;saveLocalUsers(allServerUsersMap);if(db&&fbUser){try{await setDoc(getPlayerDocRef(currentUser.nickname),cloudSafeUser(currentUser,fbUser.uid),{merge:true});}catch(e){adminUsersSyncError=(e?.code?e.code+': ':'')+(e?.message||'회원 저장 실패');console.warn('Presence update failed',e);}}if(activeTab==='admin')renderAdminView();}
+    async function updateMemberPresence(){if(!currentUser)return;currentUser.lastSeenAt=Date.now();allServerUsersMap[currentUser.nickname]=currentUser;saveLocalUsers(allServerUsersMap);if(db&&fbUser&&!cloudProfileWriteBlocked){try{await setDoc(getPlayerDocRef(currentUser.nickname),cloudSafeUser(currentUser,fbUser.uid),{merge:true});}catch(e){adminUsersSyncError=(e?.code?e.code+': ':'')+(e?.message||'회원 저장 실패');console.warn('Presence update failed',e);}}if(activeTab==='admin')renderAdminView();}
     function startMemberPresence(){if(presenceHeartbeatTimer)clearInterval(presenceHeartbeatTimer);updateMemberPresence();presenceHeartbeatTimer=setInterval(updateMemberPresence,20000);}
     window.addEventListener('pagehide',()=>{if(currentUser&&db&&fbUser){try{setDoc(getPlayerDocRef(currentUser.nickname),{nickname:currentUser.nickname,lastSeenAt:0},{merge:true});}catch(e){}}});
     function visitHospitalMember(nickname){const member=allServerUsersMap[nickname];if(!member?.hospital?.hospitalized){showToast('해당 회원은 현재 입원 중이 아닙니다.','amber');return;}pushTownActivity('visit','🏥',`<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(nickname)}</strong>님을 병문안했습니다.`);showToast(nickname+'님에게 병문안을 전했습니다.','emerald');}
@@ -752,7 +754,7 @@
       allServerUsersMap[currentUser.nickname] = currentUser;
       saveLocalUsers(allServerUsersMap);
       updateTopHeader();
-      if (db && fbUser) {
+      if (db && fbUser && !cloudProfileWriteBlocked) {
         try {
           await setDoc(getPlayerDocRef(currentUser.nickname), cloudSafeUser(currentUser, fbUser.uid), { merge: true });
         } catch (err) {
@@ -965,6 +967,7 @@
       }
       if (submitButton) { submitButton.disabled = true; submitButton.dataset.originalText = submitButton.innerHTML; submitButton.innerHTML = '계정 확인 중…'; }
       try {
+        cloudProfileWriteBlocked = false;
         if (!firebaseInitPromise) firebaseInitPromise = initFirebaseBackend();
         try {
           await firebaseInitPromise;
@@ -1035,12 +1038,28 @@
           try {
             const credential = await signInWithEmailAndPassword(auth, email, authPassword);
             fbUser = credential.user;
-            const snap = await getDoc(getPlayerDocRef(nickname));
-            if (snap.exists()) {
-              existingUser = snap.data();
-              currentUser = migrateUserSchema({ ...existingUser, nickname });
-            } else {
+            try {
+              const snap = await getDoc(getPlayerDocRef(nickname));
+              if (snap.exists()) {
+                existingUser = snap.data();
+                currentUser = migrateUserSchema({ ...existingUser, nickname });
+              } else {
+                // No cloud profile exists yet: create a fresh profile for this authenticated account.
+                currentUser = createDefaultUser(nickname, password);
+              }
+            } catch (profileReadError) {
+              // Some deployed rules deny get() on a not-yet-created document. Authentication
+              // is already valid, so attempt a create-only write; existing documents remain
+              // protected by Firestore rules and are never overwritten by this fallback.
+              console.warn('Cloud profile read was denied; attempting safe profile creation:', profileReadError);
               currentUser = createDefaultUser(nickname, password);
+              try {
+                await setDoc(getPlayerDocRef(nickname), cloudSafeUser(currentUser, fbUser.uid));
+                cloudProfileWriteBlocked = false;
+              } catch (profileCreateError) {
+                cloudProfileWriteBlocked = true;
+                console.warn('Cloud profile is not writable; keeping login local without overwriting server data:', profileCreateError);
+              }
             }
           } catch (signInErr) {
             if (signInErr?.code !== 'auth/user-not-found' && signInErr?.code !== 'auth/invalid-credential') throw signInErr;
