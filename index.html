@@ -278,6 +278,133 @@
 
   <!-- JAVASCRIPT APPLICATION LOGIC -->
   <script>
+
+    /*************************************************************************
+     * AMBIENT MUSIC & GAME SOUND ENGINE (Web Audio, generated locally)
+     *************************************************************************/
+    const townAudio = (() => {
+      let ctx = null, master = null, musicTimer = null, step = 0, scene = 'ambient';
+      let enabled = true, unlocked = false;
+      const patterns = {
+        ambient: { bpm: 66, notes: [261.63,329.63,392,329.63,293.66,349.23,440,349.23], wave:'sine' },
+        home: { bpm: 70, notes: [261.63,329.63,392,523.25,392,329.63,293.66,349.23], wave:'sine' },
+        cooking: { bpm: 92, notes: [392,440,523.25,440,349.23,392,493.88,392], wave:'triangle' },
+        store: { bpm: 104, notes: [329.63,392,440,523.25,440,392,349.23,440], wave:'triangle' },
+        garage: { bpm: 86, notes: [130.81,196,261.63,196,146.83,220,293.66,220], wave:'sawtooth' },
+        minigames: { bpm: 128, notes: [523.25,659.25,783.99,659.25,587.33,698.46,880,698.46], wave:'square' },
+        casino: { bpm: 76, notes: [196,233.08,293.66,349.23,293.66,233.08,174.61,233.08], wave:'sine' },
+        jobs: { bpm: 74, notes: [293.66,349.23,440,392,329.63,392,493.88,392], wave:'sine' },
+        lobby: { bpm: 72, notes: [349.23,440,523.25,440,392,493.88,587.33,493.88], wave:'sine' },
+        pets: { bpm: 100, notes: [523.25,587.33,659.25,783.99,659.25,587.33,523.25,587.33], wave:'triangle' },
+        furniture: { bpm: 88, notes: [261.63,392,329.63,440,349.23,523.25,392,493.88], wave:'triangle' },
+        profile: { bpm: 68, notes: [293.66,349.23,440,523.25,440,349.23,329.63,392], wave:'sine' },
+        ranking: { bpm: 72, notes: [261.63,392,523.25,392,293.66,440,587.33,440], wave:'sine' },
+        apple: { bpm: 136, notes: [659.25,783.99,987.77,783.99,880,1046.5,880,783.99], wave:'square' },
+        gomoku: { bpm: 80, notes: [392,493.88,587.33,493.88,349.23,440,523.25,440], wave:'sine' },
+        chess: { bpm: 64, notes: [220,261.63,329.63,392,329.63,261.63,196,261.63], wave:'sine' },
+        sudoku: { bpm: 82, notes: [440,523.25,659.25,523.25,392,493.88,587.33,493.88], wave:'triangle' },
+        shooting: { bpm: 118, notes: [196,293.66,392,293.66,220,329.63,440,329.63], wave:'square' },
+        soccer: { bpm: 112, notes: [392,493.88,587.33,698.46,587.33,493.88,440,523.25], wave:'triangle' },
+        sea: { bpm: 70, notes: [174.61,261.63,349.23,261.63,196,293.66,392,293.66], wave:'sine' },
+        slots: { bpm: 110, notes: [392,523.25,659.25,783.99,659.25,523.25,440,587.33], wave:'square' },
+        blackjack: { bpm: 74, notes: [220,261.63,329.63,392,349.23,293.66,261.63,196], wave:'sine' },
+        baccarat: { bpm: 78, notes: [293.66,369.99,440,554.37,440,369.99,329.63,392], wave:'sine' },
+        roulette: { bpm: 98, notes: [246.94,311.13,369.99,493.88,369.99,311.13,277.18,349.23], wave:'triangle' },
+        poker: { bpm: 72, notes: [196,246.94,293.66,369.99,293.66,246.94,220,261.63], wave:'sine' }
+      };
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          ctx = new AC();
+          master = ctx.createGain();
+          master.gain.value = enabled ? 0.18 : 0;
+          master.connect(ctx.destination);
+        }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        unlocked = true;
+        return true;
+      }
+      function tone(freq, duration, type='sine', volume=0.12, when=0) {
+        if (!enabled || !ensure()) return;
+        const t = ctx.currentTime + when;
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), t + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+        osc.connect(gain); gain.connect(master);
+        osc.start(t); osc.stop(t + duration + 0.03);
+      }
+      function tick() {
+        if (!enabled || !ctx || ctx.state !== 'running') return;
+        const p = patterns[scene] || patterns.ambient;
+        const n = p.notes[step % p.notes.length];
+        tone(n, 0.72, p.wave, scene === 'minigames' || scene === 'apple' ? 0.035 : 0.022);
+        if (step % 4 === 0) tone(n / 2, 1.15, 'sine', 0.018);
+        step++;
+      }
+      function setScene(next) {
+        if (!patterns[next]) next = 'ambient';
+        if (scene === next && musicTimer) return;
+        scene = next; step = 0;
+        if (musicTimer) clearInterval(musicTimer);
+        if (enabled && unlocked) {
+          tick();
+          const bpm = patterns[scene].bpm;
+          musicTimer = setInterval(tick, 60000 / bpm);
+        }
+      }
+      function sound(kind='tap') {
+        if (!enabled || !ensure()) return;
+        const sets = {
+          tap: [[660,0.07,'sine']], menu: [[523.25,0.08,'sine'],[659.25,0.1,'sine']],
+          success: [[523.25,0.11,'triangle'],[659.25,0.12,'triangle'],[783.99,0.18,'triangle']],
+          error: [[220,0.16,'sawtooth'],[164.81,0.2,'sawtooth']],
+          coin: [[987.77,0.07,'sine'],[1318.51,0.16,'sine']],
+          cook: [[392,0.08,'triangle'],[523.25,0.1,'triangle'],[659.25,0.16,'triangle']],
+          click: [[880,0.045,'square']], spin: [[392,0.08,'square'],[523.25,0.08,'square'],[659.25,0.1,'square']],
+          win: [[523.25,0.12,'triangle'],[659.25,0.12,'triangle'],[783.99,0.12,'triangle'],[1046.5,0.25,'triangle']],
+          card: [[440,0.08,'sine'],[554.37,0.1,'sine']],
+          drive: [[130.81,0.24,'sawtooth']]
+        };
+        (sets[kind] || sets.tap).forEach((n,i) => tone(n[0],n[1],n[2],0.075,i*0.085));
+      }
+      function toggle() {
+        enabled = !enabled;
+        if (!master && enabled) ensure();
+        if (master) master.gain.setTargetAtTime(enabled ? 0.18 : 0, ctx.currentTime, 0.08);
+        if (enabled) { ensure(); setScene(scene); }
+        else if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+        updateButton();
+      }
+      function updateButton() {
+        const b = document.getElementById('town-audio-toggle');
+        if (b) { b.textContent = enabled ? '🔊 음악 켜짐' : '🔇 음악 꺼짐'; b.setAttribute('aria-pressed', String(enabled)); }
+      }
+      function mount() {
+        if (document.getElementById('town-audio-toggle')) return;
+        const b = document.createElement('button');
+        b.id = 'town-audio-toggle'; b.type = 'button'; b.textContent = '🔊 음악 켜짐';
+        b.className = 'fixed right-3 bottom-24 z-[70] rounded-full bg-slate-900/90 text-white text-xs font-extrabold px-3 py-2.5 shadow-xl border border-white/20';
+        b.setAttribute('aria-label','배경 음악 및 효과음 켜기 또는 끄기');
+        b.addEventListener('click', () => { ensure(); toggle(); });
+        document.body.appendChild(b);
+      }
+      document.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#auth-screen')) { ensure(); }
+      }, { passive:true });
+      document.addEventListener('click', (e) => {
+        const button = e.target.closest('button');
+        if (!button || button.id === 'town-audio-toggle' || button.disabled) return;
+        const t = (button.innerText || '').trim();
+        if (/구매|결제|획득|당첨|완료|요리|조리|수확|채집|선택|시작|던지|쏘기|발사|베팅|히트|스탠드|강화|제작|판매|운전|가속|브레이크|이동/.test(t)) {
+          sound(/당첨|획득|완료|승리|잭팟/.test(t) ? 'success' : (/요리|조리|제작/.test(t) ? 'cook' : (/베팅|슬롯|룰렛|카드/.test(t) ? 'spin' : 'click')));
+        } else sound('tap');
+      }, true);
+      return { ensure, sound, setScene, mount, toggle, get enabled(){ return enabled; } };
+    })();
+
     // Firebase is optional: the game and local login must still start if its CDN is unreachable.
     let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence;
     let getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection;
@@ -1174,6 +1301,7 @@
       const appShell = document.getElementById('app-shell');
       if (authScreen) authScreen.classList.add('hidden');
       if (appShell) appShell.classList.remove('hidden');
+      townAudio.mount(); townAudio.ensure(); townAudio.setScene('ambient');
       try { updateTopHeader(); }
       catch (headerError) { console.warn('Post-login header render warning:', headerError); }
       try {
@@ -1199,6 +1327,7 @@
       if (presenceHeartbeatTimer) { clearInterval(presenceHeartbeatTimer); presenceHeartbeatTimer = null; }
       try { localStorage.removeItem(LOGIN_SESSION_KEY); } catch (storageError) {}
       currentUser = null;
+      townAudio.setScene('ambient');
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-screen').classList.remove('hidden');
       document.getElementById('auth-password').value = '';
@@ -1215,6 +1344,7 @@
       }
       clearActiveTimers();
       activeTab = tabName;
+      townAudio.mount(); townAudio.setScene(tabName);
       if (currentUser) checkMidnightStaminaReset(currentUser, true);
 
       document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
@@ -3106,6 +3236,7 @@
       for (const ing of rec.ingredients) currentUser.ingredients[ing] -= 1;
       const dish = { id: rec.id, name: rec.name, icon: rec.icon, sellPrice: rec.sellPrice, cookedAt: new Date().toLocaleTimeString('ko-KR') };
       currentUser.cookedDishes.push(dish);
+      townAudio.sound('cook');
       currentUser.cookingExp = (currentUser.cookingExp || 0) + 25;
       cookingMixTray = [];
       saveCurrentUser();
@@ -4678,6 +4809,7 @@ function practicalMoveLeft() {
     function selectMiniGame(id) {
       clearActiveTimers();
       activeMiniGame = id;
+      townAudio.setScene(id); townAudio.sound('success');
       currentUser.stats = currentUser.stats || { gamesWon: 0, gameScore: 0, gamesPlayed: 0 };
       currentUser.stats.gamesPlayed = (Number(currentUser.stats.gamesPlayed) || 0) + 1;
       currentUser.stats.lastGamePlayedAt = Date.now();
@@ -5363,6 +5495,7 @@ function practicalMoveLeft() {
     function selectCasinoGame(id) {
       clearActiveTimers();
       activeCasinoGame = id;
+      townAudio.setScene(id); townAudio.sound('menu');
       renderCasinoView();
     }
 
@@ -5709,6 +5842,7 @@ function practicalMoveLeft() {
     function playSeaStory() {
       if (!consumeStamina(10, '🐋 바다 이야기')) return;
       if (!spendGold(casinoBet, '🐋 바다 이야기 베팅')) return;
+      townAudio.sound('spin');
       const symbols = ['🐠', '🐡', '🐢', '🐬', '🦈', '🐋'];
       const r1 = symbols[Math.floor(Math.random() * symbols.length)];
       const r2 = symbols[Math.floor(Math.random() * symbols.length)];
@@ -5740,6 +5874,7 @@ function practicalMoveLeft() {
     function playSlotMachine() {
       if (!consumeStamina(10, '🎰 777 슬롯머신')) return;
       if (!spendGold(casinoBet, '🎰 슬롯머신 베팅')) return;
+      townAudio.sound('spin');
       const icons = ['🍒', '🍋', '🔔', '💎', '7️⃣'];
       const s = [0, 1, 2].map(() => icons[Math.floor(Math.random() * icons.length)]);
       document.getElementById('slot-1').textContent = s[0];
@@ -5830,6 +5965,7 @@ function practicalMoveLeft() {
     function startBlackjack() {
       if (!consumeStamina(10, '🃏 블랙잭')) return;
       if (!spendGold(casinoBet, '🃏 블랙잭 베팅')) return;
+      townAudio.sound('card');
       bjPlayer = drawCardVal() + drawCardVal();
       bjDealer = drawCardVal() + drawCardVal();
       bjActive = true;
