@@ -3346,7 +3346,7 @@
                           class="w-full px-3 py-1.5 rounded-xl border border-sky-200 text-xs font-black text-sky-900 focus:outline-none focus:border-emerald-500" />
                       </div>
                       <button onclick="sellStoreItem('${item.id}')" class="btn-gradient px-4 py-2.5 rounded-xl text-xs font-extrabold whitespace-nowrap self-end shadow">
-                        💰 1개 판매
+                        📦 1개 진열
                       </button>
                     </div>
                   </div>
@@ -3358,13 +3358,13 @@
           ${currentCat === '피자 가게' || currentCat === '치킨 가게' || currentCat === '햄버거 가게' ? `
             <div class="glass-card rounded-3xl p-5 border-2 border-orange-200 space-y-3">
               <div class="flex items-center justify-between"><h3 class="font-black text-orange-950">${currentCat==='피자 가게'?'🍕 직접 만든 피자':currentCat==='치킨 가게'?'🍗 직접 만든 치킨':'🍔 직접 만든 햄버거'} 판매</h3><button onclick="switchMainTab('cooking');setCookingSubTab('${currentCat==='피자 가게'?'pizza':currentCat==='치킨 가게'?'chicken':'burger'}')" class="text-xs font-bold text-orange-700">요리 탭에서 만들기 →</button></div>
-              ${(u.specialDishes||[]).map((d,i)=>({d,i})).filter(x=>x.d.type===(currentCat==='피자 가게'?'pizza':currentCat==='치킨 가게'?'chicken':'burger')).map(x=>`<div class="p-3 rounded-xl bg-orange-50 border flex items-center justify-between gap-2"><div><b class="text-xs">${x.d.icon} ${x.d.name}</b><div class="text-[10px]">${formatKRW(x.d.sellPrice)}</div><input id="special-food-price-${x.i}" type="number" value="${x.d.sellPrice}" class="mt-1 w-28 px-2 py-1 rounded border text-xs"></div><button onclick="sellSpecialFoodInStore(${x.i})" class="btn-gradient px-3 py-2 rounded-lg text-xs">판매</button></div>`).join('') || '<p class="text-xs text-slate-500">요리 탭에서 피자 또는 치킨을 만들어 주세요.</p>'}
+              ${(u.specialDishes||[]).map((d,i)=>({d,i})).filter(x=>x.d.type===(currentCat==='피자 가게'?'pizza':currentCat==='치킨 가게'?'chicken':'burger')).map(x=>`<div class="p-3 rounded-xl bg-orange-50 border flex items-center justify-between gap-2"><div><b class="text-xs">${x.d.icon} ${x.d.name}</b><div class="text-[10px]">${formatKRW(x.d.sellPrice)}</div><input id="special-food-price-${x.i}" type="number" value="${x.d.sellPrice}" class="mt-1 w-28 px-2 py-1 rounded border text-xs"></div><button onclick="sellSpecialFoodInStore(${x.i})" class="btn-gradient px-3 py-2 rounded-lg text-xs">진열하기</button></div>`).join('') || '<p class="text-xs text-slate-500">요리 탭에서 피자 또는 치킨을 만들어 주세요.</p>'}
             </div>
           ` : ''}
           ${currentCat === '바' ? `
             <div class="glass-card rounded-3xl p-5 border-2 border-violet-200 space-y-3">
               <div class="flex items-center justify-between"><h3 class="font-black text-violet-950">🍸 직접 만든 칵테일 판매 (${(u.cocktails||[]).length}잔)</h3><button onclick="switchMainTab('cooking')" class="text-xs font-bold text-violet-700">칵테일 만들기 →</button></div>
-              ${(u.cocktails||[]).length===0 ? '<p class="text-xs text-slate-500">요리 탭의 칵테일 만들기에서 먼저 제조하세요.</p>' : (u.cocktails||[]).map((d,i)=>`<div class="p-3 rounded-xl bg-violet-50 border flex items-center justify-between gap-2"><div><b class="text-xs">${d.icon} ${d.name}</b><div class="text-[10px]">판매가 ${formatKRW(d.sellPrice)}</div><input id="cocktail-price-${i}" type="number" value="${d.sellPrice}" class="mt-1 w-28 px-2 py-1 rounded border text-xs"></div><button onclick="sellCocktailInBar(${i})" class="btn-gradient px-3 py-2 rounded-lg text-xs">판매</button></div>`).join('')}
+              ${(u.cocktails||[]).length===0 ? '<p class="text-xs text-slate-500">요리 탭의 칵테일 만들기에서 먼저 제조하세요.</p>' : (u.cocktails||[]).map((d,i)=>`<div class="p-3 rounded-xl bg-violet-50 border flex items-center justify-between gap-2"><div><b class="text-xs">${d.icon} ${d.name}</b><div class="text-[10px]">판매가 ${formatKRW(d.sellPrice)}</div><input id="cocktail-price-${i}" type="number" value="${d.sellPrice}" class="mt-1 w-28 px-2 py-1 rounded border text-xs"></div><button onclick="sellCocktailInBar(${i})" class="btn-gradient px-3 py-2 rounded-lg text-xs">진열하기</button></div>`).join('')}
             </div>
           ` : ''}
           <!-- Sell Self-Cooked Dishes in Cafe/Restaurant -->
@@ -3391,7 +3391,7 @@
                           </div>
                         </div>
                         <button onclick="sellCustomCookedDishInStore(${idx})" class="btn-gradient px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap">
-                          💰 손님에게 판매
+                          📦 진열하기
                         </button>
                       </div>
                     `;
@@ -3422,7 +3422,7 @@
                       </div>
                     </div>
                     <button onclick="sellCraftedFurnitureInStore(${idx})" class="btn-gradient px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap">
-                      💰 가구 판매
+                      📦 진열하기
                     </button>
                   </div>
                 `).join('')}
