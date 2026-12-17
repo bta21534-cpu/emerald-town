@@ -598,7 +598,13 @@
           playerDocs.forEach((d) => {
             const data = d.data();
             if (data && data.nickname) {
-              updated[data.nickname] = migrateUserSchema({ ...(updated[data.nickname]||{}), ...data, nickname:data.nickname });
+              const previousProfile = updated[data.nickname] || {};
+              const mergedProfile = { ...previousProfile, ...data, nickname: data.nickname };
+              // A missing/invalid cloud balance must never erase a valid cached balance.
+              if (!Number.isFinite(data.gold) && Number.isFinite(previousProfile.gold)) {
+                mergedProfile.gold = previousProfile.gold;
+              }
+              updated[data.nickname] = migrateUserSchema(mergedProfile);
             }
           });
           allServerUsersMap = updated;
@@ -613,7 +619,8 @@
             currentUser.previousDisplayName = serverSelf.previousDisplayName || currentUser.previousDisplayName || '';
             currentUser.displayNameChangedAt = serverSelf.displayNameChangedAt || currentUser.displayNameChangedAt || 0;
             currentUser.displayNameHistory = serverSelf.displayNameHistory || currentUser.displayNameHistory || [];
-            currentUser.gold = serverSelf.gold;
+            // Do not replace a valid in-memory balance with an absent/invalid snapshot field.
+            if (Number.isFinite(serverSelf.gold)) currentUser.gold = serverSelf.gold;
             currentUser.stamina = serverSelf.stamina;
             currentUser.maxStamina = serverSelf.maxStamina;
             currentUser.license = normalizeLicenseData(serverSelf.license);
@@ -908,6 +915,18 @@
 
     async function saveCurrentUser() {
       if (!currentUser) return;
+      if (!Number.isFinite(currentUser.gold)) {
+        const cachedProfile = findLocalUserByNickname(allServerUsersMap, currentUser.nickname);
+        if (Number.isFinite(cachedProfile?.gold)) {
+          currentUser.gold = cachedProfile.gold;
+        } else {
+          adminUsersSyncStatus = 'error';
+          adminUsersSyncError = '보유 골드 값이 확인되지 않아 잔액 손실 방지를 위해 저장을 중단했습니다.';
+          console.warn('Profile save paused: refusing to overwrite a missing/invalid gold balance.');
+          if (activeTab === 'admin') renderAdminView();
+          return;
+        }
+      }
       currentUser.ownerUid = fbUser?.uid || currentUser.ownerUid || '';
       allServerUsersMap[currentUser.nickname] = currentUser;
       saveLocalUsers(allServerUsersMap);
