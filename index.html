@@ -1079,14 +1079,20 @@
         delete currentUser.password;
         currentUser.ownerUid = fbUser.uid;
         try { localStorage.setItem(LOGIN_SESSION_KEY, currentUser.nickname); } catch (storageError) {}
-        const midnightRefilled = checkMidnightStaminaReset(currentUser, false);
-        // Cache the authenticated profile locally and show the game immediately.
+        // Cache the authenticated profile, then open the main plaza immediately.
         allServerUsersMap[currentUser.nickname] = currentUser;
         saveLocalUsers(allServerUsersMap);
-        enterGameCenter(midnightRefilled
-          ? `🌙 자정이 지나 체력 ${currentUser.maxStamina} 완충! 환영합니다, ${nickname}님!`
-          : (existingUser ? `다시 오신 것을 환영합니다, ${nickname}님!` : '🎉 신규 가입 완료! ₩ 5,000,000 + 기본 차량 1대가 지급되었습니다!'));
-        // Cloud sync and realtime listeners must never prevent entry to the main screen.
+        const welcomeMessage = existingUser
+          ? `다시 오신 것을 환영합니다, ${nickname}님!`
+          : '🎉 신규 가입 완료! ₩ 5,000,000 + 기본 차량 1대가 지급되었습니다!';
+        enterGameCenter(welcomeMessage);
+        // Background tasks must not interrupt or reverse a successful login.
+        try {
+          const midnightRefilled = checkMidnightStaminaReset(currentUser, false);
+          if (midnightRefilled) showToast(`🌙 자정이 지나 체력 ${currentUser.maxStamina} 완충!`, 'emerald');
+        } catch (staminaError) {
+          console.warn('Post-login stamina initialization warning:', staminaError);
+        }
         saveCurrentUser().catch(err => console.warn('Post-login cloud sync warning:', err));
         try { startRealtimeListeners(); }
         catch (listenerError) { console.warn('Realtime listeners could not start:', listenerError); }
@@ -1135,11 +1141,28 @@
     }
 
     function enterGameCenter(welcomeMsg) {
-      startMemberPresence();
-      document.getElementById('auth-screen').classList.add('hidden');
-      document.getElementById('app-shell').classList.remove('hidden');
-      updateTopHeader();
-      switchMainTab('ranking');
+      // Reveal the authenticated app shell first. Rendering errors must not undo sign-in.
+      const authScreen = document.getElementById('auth-screen');
+      const appShell = document.getElementById('app-shell');
+      if (authScreen) authScreen.classList.add('hidden');
+      if (appShell) appShell.classList.remove('hidden');
+      try { updateTopHeader(); }
+      catch (headerError) { console.warn('Post-login header render warning:', headerError); }
+      try {
+        switchMainTab('ranking');
+      } catch (rankingError) {
+        console.warn('Main plaza render warning; falling back to home:', rankingError);
+        try { switchMainTab('home'); }
+        catch (homeError) {
+          console.error('Main view render failed:', homeError);
+          document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
+          const fallbackView = document.getElementById('view-ranking');
+          if (fallbackView) fallbackView.classList.remove('hidden');
+          activeTab = 'ranking';
+        }
+      }
+      try { startMemberPresence(); }
+      catch (presenceError) { console.warn('Post-login presence warning:', presenceError); }
       showToast(welcomeMsg, 'emerald');
     }
 
@@ -3897,7 +3920,7 @@ function practicalMoveLeft() {
     function toggleRoadPedalLayout(){roadCockpitPedalsReversed=!roadCockpitPedalsReversed;const el=document.querySelector('#cockpit-controls > div:last-child');if(el)el.style.direction=roadCockpitPedalsReversed?'rtl':'ltr';}
     function toggleRoadDrift(){if(!practicalState.active)return;practicalState.drifting=!practicalState.drifting;const b=document.getElementById('cockpit-drift');if(b){b.textContent='드리프트 '+(practicalState.drifting?'ON':'OFF');b.className='rounded-lg px-3 py-2 text-[11px] '+(practicalState.drifting?'bg-fuchsia-500':'bg-fuchsia-700');}}
     function closeRoadCockpit(stop=true){const panel=document.getElementById('road-cockpit-screen');if(panel)panel.remove();if(stop&&practicalState.active){practicalState.active=false;clearActiveTimers();releaseDrivePedals();try{screen.orientation?.unlock?.()}catch(e){}if(typeof renderGarageSubContent==='function')renderGarageSubContent();}}
-    function updateRoadCockpitHud(st){const a=document.getElementById('cockpit-speed'),b=document.getElementById('cockpit-progress'),c=document.getElementById('cockpit-score'),d=document.getElementById('cockpit-stamina'),w=document.getElementById('cockpit-steering-wheel');if(a)a.textContent=Math.round(st.speed||0)+' km/h';if(b)b.textContent='진행 '+Math.floor(st.progress||0)+'%';if(c)c.textContent='안전 '+Math.round(st.score||0)+'점';if(d)d.textContent='체력 '+(currentUser?.stamina??'—');if(w)w.style.transform='rotate('+((st.steer||0)*135)+'deg');}
+    function updateRoadCockpitHud(st){const a=document.getElementById('cockpit-speed'),b=document.getElementById('cockpit-progress'),c=document.getElementById('cockpit-score'),d=document.getElementById('cockpit-stamina'),w=document.getElementById('cockpit-steering-wheel');if(a)a.textContent=Math.round(st.speed||0)+' km/h';if(b)b.textContent='진행 '+Math.floor(st.progress||0)+'%';if(c)c.textContent='안전 '+Math.round(st.score||0)+'점';if(d)d.textContent='체력 '+(currentUser?.stamina??'—');if(w)w.style.transform='rotate('+((st.steer||0)*135)+'deg)';}
     function startRoadPracticalTest(licenseClass='1종 보통') {
       if(practicalState.active)return;if(currentUser?.hospital?.hospitalized){showToast('입원 중에는 운전할 수 없습니다.','rose');return;}if(!consumeStamina(2,'운전 실기시험'))return;clearActiveTimers();
       practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,accelerating:false,braking:false,drifting:false,driftAngle:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:'route_coast',reverse:false,examClass:licenseClass,worldX:0,worldY:0,heading:0,cameraYaw:0,cameraZoom:1,cameraPanX:0,cameraPanY:0};
