@@ -4224,7 +4224,7 @@ function practicalMoveLeft() {
       const container = document.getElementById('view-minigames');
       const u = currentUser;
       const games = [
-        { id: 'apple', name: '사과 깎기', icon: '🍎', cost: 15 },
+        { id: 'apple', name: '사과 껍질 길게 깎기', icon: '🍎', cost: 15 },
         { id: 'gomoku', name: '오목 / 바둑', icon: '⚫', cost: 20 },
         { id: 'chess', name: '체스', icon: '♟️', cost: 25 },
         { id: 'sudoku', name: '스도쿠', icon: '🔢', cost: 20 },
@@ -4269,7 +4269,7 @@ function practicalMoveLeft() {
       currentUser.stats.lastGamePlayedAt = Date.now();
       currentUser.stats.lastGameId = id;
       saveCurrentUser();
-      const gameNames = { apple:'사과 깎기', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구' };
+      const gameNames = { apple:'사과 껍질 길게 깎기', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구' };
       pushTownActivity('gameplay', '🎮', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(gameNames[id] || id)}</strong> 게임에 참여했습니다.`);
       renderMinigamesView();
     }
@@ -4285,83 +4285,189 @@ function practicalMoveLeft() {
       else if (activeMiniGame === 'soccer') initSoccerGame(stage);
     }
 
-    // 10-1. APPLE PEELING GAME (⚡ 15 Stamina per session)
+    // 10-1. LONG APPLE PEELING GAME (⚡ 15 Stamina per session)
     let applePeelPct = 0;
     let appleSessionStarted = false;
+    let applePointerDown = false;
+    let appleLastPointer = null;
+    let appleDragRemainder = 0;
+
     function initAppleGame(stage) {
       applePeelPct = 0;
       appleSessionStarted = false;
+      applePointerDown = false;
+      appleLastPointer = null;
+      appleDragRemainder = 0;
       stage.innerHTML = `
         <div class="text-center space-y-4 max-w-md mx-auto">
-          <h3 class="text-lg font-black text-sky-950">🍎 에메랄드 사과 깎기 달인 (소모 체력: ⚡ 15)</h3>
-          <p class="text-xs text-slate-500">사과를 문지르거나 [껍질 깎기] 버튼을 눌러 100% 깎으면 상금 ₩ 45,000을 드립니다!</p>
-          <canvas id="apple-canvas" class="w-full h-56 rounded-2xl bg-sky-50 border border-sky-200 cursor-pointer"></canvas>
+          <h3 class="text-lg font-black text-sky-950">🍎 사과 껍질 길게 깎기 달인 (소모 체력: ⚡ 15)</h3>
+          <p class="text-xs text-slate-500">사과 위를 누른 채 천천히 움직여 껍질을 한 줄로 길게 깎아보세요. 껍질 길이 100% 달성 시 상금 ₩ 45,000!</p>
+          <canvas id="apple-canvas" class="w-full h-64 rounded-2xl bg-sky-50 border border-sky-200 cursor-crosshair touch-none select-none"></canvas>
+          <div class="flex items-center justify-between text-xs font-extrabold text-slate-600"><span>🍎 껍질 깎은 길이</span><span id="apple-percent">0%</span></div>
           <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden">
             <div id="apple-bar" class="h-full bg-gradient-to-r from-rose-500 to-emerald-500 transition-all" style="width:0%"></div>
           </div>
           <div class="flex gap-2 justify-center">
-            <button onclick="peelAppleStep(12)" class="btn-gradient px-6 py-3 rounded-2xl font-extrabold text-sm shadow">🔪 껍질 깎기 (+12%)</button>
+            <button onclick="peelAppleStep(8)" class="btn-gradient px-5 py-3 rounded-2xl font-extrabold text-sm shadow">🔪 껍질 조금 깎기 (+8%)</button>
             <button onclick="initAppleGame(document.getElementById('minigame-stage'))" class="px-4 py-3 rounded-2xl bg-slate-100 text-slate-600 font-bold text-xs">새 사과</button>
           </div>
+          <p class="text-[11px] text-slate-400">휴대폰은 사과 위를 손가락으로 누른 채 드래그하면 됩니다.</p>
         </div>
       `;
       const canvas = document.getElementById('apple-canvas');
+      if (!canvas) return;
       drawAppleCanvas();
-      canvas.addEventListener('pointermove', (e) => { if (e.buttons === 1) peelAppleStep(4); });
-      canvas.addEventListener('click', () => peelAppleStep(10));
+      canvas.addEventListener('pointerdown', (e) => {
+        if (applePeelPct >= 100) return;
+        applePointerDown = true;
+        appleLastPointer = { x: e.clientX, y: e.clientY };
+        if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!applePointerDown || !appleLastPointer || applePeelPct >= 100) return;
+        const dx = e.clientX - appleLastPointer.x;
+        const dy = e.clientY - appleLastPointer.y;
+        appleLastPointer = { x: e.clientX, y: e.clientY };
+        appleDragRemainder += Math.hypot(dx, dy);
+        const earned = Math.floor(appleDragRemainder / 7);
+        if (earned > 0) {
+          appleDragRemainder %= 7;
+          peelAppleStep(earned);
+        }
+        e.preventDefault();
+      });
+      const stopPeeling = () => { applePointerDown = false; appleLastPointer = null; };
+      canvas.addEventListener('pointerup', stopPeeling);
+      canvas.addEventListener('pointercancel', stopPeeling);
+      canvas.addEventListener('lostpointercapture', stopPeeling);
     }
 
     function drawAppleCanvas() {
       const canvas = document.getElementById('apple-canvas');
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width || 320;
-      canvas.height = rect.height || 220;
+      const width = Math.max(240, Math.floor(rect.width || 320));
+      const height = Math.max(180, Math.floor(rect.height || 256));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
       const ctx = canvas.getContext('2d');
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2 + 8;
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const cx = width / 2;
+      const cy = height / 2 + 5;
+      const rx = Math.min(75, width * 0.23);
+      const ry = Math.min(91, height * 0.36);
+      const progress = Math.max(0, Math.min(1, applePeelPct / 100));
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(cx - 4, cy - 82, 8, 22);
-      ctx.fillStyle = '#10b981';
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(15,23,42,0.10)';
       ctx.beginPath();
-      ctx.ellipse(cx + 14, cy - 72, 16, 8, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy + ry + 10, rx * 0.85, 8, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#fef3c7';
+      // Apple body
+      ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, cy, 66, 0, Math.PI * 2);
+      ctx.moveTo(cx, cy - ry * 0.76);
+      ctx.bezierCurveTo(cx - rx * 0.2, cy - ry * 1.22, cx - rx * 1.12, cy - ry * 0.9, cx - rx, cy - ry * 0.12);
+      ctx.bezierCurveTo(cx - rx * 1.12, cy + ry * 0.72, cx - rx * 0.48, cy + ry, cx, cy + ry * 0.88);
+      ctx.bezierCurveTo(cx + rx * 0.48, cy + ry, cx + rx * 1.12, cy + ry * 0.72, cx + rx, cy - ry * 0.12);
+      ctx.bezierCurveTo(cx + rx * 1.12, cy - ry * 0.9, cx + rx * 0.2, cy - ry * 1.22, cx, cy - ry * 0.76);
+      ctx.closePath();
+      const appleGradient = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
+      appleGradient.addColorStop(0, '#be123c');
+      appleGradient.addColorStop(0.48, '#ef4444');
+      appleGradient.addColorStop(1, '#9f1239');
+      ctx.fillStyle = appleGradient;
+      ctx.fill();
+      ctx.strokeStyle = '#881337';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(cx - rx * 0.48, cy - ry * 0.35, rx * 0.16, ry * 0.34, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Stem and leaf
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - ry * 0.78);
+      ctx.quadraticCurveTo(cx + 3, cy - ry * 1.05, cx + 8, cy - ry * 1.12);
+      ctx.stroke();
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.ellipse(cx + 20, cy - ry * 1.02, 17, 7, -0.45, 0, Math.PI * 2);
       ctx.fill();
 
-      const remainingAngle = (1 - applePeelPct / 100) * Math.PI * 2;
-      if (remainingAngle > 0.02) {
-        ctx.fillStyle = '#e11d48';
+      // Long continuous peel ribbon, gradually unwrapped from the apple.
+      if (progress > 0) {
+        const turns = 4.2 * progress;
+        const points = [];
+        const count = Math.max(12, Math.ceil(260 * progress));
+        for (let i = 0; i <= count; i++) {
+          const t = i / count;
+          const angle = -Math.PI / 2 + t * turns * Math.PI * 2;
+          const y = cy - ry * 0.72 + t * ry * 1.48;
+          const taper = Math.sin(Math.PI * (0.08 + t * 0.84));
+          const xRadius = rx * (0.18 + 0.82 * taper);
+          points.push({ x: cx + Math.cos(angle) * xRadius, y: y + Math.sin(angle) * ry * 0.12 });
+        }
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, 66, -Math.PI / 2, -Math.PI / 2 + remainingAngle);
-        ctx.closePath();
-        ctx.fill();
+        points.forEach((point, i) => i ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 10;
+        ctx.stroke();
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 7;
+        ctx.stroke();
+        ctx.strokeStyle = '#fff7cc';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        if (progress >= 0.25) {
+          const tail = points[points.length - 1];
+          ctx.beginPath();
+          ctx.moveTo(tail.x, tail.y);
+          ctx.quadraticCurveTo(tail.x + 18, tail.y + 16, tail.x + 28, tail.y + 30);
+          ctx.strokeStyle = '#fef3c7';
+          ctx.lineWidth = 6;
+          ctx.stroke();
+        }
+        ctx.restore();
       }
+
       ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 16px Inter';
+      ctx.font = 'bold 13px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`${Math.min(100, Math.floor(applePeelPct))}% 깎음`, cx, cy + 6);
+      ctx.fillText(progress >= 1 ? '껍질을 길게 깎았습니다!' : '누른 채 움직여 길게 깎기', cx, height - 15);
     }
 
     function peelAppleStep(amount) {
       if (applePeelPct >= 100) return;
       if (!appleSessionStarted) {
-        if (!consumeStamina(15, '🍎 사과 깎기 미니게임')) return;
+        if (!consumeStamina(15, '🍎 사과 껍질 길게 깎기 미니게임')) return;
         appleSessionStarted = true;
       }
-      applePeelPct = Math.min(100, applePeelPct + amount);
+      applePeelPct = Math.min(100, applePeelPct + Math.max(0, Number(amount) || 0));
       const bar = document.getElementById('apple-bar');
+      const percent = document.getElementById('apple-percent');
       if (bar) bar.style.width = applePeelPct + '%';
+      if (percent) percent.textContent = Math.floor(applePeelPct) + '%';
       drawAppleCanvas();
       if (applePeelPct >= 100) {
-        recordGameVictory(110, '사과 깎기');
-        addGold(45000, '🍎 사과 깎기 달인 상금');
+        applePointerDown = false;
+        appleLastPointer = null;
+        recordGameVictory(110, '사과 껍질 길게 깎기');
+        addGold(45000, '🍎 사과 껍질 길게 깎기 달인 상금');
       }
     }
 
