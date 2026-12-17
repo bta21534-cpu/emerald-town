@@ -1651,13 +1651,16 @@
                         <td class="p-3 whitespace-nowrap">${Number(member.stats?.gamesPlayed)>0 || Number(member.stats?.gamesWon)>0 || getUserGameScore(member)>0 ? `🎮 참여 ${Number(member.stats?.gamesPlayed)||0}회 · 승리 ${Number(member.stats?.gamesWon)||0}회` : '기록 없음'}</td>
                         <td class="p-3 whitespace-nowrap">${member.store?.openedDate || member.store?.isOpen || Number(member.store?.sales)>0 ? `${member.store?.isOpen?'🟢 영업 중':'🏪 오픈 기록'} · ${escapeProfileText(member.store?.name||'가게')}` : '미오픈'}</td>
                         <td class="p-3">
-                          <div class="flex items-center gap-1.5 min-w-[230px]">
-                            <input id="admin-gold-${index}" type="number" min="1" max="1000000000000" step="1" value="1000000" class="w-28 px-2 py-2 rounded-lg border border-slate-200 text-xs font-bold" aria-label="${escapeProfileText(member.nickname)} 골드 지급량" />
-                            <button onclick="adminAdjustUserGold(${nickArg}, 1, 'admin-gold-${index}')" class="px-2.5 py-2 rounded-lg bg-emerald-600 text-white font-bold whitespace-nowrap">지급</button>
-                          </div>
-                          <div class="flex gap-1 mt-1.5">
-                            <button onclick="adminAdjustUserGold(${nickArg}, 1000000)" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+100만</button>
-                            <button onclick="adminAdjustUserGold(${nickArg}, 10000000)" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+1천만</button>
+                          <div class="flex flex-col gap-1.5 min-w-[230px]">
+                            <div class="flex items-center gap-1.5">
+                              <input id="admin-gold-${index}" type="number" min="1" max="1000000000000" step="1" value="1000000" class="w-28 px-2 py-2 rounded-lg border border-slate-200 text-xs font-bold" aria-label="${escapeProfileText(member.nickname)} 골드 지급량" />
+                              <button onclick="adminAdjustUserGold(${nickArg}, 1, 'admin-gold-${index}', 'admin-gold-reason-${index}')" class="px-2.5 py-2 rounded-lg bg-emerald-600 text-white font-bold whitespace-nowrap">지급</button>
+                            </div>
+                            <input id="admin-gold-reason-${index}" type="text" maxlength="120" placeholder="지급 사유 (필수)" aria-label="${escapeProfileText(member.nickname)} 골드 지급 사유" class="w-full px-2 py-2 rounded-lg border border-amber-200 text-xs" />
+                            <div class="flex gap-1">
+                              <button onclick="adminAdjustUserGold(${nickArg}, 1000000, null, 'admin-gold-reason-${index}')" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+100만</button>
+                              <button onclick="adminAdjustUserGold(${nickArg}, 10000000, null, 'admin-gold-reason-${index}')" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+1천만</button>
+                            </div>
                           </div>
                         </td>
                         <td class="p-3">
@@ -1832,7 +1835,7 @@
       `;
     }
 
-    async function adminAdjustUserGold(targetNick, amount, inputId = null) {
+    async function adminAdjustUserGold(targetNick, amount, inputId = null, reasonInputId = null) {
       if (!isAdminUser(currentUser?.nickname)) {
         showToast('관리자 계정만 이용할 수 있습니다.', 'rose');
         return;
@@ -1846,30 +1849,50 @@
         const input = document.getElementById(inputId);
         amount = Number(input?.value);
       }
-      amount = Number(amount);
-      if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1000000000000) {
+      const reasonInput = reasonInputId ? document.getElementById(reasonInputId) : null;
+      const reason = String(reasonInput?.value || '').trim();
+      if (!reason) {
+        showToast('골드 지급 사유를 입력해 주세요.', 'rose');
+        reasonInput?.focus();
+        return;
+      }
+      if (!Number.isSafeInteger(Number(amount)) || Number(amount) <= 0 || Number(amount) > 1000000000000) {
         showToast('골드 지급량은 1 이상 1조 이하의 정수로 입력해 주세요.', 'rose');
         return;
       }
+      amount = Number(amount);
       const currentGold = Math.max(0, Math.floor(Number(target.gold) || 0));
       if (!Number.isSafeInteger(currentGold) || currentGold + amount > Number.MAX_SAFE_INTEGER) {
         showToast('지급 후 골드가 허용 범위를 초과합니다.', 'rose');
         return;
       }
+      const previousTarget = JSON.parse(JSON.stringify(target));
+      const grantRecord = {
+        id: 'gold_grant_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+        amount,
+        reason,
+        targetNickname: targetNick,
+        adminNickname: currentUser.nickname,
+        createdAt: new Date().toISOString()
+      };
       target.gold = currentGold + amount;
-      allServerUsersMap[targetNick] = target;
-      if (targetNick === currentUser.nickname) currentUser.gold = target.gold;
-      saveLocalUsers(allServerUsersMap);
+      target.goldGrantHistory = Array.isArray(target.goldGrantHistory) ? target.goldGrantHistory : [];
+      target.goldGrantHistory.unshift(grantRecord);
+      target.goldGrantHistory = target.goldGrantHistory.slice(0, 100);
       if (db && fbUser) {
         try {
           await setDoc(getPlayerDocRef(targetNick), JSON.parse(JSON.stringify(target)));
         } catch (e) {
-          showToast('서버 저장에 실패했습니다. 연결 상태를 확인해 주세요.', 'rose');
+          Object.assign(target, previousTarget);
+          showToast('서버 저장에 실패했습니다. 골드는 지급되지 않았습니다. 연결 상태를 확인해 주세요.', 'rose');
           return;
         }
       }
+      allServerUsersMap[targetNick] = target;
+      if (targetNick === currentUser.nickname) currentUser.gold = target.gold;
+      saveLocalUsers(allServerUsersMap);
       if (targetNick === currentUser.nickname) updateTopHeader();
-      showToast(`[ ${targetNick} ] 골드 지급 완료: ${formatKRW(amount)}`, 'amber');
+      showToast(`[ ${targetNick} ] 골드 지급 완료: ${formatKRW(amount)} · ${reason}`, 'amber');
       if (activeTab === 'admin') renderAdminView();
     }
 
