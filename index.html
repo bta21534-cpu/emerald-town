@@ -3507,8 +3507,12 @@
         ['hyundai_universe','현대 유니버스','고속버스',160000000,110,'🚌'],['kia_granbird','기아 그랜버드','고속버스',150000000,110,'🚌'],['hyundai_elec_city','현대 일렉시티','전기 시내버스',130000000,90,'🚌']
       ]},
       { tier: '이륜차', cars: [
-        ['honda_cbr650r','혼다 CBR650R','스포츠 바이크',12500000,220,'🏍️'],['yamaha_r1','야마하 YZF-R1','슈퍼스포츠 바이크',25000000,299,'🏍️'],['kawasaki_z900','가와사키 Z900','네이키드 바이크',15000000,240,'🏍️'],
-        ['bmw_r1250gs','BMW R 1250 GS','어드벤처 바이크',30000000,220,'🏍️'],['vespa_gts','베스파 GTS','스쿠터',9000000,130,'🛵']
+        ['honda_cbr650r','혼다 CBR650R','스포츠 바이크',12500000,220,'🏍️'],['yamaha_r1','야마하 YZF-R1','슈퍼스포츠 바이크',25000000,299,'🏍️'],['kawasaki_z900','가와사키 Z900','네이키드 바이크',15000000,240,'🏍️'],['bmw_r1250gs','BMW R 1250 GS','어드벤처 바이크',30000000,220,'🏍️'],['vespa_gts','베스파 GTS','스쿠터',9000000,130,'🛵'],
+        ['honda_pcx160','혼다 PCX160','프리미엄 스쿠터',4300000,115,'🛵'],['honda_adv160','혼다 ADV160','어드벤처 스쿠터',5400000,120,'🛵'],['honda_forza350','혼다 포르자 350','맥시 스쿠터',8200000,137,'🛵'],['honda_cbr500r','혼다 CBR500R','스포츠 바이크',9500000,185,'🏍️'],['honda_cbr1000rrr','혼다 CBR1000RR-R 파이어블레이드','슈퍼스포츠 바이크',32000000,299,'🏍️'],
+        ['yamaha_nmax155','야마하 NMAX 155','스포츠 스쿠터',4700000,115,'🛵'],['yamaha_xmax300','야마하 XMAX 300','맥시 스쿠터',7500000,130,'🛵'],['yamaha_mt07','야마하 MT-07','네이키드 바이크',12000000,210,'🏍️'],['yamaha_r7','야마하 YZF-R7','스포츠 바이크',13500000,230,'🏍️'],['kawasaki_ninja400','가와사키 닌자 400','스포츠 바이크',8200000,190,'🏍️'],
+        ['kawasaki_zx6r','가와사키 닌자 ZX-6R','슈퍼스포츠 바이크',17000000,250,'🏍️'],['kawasaki_zx10r','가와사키 닌자 ZX-10R','슈퍼스포츠 바이크',24000000,299,'🏍️'],['kawasaki_versys650','가와사키 버시스 650','투어링 바이크',13000000,200,'🏍️'],['bmw_g310r','BMW G 310 R','네이키드 바이크',7500000,143,'🏍️'],['bmw_f900r','BMW F 900 R','로드스터 바이크',14500000,216,'🏍️'],
+        ['bmw_s1000rr','BMW S 1000 RR','슈퍼스포츠 바이크',29000000,303,'🏍️'],['bmw_r1300gs','BMW R 1300 GS','어드벤처 투어링 바이크',34000000,225,'🏍️'],['harley_sportsters','할리데이비슨 스포스터 S','크루저 바이크',22000000,200,'🏍️'],['harley_fatboy','할리데이비슨 팻보이','대형 크루저 바이크',35000000,180,'🏍️'],['ducati_panigalev2','두카티 파니갈레 V2','슈퍼스포츠 바이크',25000000,270,'🏍️'],
+        ['ducati_scrambler','두카티 스크램블러 아이콘','클래식 바이크',14000000,190,'🏍️'],['triumph_bonneville','트라이엄프 본네빌 T120','클래식 바이크',18000000,190,'🏍️'],['ktm_390duke','KTM 390 듀크','네이키드 바이크',7500000,167,'🏍️'],['husqvarna_svarti','허스크바나 스바르트필렌 401','네이키드 바이크',8500000,170,'🏍️'],['zero_srf','제로 모터사이클 SR/F','전기 바이크',25000000,200,'⚡']
       ]}
     ];
     const CARS_CATALOG = [
@@ -3562,7 +3566,7 @@
 
     REAL_CAR_GROUPS.forEach(group => group.cars.forEach(([id,name,modelType,marketPrice,maxSpeed,icon]) => {
       const price = Math.round(marketPrice * 0.5);
-      CARS_CATALOG.push({ id: 'real_' + id, tier: group.tier, name, modelType, marketPrice, price, bonus: Math.max(25000, Math.round(price * 0.018 / 1000) * 1000), speed: maxSpeed + ' km/h', icon, vehicleType: group.tier === '중고차' ? 'used' : 'new', priceBasis: 'market-price-50-percent' });
+      CARS_CATALOG.push({ id: 'real_' + id, tier: group.tier, name, modelType, marketPrice, price, bonus: Math.max(25000, Math.round(price * 0.018 / 1000) * 1000), speed: maxSpeed + ' km/h', icon, vehicleType: group.tier === '중고차' ? 'used' : (group.tier === '이륜차' ? 'bike' : 'new'), priceBasis: 'market-price-50-percent' });
     }));
 
 
@@ -3964,7 +3968,7 @@
       } else {
 
 
-        const categories = [['all','전체 차량'],['used','중고차'],['new','신차'],['mid','중저가 차량'],['ultra','초고가 차량'],['special','특수 차량']];
+        const categories = [['all','전체 차량'],['used','중고차'],['new','신차'],['mid','중저가 차량'],['ultra','초고가 차량'],['bike','🏍️ 바이크'],['special','특수 차량']];
         const carsForSale = CARS_CATALOG.filter(car => {
           const used = car.vehicleType === 'used' || car.tier === '중고차';
           if (garageVehicleCategory === 'used') return used;
@@ -3972,13 +3976,14 @@
           if (garageVehicleCategory === 'mid') return !used && car.licenseType !== 'special' && Number(car.price) <= 80000000;
           if (garageVehicleCategory === 'ultra') return !used && Number(car.price) > 80000000;
           if (garageVehicleCategory === 'special') return car.licenseType === 'special';
+          if (garageVehicleCategory === 'bike') return car.vehicleType === 'bike' || car.tier === '이륜차' || /바이크|스쿠터/.test(String(car.modelType||'')+' '+String(car.name||''));
           return true;
         }).sort((a,b) => garageVehicleSort === 'asc' ? Number(a.price)-Number(b.price) : Number(b.price)-Number(a.price));
         box.innerHTML = `
           <div class="space-y-4">
             <section class="glass-card rounded-3xl p-4">
               <h3 class="text-lg font-black text-sky-950">🛒 에메랄드 자동차 매매센터</h3>
-              <p class="text-xs text-slate-600 mt-1">중고차, 신차, 중저가 차량, 초고가 차량을 구분해 구매할 수 있습니다.</p>
+              <p class="text-xs text-slate-600 mt-1">중고차, 신차, 중저가·초고가 차량과 다양한 오토바이·바이크를 구매할 수 있습니다.</p>
               <p class="text-[11px] text-slate-500 mt-2">차량 구매가는 실제 기준 금액의 50%로 적용됩니다.</p>
             </section>
             <section class="glass-card rounded-3xl p-4 space-y-3">
@@ -3997,7 +4002,8 @@
               ${carsForSale.map(car => {
                 const owned = u.cars.some(c => c.id === car.id);
                 const used = car.vehicleType === 'used' || car.tier === '중고차';
-                const label = car.licenseType === 'special' ? '특수 차량' : used ? '중고차' : Number(car.price)>80000000 ? '신차 · 초고가 차량' : '신차 · 중저가 차량';
+                const isBike = car.vehicleType === 'bike' || car.tier === '이륜차' || /바이크|스쿠터/.test(String(car.modelType||'')+' '+String(car.name||''));
+                const label = isBike ? '오토바이 · 바이크' : car.licenseType === 'special' ? '특수 차량' : used ? '중고차' : Number(car.price)>80000000 ? '신차 · 초고가 차량' : '신차 · 중저가 차량';
                 return `
                   <article class="glass-card rounded-3xl p-4 flex flex-col justify-between gap-3">
                     <div class="flex items-center justify-between"><span class="text-4xl">${car.icon||'🚗'}</span><span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-extrabold">${car.speed||'일반 차량'}</span></div>
@@ -4006,6 +4012,7 @@
                       <div class="font-black text-base text-slate-900 mt-2">${car.name}</div>
                       <div class="text-[11px] text-slate-500 mt-0.5">${car.modelType||(car.licenseType==='special'?'특수 작업 차량':'차량')}</div>
                       <div class="text-sm font-black text-sky-900 mt-2">구매 금액: ${formatKRW(car.price)}</div>
+                      ${isBike ? `<div class="text-[11px] text-emerald-700 font-bold">기준 가격 ${formatKRW(car.marketPrice)} · 50% 적용</div>` : ''}
                     </div>
                     <button onclick="buyCar('${car.id}')" ${owned?'disabled':''} class="w-full py-2.5 rounded-2xl text-xs font-extrabold ${owned?'bg-slate-200 text-slate-500':'btn-gradient shadow'}">${owned?'보유 완료':'차량 구매하기'}</button>
                   </article>`;
@@ -5071,6 +5078,7 @@ function practicalMoveLeft() {
         { id: 'blackjack', name: '블랙잭', icon: '🃏' },
         { id: 'baccarat', name: '바카라', icon: '🎴' },
         { id: 'roulette', name: '룰렛', icon: '🎡' },
+        { id: 'poker', name: '포커 족보', icon: '🂡' },
         { id: 'highlow', name: '하이로우', icon: '🂡' },
         { id: 'dice', name: '주사위 홀짝', icon: '🎲' },
         { id: 'bank', name: '은행 (일 10%)', icon: '🏦' }
@@ -5142,6 +5150,7 @@ function practicalMoveLeft() {
             <button onclick="playSeaStory()" class="btn-gradient px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg">
               🌊 바다 이야기 시작 (${formatKRW(casinoBet)} · ⚡-10)
             </button>
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🐋 바다 이야기 당첨 족보</b><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 text-xs"><div class="bg-white rounded-lg p-2">🐋🐋🐋 대왕고래 <b class="text-emerald-700">15배</b></div><div class="bg-white rounded-lg p-2">같은 그림 3개 <b class="text-emerald-700">6배</b></div><div class="bg-white rounded-lg p-2">같은 그림 2개 <b class="text-emerald-700">1.6배</b></div></div></div>
           </div>
         `;
       } else if (activeCasinoGame === 'slots') {
@@ -5259,8 +5268,12 @@ function practicalMoveLeft() {
               <button onclick="playRoulette('green')" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs">🟢 그린 0 (12배)</button>
               <button onclick="playRoulette('black')" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-black text-xs">⚫ 블랙 (2배)</button>
             </div>
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🎯 룰렛 당첨 족보</b><div class="grid grid-cols-2 gap-2 mt-2 text-xs"><div class="bg-white rounded-lg p-2">🔴 레드 적중 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">⚫ 블랙 적중 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">🟢 0번 그린 적중 <b class="text-emerald-700">12배</b></div><div class="bg-white rounded-lg p-2">불일치 <b class="text-slate-500">미당첨</b></div></div></div>
           </div>
         `;
+      } else if (activeCasinoGame === 'poker') {
+        const payoutRows=[['로열 스트레이트 플러시','100배'],['스트레이트 플러시','50배'],['포카드','25배'],['풀하우스','10배'],['플러시','7배'],['스트레이트','5배'],['트리플','3배'],['투페어','2배'],['원페어','1.2배'],['하이카드','당첨 없음']];
+        stage.innerHTML = `<div class="max-w-2xl mx-auto space-y-4"><div class="text-center"><h3 class="text-lg font-black text-sky-950">🂡 에메랄드 5장 포커 · 족보 맞히기</h3><p class="text-xs text-slate-500 mt-1">카드 5장을 뽑아 가장 높은 족보에 해당하면 게임 머니를 획득합니다.</p></div><div id="poker-hand" class="flex flex-wrap justify-center gap-2 p-5 rounded-3xl bg-emerald-900 text-4xl min-h-28 items-center"><span class="text-white text-sm">카드를 뽑아보세요.</span></div><div id="poker-result" class="text-center text-sm font-black text-emerald-800">베팅 후 카드 5장을 공개합니다.</div><button onclick="playPokerHand()" class="btn-gradient w-full py-3 rounded-2xl text-sm font-black">🃏 포커 시작 (${formatKRW(casinoBet)} · ⚡-10)</button><div class="rounded-2xl border border-amber-200 bg-amber-50 p-4"><b class="text-sm text-amber-950">🏆 포커 족보 및 당첨 배당표</b><div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">${payoutRows.map(([name,mult])=>`<div class="rounded-xl bg-white p-2 flex justify-between gap-2 text-xs"><span class="font-bold">${name}</span><b class="text-emerald-700">${mult}</b></div>`).join('')}</div><p class="text-[10px] text-slate-500 mt-2">당첨금은 게임 내 골드로만 지급되며 현금 환전은 제공하지 않습니다.</p></div></div>`;
       } else if (activeCasinoGame === 'highlow') {
         stage.innerHTML = `
           <div class="text-center space-y-4 max-w-md mx-auto">
@@ -5425,6 +5438,37 @@ function practicalMoveLeft() {
       saveCurrentUser();
       showToast(`🎉 일 10% 예금 이자 ${formatKRW(interest)} (${daysPassed}일분) 지급 완료!`, 'emerald');
       renderCasinoStage();
+    }
+
+
+    function evaluatePokerHand(cards){
+      const values=cards.map(c=>c.value).sort((a,b)=>b-a),counts={};values.forEach(v=>counts[v]=(counts[v]||0)+1);
+      const groups=Object.entries(counts).map(([v,n])=>({value:Number(v),count:n})).sort((a,b)=>b.count-a.count||b.value-a.value);
+      const flush=cards.every(c=>c.suit===cards[0].suit);
+      const unique=[...new Set(values)].sort((a,b)=>a-b);
+      let straight=unique.length===5&&unique[4]-unique[0]===4?unique[4]:0;
+      if(unique.join(',')==='2,3,4,5,14')straight=5;
+      if(flush&&straight===14&&unique[0]===10)return {rank:9,name:'로열 스트레이트 플러시',mult:100};
+      if(flush&&straight)return {rank:8,name:'스트레이트 플러시',mult:50};
+      if(groups[0].count===4)return {rank:7,name:'포카드',mult:25};
+      if(groups[0].count===3&&groups[1].count===2)return {rank:6,name:'풀하우스',mult:10};
+      if(flush)return {rank:5,name:'플러시',mult:7};
+      if(straight)return {rank:4,name:'스트레이트',mult:5};
+      if(groups[0].count===3)return {rank:3,name:'트리플',mult:3};
+      if(groups[0].count===2&&groups[1].count===2)return {rank:2,name:'투페어',mult:2};
+      if(groups[0].count===2)return {rank:1,name:'원페어',mult:1.2};
+      return {rank:0,name:'하이카드',mult:0};
+    }
+    function playPokerHand(){
+      if(!consumeStamina(10,'🂡 포커 족보 게임'))return;
+      if(!spendGold(casinoBet,'🂡 포커 베팅'))return;
+      const suits=['♠','♥','♦','♣'],deck=[];for(const suit of suits)for(let value=2;value<=14;value++)deck.push({suit,value});
+      for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+      const cards=deck.slice(0,5),label=v=>v===14?'A':v===13?'K':v===12?'Q':v===11?'J':String(v);
+      const result=evaluatePokerHand(cards),hand=document.getElementById('poker-hand'),msg=document.getElementById('poker-result');
+      if(hand)hand.innerHTML=cards.map(c=>'<span class="bg-white rounded-xl px-3 py-4 shadow text-3xl '+(['♥','♦'].includes(c.suit)?'text-rose-600':'text-slate-900')+'">'+label(c.value)+c.suit+'</span>').join('');
+      if(result.mult>0){const win=Math.floor(casinoBet*result.mult);if(msg)msg.textContent='🎉 '+result.name+'! '+result.mult+'배 당첨 · '+formatKRW(win)+' 획득!';addGold(win,'🂡 포커 '+result.name+' 당첨 ('+result.mult+'배)');if(result.mult>=10)pushTownActivity('jackpot','🂡','<strong>'+currentUser.nickname+'</strong>님이 포커 '+result.name+'로 <strong>'+formatKRW(win)+'</strong>을 획득했습니다!');}
+      else if(msg)msg.textContent='이번 패는 하이카드입니다. 다음 판에 도전하세요!';
     }
 
     function playSeaStory() {
@@ -6642,6 +6686,7 @@ function practicalMoveLeft() {
       bjStand,
       playBaccarat,
       playRoulette,
+      playPokerHand,
       playHighLow,
       playDiceGame,
       selectJob,
