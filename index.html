@@ -826,11 +826,12 @@
       }
       if (!user.selectedRouteId) user.selectedRouteId = 'route_coast';
       if (!user.discoveredRecipes) user.discoveredRecipes = [];
-      if (!user.home) {
-        user.home = { theme: '스카이 블루 펜트하우스', placedItems: [], inventory: [], craftedFurniture: [], craftingTools: ['tool_0', 'tool_1', 'tool_2'] };
-      }
-      if (!user.home.craftedFurniture) user.home.craftedFurniture = [];
-      if (!user.home.craftingTools) user.home.craftingTools = ['tool_0', 'tool_1', 'tool_2'];
+      if (!user.home || typeof user.home !== 'object' || Array.isArray(user.home)) user.home = {};
+      if (typeof user.home.theme !== 'string' || !user.home.theme) user.home.theme = '스카이 블루 펜트하우스';
+      if (!Array.isArray(user.home.placedItems)) user.home.placedItems = [];
+      if (!Array.isArray(user.home.inventory)) user.home.inventory = [];
+      if (!Array.isArray(user.home.craftedFurniture)) user.home.craftedFurniture = [];
+      if (!Array.isArray(user.home.craftingTools)) user.home.craftingTools = ['tool_0', 'tool_1', 'tool_2'];
       if (!user.store) {
         user.store = { name: `${user.nickname}의 스카이 50F 카페`, category: '카페', isOpen: false, openedDate: null, sales: 0, reputation: 100, customPrices: {}, soldCounts: {}, listedCrafted: [] };
       }
@@ -855,8 +856,11 @@
       if (!user.stats) user.stats = { gamesWon: 0, gameScore: 0, gamesPlayed: 0 };
       if (typeof user.stats.gameScore !== 'number') user.stats.gameScore = (user.stats.gamesWon || 0) * 100;
       if (typeof user.stats.gamesPlayed !== 'number') user.stats.gamesPlayed = 0;
-      if (!user.pets) user.pets = [];
-      if (!user.cookedDishes) user.cookedDishes = [];
+      if (!Array.isArray(user.pets)) user.pets = [];
+      if (!Array.isArray(user.cookedDishes)) user.cookedDishes = [];
+      if (!Array.isArray(user.cars)) user.cars = [];
+      if (!user.stats || typeof user.stats !== 'object' || Array.isArray(user.stats)) user.stats = { gamesWon: 0, gameScore: 0, gamesPlayed: 0 };
+      if (!user.hospital || typeof user.hospital !== 'object' || Array.isArray(user.hospital)) user.hospital = { hospitalized: false, reason: '', admittedAt: null };
       if (!user.cocktailStock) user.cocktailStock = {};
       if (!Array.isArray(user.cocktails)) user.cocktails = [];
       return user;
@@ -1386,9 +1390,11 @@
     }
 
     function enterGameCenter(welcomeMsg) {
-      // Make the authenticated app shell visible synchronously before optional UI work.
       const authScreen = document.getElementById('auth-screen');
       const appShell = document.getElementById('app-shell');
+      const homeView = document.getElementById('view-home');
+      // Commit the screen transition first. Rendering and network work are never allowed
+      // to put the login panel back over an authenticated session.
       if (authScreen) {
         authScreen.classList.add('hidden');
         authScreen.style.setProperty('display', 'none', 'important');
@@ -1399,35 +1405,46 @@
         appShell.style.setProperty('display', 'flex', 'important');
         appShell.setAttribute('aria-hidden', 'false');
       }
-      // Never allow audio, header, or a heavy first-view renderer to reverse a successful login.
+      document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
+      if (homeView) homeView.classList.remove('hidden');
+      activeTab = 'home';
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.className = btn.dataset.tab === 'home'
+          ? 'nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl bg-gradient-to-tr from-sky-500 to-emerald-500 text-white shadow-md transition'
+          : 'nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition';
+      });
       try { updateTopHeader(); }
       catch (headerError) { console.warn('Post-login header render warning:', headerError); }
-      let openedMainView = false;
-      for (const tab of ['home', 'ranking', 'profile']) {
-        try {
-          switchMainTab(tab);
-          openedMainView = true;
-          break;
-        } catch (renderError) {
-          console.warn('Initial '+tab+' view failed; trying a simpler main view:', renderError);
-        }
+      try {
+        if (typeof renderHomeView === 'function' && currentUser) renderHomeView();
+      } catch (renderError) {
+        console.error('Home view rendering failed after successful login:', renderError);
+        if (homeView) homeView.innerHTML = `
+          <section class="glass-card rounded-3xl p-6 space-y-4">
+            <h2 class="text-xl font-black text-sky-950">🏙️ 에메랄드 타운 메인 광장</h2>
+            <p class="text-sm text-slate-600">${escapeProfileText(currentUser?.nickname || '회원')}님, 로그인되었습니다.</p>
+            <p class="text-xs text-amber-700">일부 화면 데이터를 복구하고 있습니다. 아래 메뉴를 눌러 다른 기능을 이용할 수 있습니다.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="switchMainTab('ranking')" class="btn-gradient rounded-xl p-3 text-sm font-bold">메인 광장</button>
+              <button onclick="switchMainTab('profile')" class="btn-gradient rounded-xl p-3 text-sm font-bold">프로필</button>
+              <button onclick="switchMainTab('garage')" class="btn-gradient rounded-xl p-3 text-sm font-bold">차고</button>
+              <button onclick="switchMainTab('store')" class="btn-gradient rounded-xl p-3 text-sm font-bold">가게</button>
+            </div>
+          </section>`;
       }
-      if (!openedMainView) {
-        document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
-        const fallbackView = document.getElementById('view-home') || document.getElementById('view-ranking') || document.getElementById('view-profile');
-        if (fallbackView) fallbackView.classList.remove('hidden');
-        activeTab = fallbackView?.id?.replace('view-','') || 'home';
+      // Re-assert after render in case legacy styles or a renderer altered visibility.
+      if (authScreen) {
+        authScreen.classList.add('hidden');
+        authScreen.style.setProperty('display', 'none', 'important');
       }
-      try { startMemberPresence(); }
-      catch (presenceError) { console.warn('Post-login presence warning:', presenceError); }
-      try { showToast(welcomeMsg, 'emerald'); }
-      catch (toastError) { console.warn('Post-login notification warning:', toastError); }
-      // Re-assert visibility after renderers that may update surrounding layout.
-      if (authScreen) authScreen.style.setProperty('display', 'none', 'important');
       if (appShell) {
         appShell.classList.remove('hidden');
         appShell.style.setProperty('display', 'flex', 'important');
       }
+      try { startMemberPresence(); }
+      catch (presenceError) { console.warn('Post-login presence warning:', presenceError); }
+      try { if (welcomeMsg) showToast(welcomeMsg, 'emerald'); }
+      catch (toastError) { console.warn('Post-login notification warning:', toastError); }
     }
 
     async function logoutUser() {
@@ -1455,7 +1472,7 @@
       }
       clearActiveTimers();
       activeTab = tabName;
-      townAudio.mount(); townAudio.setScene(tabName);
+      // Keep non-driving screens silent; audio initialization must not affect navigation.
       if (currentUser) checkMidnightStaminaReset(currentUser, true);
 
       document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
