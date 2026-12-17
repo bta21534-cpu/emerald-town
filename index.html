@@ -5739,6 +5739,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     let chessBoard = [];
     let chessSelected = null;
     let chessSessionStarted = false;
+    let chessOver = false;
     const CHESS_SYMBOLS = {
       'R': '♜', 'N': '♞', 'B': '♝', 'Q': '♛', 'K': '♚', 'P': '♟',
       'r': '♖', 'n': '♘', 'b': '♗', 'q': '♕', 'k': '♔', 'p': '♙'
@@ -5747,6 +5748,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     function initChessGame(stage) {
       chessSelected = null;
       chessSessionStarted = false;
+      chessOver = false;
       chessBoard = [
         ['r','n','b','q','k','b','n','r'],
         ['p','p','p','p','p','p','p','p'],
@@ -5786,7 +5788,20 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       }
     }
 
+    function makeChessAIMove(){
+      const dirs={r:[[1,0],[-1,0],[0,1],[0,-1]],b:[[1,1],[1,-1],[-1,1],[-1,-1]],q:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],k:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],n:[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]]};
+      const value={P:1,N:3,B:3,R:5,Q:9,K:100},moves=[];
+      for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=chessBoard[r][c];if(!p||p!==p.toLowerCase())continue;const add=(nr,nc)=>{if(nr<0||nr>7||nc<0||nc>7)return false;const t=chessBoard[nr][nc];if(t&&t===t.toLowerCase())return false;moves.push({r,c,nr,nc,p,capture:t||'',score:(t?value[t]*100:0)+(p==='p'?nr*2:0)+(3.5-Math.abs(3.5-nc))*0.8+Math.random()*2});return !t;};
+        if(p==='p'){if(r<7&&!chessBoard[r+1][c])add(r+1,c);for(const dc of [-1,1])if(r<7&&c+dc>=0&&c+dc<8&&chessBoard[r+1][c+dc]&&chessBoard[r+1][c+dc]===chessBoard[r+1][c+dc].toUpperCase())add(r+1,c+dc);}
+        else{for(const [dr,dc] of dirs[p]||[]){let nr=r+dr,nc=c+dc,steps=(p==='n'||p==='k')?1:7;for(let k=0;k<steps;k++){if(nr<0||nr>7||nc<0||nc>7)break;const can=add(nr,nc);if(!can)break;nr+=dr;nc+=dc;}}}
+      }
+      if(!moves.length)return;
+      moves.sort((a,b)=>b.score-a.score);const m=moves[0];chessBoard[m.nr][m.nc]=m.p;chessBoard[m.r][m.c]='';
+      if(m.capture==='K'){chessOver=true;showToast('🤖 AI가 킹을 잡았습니다. 이번 대국은 AI 승리입니다.','rose');}
+    }
+
     function onChessCellClick(r, c) {
+      if (chessOver) return;
       const piece = chessBoard[r][c];
       const isPlayerPiece = piece && piece === piece.toUpperCase();
       if (isPlayerPiece) {
@@ -5807,23 +5822,13 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         chessSelected = null;
 
         if (captured === 'k') {
+          chessOver = true;
           renderChessGrid();
           recordGameVictory(200, '체스');
           addGold(120000, '♟️ 체스 체크메이트 승리 상금');
           return;
         }
-        const aiPieces = [];
-        for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
-          if (chessBoard[i][j] && chessBoard[i][j] === chessBoard[i][j].toLowerCase()) aiPieces.push([i, j]);
-        }
-        if (aiPieces.length > 0) {
-          const [ar, ac] = aiPieces[Math.floor(Math.random() * aiPieces.length)];
-          const nr = Math.min(7, ar + 1);
-          if (!chessBoard[nr][ac] || chessBoard[nr][ac] === chessBoard[nr][ac].toUpperCase()) {
-            chessBoard[nr][ac] = chessBoard[ar][ac];
-            chessBoard[ar][ac] = '';
-          }
-        }
+        makeChessAIMove();
         renderChessGrid();
       }
     }
