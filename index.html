@@ -407,9 +407,16 @@
       if (db && fbUser) {
         try {
           await setDoc(doc(getTownFeedCollectionRef(), entry.id), entry);
+          entry.syncStatus = 'synced';
         } catch (err) {
-          console.warn('Feed sync warning:', err);
+          entry.syncStatus = 'failed';
+          console.error('Feed sync failed:', err);
+          showToast('소식통 서버 저장에 실패했습니다. Firebase Firestore 규칙에서 town_feed 읽기/생성을 허용했는지 확인해 주세요.', 'rose');
         }
+      } else {
+        entry.syncStatus = 'offline';
+        console.warn('Feed was saved locally only: Firebase database or authenticated user is unavailable.');
+        showToast('소식통이 이 기기에만 저장되었습니다. Firebase 로그인/연결 상태를 확인해 주세요.', 'rose');
       }
       if (currentUser && activeTab === 'ranking') {
         renderRankingView();
@@ -523,7 +530,12 @@
           saveLocalFeed(townLiveFeed);
           if (currentUser && activeTab === 'ranking') renderRankingView();
         },
-        (err) => console.warn('Feed snapshot error:', err)
+        (err) => {
+          console.error('Feed snapshot error:', err);
+          if (currentUser && activeTab === 'ranking') {
+            showToast('소식통을 서버에서 불러오지 못했습니다. Firestore town_feed 읽기 권한을 확인해 주세요.', 'rose');
+          }
+        }
       );
     }
 
