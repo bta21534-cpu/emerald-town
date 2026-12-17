@@ -1529,7 +1529,7 @@
                     return `
                       <tr class="${member.nickname === currentUser.nickname ? 'bg-amber-50' : 'hover:bg-slate-50'}">
                         <td class="p-3 font-black text-slate-900">${escapeProfileText(member.nickname)} ${isAdminUser(member.nickname) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-300 text-amber-950 text-[10px]">관리자</span>' : ''}</td><td class="p-3 whitespace-nowrap">${member.lastSeenAt&&Date.now()-member.lastSeenAt<65000?'<b class="text-emerald-700">● 온라인</b>':'<b class="text-slate-400">○ 오프라인</b>'}</td><td class="p-3">${member.hospital?.hospitalized?'🏥 입원 중':'퇴원'}</td>
-                        <td class="p-3"><button onclick="window.adminSelectMember(${nickArg})" class="rounded-lg px-3 py-2 bg-sky-700 text-white font-bold whitespace-nowrap">상세 보기</button></td>
+                        <td class="p-3"><button type="button" data-admin-member="${encodeURIComponent(member.nickname)}" class="rounded-lg px-3 py-2 bg-sky-700 text-white font-bold whitespace-nowrap">상세 보기</button></td>
                         <td class="p-3 font-extrabold text-emerald-700 whitespace-nowrap">${formatKRW(member.gold)}</td>
                         <td class="p-3 font-bold text-sky-700 whitespace-nowrap">${stamina}/${maxStamina}</td>
                         <td class="p-3 text-slate-600">${escapeProfileText(member.job?.title || '무직')} · ${member.license?.practicalPassed ? '면허 보유' : '미취득'}</td>
@@ -1562,6 +1562,13 @@
           </section>
         </div>
       `;
+      container.onclick = (event) => {
+        const button = event.target.closest('[data-admin-member]');
+        if (!button || !container.contains(button)) return;
+        event.preventDefault();
+        const nickname = decodeURIComponent(button.getAttribute('data-admin-member') || '');
+        adminSelectMember(nickname);
+      };
     }
 
     function renderProfileView() {
