@@ -478,7 +478,7 @@
             currentUser.gold = serverSelf.gold;
             currentUser.stamina = serverSelf.stamina;
             currentUser.maxStamina = serverSelf.maxStamina;
-            currentUser.license = serverSelf.license;
+            currentUser.license = normalizeLicenseData(serverSelf.license);
             currentUser.cars = Array.isArray(serverSelf.cars) ? serverSelf.cars : currentUser.cars;
             currentUser.equippedCar = serverSelf.equippedCar || currentUser.equippedCar;
             currentUser.carGiftHistory = Array.isArray(serverSelf.carGiftHistory) ? serverSelf.carGiftHistory : (currentUser.carGiftHistory || []);
@@ -1395,6 +1395,21 @@
       }
       const fallbackEmoji = userObj?.job?.icon || '🧑🏻‍💼';
       return `<div class="${sizeClass} rounded-2xl bg-gradient-to-br from-sky-100 to-emerald-100 border-2 border-white shadow-sm flex items-center justify-center ${textClass}">${fallbackEmoji}</div>`;
+    }
+
+    function normalizeLicenseData(license) {
+      const source = license && typeof license === 'object' ? license : {};
+      return {
+        writtenPassed: Boolean(source.writtenPassed),
+        practicalPassed: Boolean(source.practicalPassed),
+        issuedDate: source.issuedDate || null,
+        secondClassPracticalPassed: Boolean(source.secondClassPracticalPassed),
+        secondClassIssuedDate: source.secondClassIssuedDate || null,
+        specialWrittenPassed: Boolean(source.specialWrittenPassed),
+        specialPracticalPassed: Boolean(source.specialPracticalPassed),
+        specialIssuedDate: source.specialIssuedDate || null,
+        ...source
+      };
     }
 
     function buildDriverLicenseCardHtml(targetUser) {
@@ -3490,6 +3505,7 @@
 
     function renderGarageView() {
       const container = document.getElementById('view-garage');
+      currentUser.license = normalizeLicenseData(currentUser.license);
       const lic = currentUser.license;
 
       container.innerHTML = `
@@ -3534,6 +3550,7 @@
       const box = document.getElementById('garage-sub-content');
       if (!box) return;
       const u = currentUser;
+      u.license = normalizeLicenseData(u.license);
       const care = u.carCare || { fuel: 100, condition: 100, cleanliness: 100, insured: false };
       const selectedRoute = DRIVING_ROUTES.find(r => r.id === u.selectedRouteId) || DRIVING_ROUTES[0];
 
@@ -3893,6 +3910,7 @@
         if (checked && Number(checked.value) === item.ans) correct++;
       });
       if (correct >= 4) {
+        currentUser.license = normalizeLicenseData(currentUser.license);
         currentUser.license.writtenPassed = true;
         saveCurrentUser();
         showToast(`🎉 학과 필기시험 합격! (${correct}/5 정답)`, 'emerald');
@@ -4205,6 +4223,7 @@ function practicalMoveLeft() {
     function startRoadDrive(){
       if(currentUser?.hospital?.hospitalized){showToast('입원 중에는 운전할 수 없습니다.','rose');return;}
       if(currentUser.equippedCar?.licenseType==='special'){showToast('특수 차량은 공사 현장에서만 운행할 수 있습니다.','amber');return;}
+      currentUser.license = normalizeLicenseData(currentUser.license);
       if(!currentUser.license.practicalPassed&&!currentUser.license.secondClassPracticalPassed){showToast('운전면허 인증증 취득 후 도로에 진입할 수 있습니다.','amber');return;}
       if(!currentUser.equippedCar){showToast('차량을 먼저 선택해 주세요.','amber');return;}
       const care=currentUser.carCare||(currentUser.carCare={fuel:100,condition:100,cleanliness:100,insured:false});
