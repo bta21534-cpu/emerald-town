@@ -3519,7 +3519,7 @@
               </div>
               <div class="flex flex-wrap gap-2 w-full md:w-auto">
                 <button onclick="startRoadDrive()" class="btn-gradient px-5 py-3.5 rounded-2xl text-xs font-extrabold shadow-lg flex-1 md:flex-none">
-                  🛣️ [${selectedRoute.name}] WASD/터치 드라이브
+                  🛣️ [${selectedRoute.name}] 방향 버튼 드라이브
                 </button>
               </div>
             </div>
@@ -3528,16 +3528,16 @@
             <!-- Live Interactive Road Driving Canvas (shown when active) -->
             <div id="road-drive-box" class="hidden glass-card rounded-3xl p-5 space-y-3 border-2 border-sky-300">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-black text-sky-900">🛣️ 실시간 도로 주행 중 (PC: W가속 / S전·후진 전환 / Space감속 / A·D좌우 · 모바일: 하단 터치 조작)</span>
+                <span class="text-xs font-black text-sky-900">🛣️ 실시간 도로 주행 중 (좌·우 방향 버튼으로 조향 · 가속 및 브레이크 버튼)</span>
                 <span class="text-xs font-black text-emerald-700">진행률: <span id="road-progress-text">0%</span> · 안전점수: <span id="road-score-text">100점</span></span>
               </div>
               <canvas id="road-drive-canvas" class="w-full h-[360px] sm:h-[460px] rounded-2xl border border-slate-700 bg-slate-900"></canvas>
               <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 max-w-2xl mx-auto">
-                <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">◀ 왼쪽 조향</button>
+                <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">◀ 좌회전</button>
                 <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-800 text-white font-black text-xs shadow">▲ 가속</button>
                 <button onclick="practicalReverse()" class="py-3.5 rounded-2xl bg-indigo-600 active:bg-indigo-800 text-white font-black text-xs shadow">↔ 전·후진</button>
                 <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3.5 rounded-2xl bg-amber-500 active:bg-amber-700 text-white font-black text-xs shadow">■ 브레이크</button>
-                <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">오른쪽 조향 ▶</button>
+                <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">우회전 ▶</button>
               </div>
             </div>
 
@@ -3840,40 +3840,31 @@
       if(!canvas)return;
       const rect=canvas.getBoundingClientRect(),w=Math.max(320,Math.floor(rect.width||360)),H=Math.max(240,Math.floor(rect.height||420));
       if(canvas.width!==w||canvas.height!==H){canvas.width=w;canvas.height=H;}
-      const c=canvas.getContext('2d'),cx=w/2,route=DRIVING_ROUTES.find(x=>x.id===state.routeId)||DRIVING_ROUTES[0],coast=route.id==='route_coast',city=route.id==='route_sky50';
-      const poly=(p,fill,stroke)=>{c.beginPath();p.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke();}};
-      const roadW=w*.66,left=cx-roadW/2,right=cx+roadW/2,scroll=((state.roadScroll||0)*8)%76;
-      const bg=c.createLinearGradient(0,0,w,H);bg.addColorStop(0,coast?'#78b8a0':'#78936d');bg.addColorStop(1,coast?'#2b8198':'#486d4d');c.fillStyle=bg;c.fillRect(0,0,w,H);
-      // roadside scenery: compact blocks and trees with raised shadows for a 2.5D look
-      for(let i=0;i<12;i++){const y=((i*83+scroll*1.5)%(H+80))-40,side=i%2?-1:1,x=cx+side*(roadW*.62+(i%3)*w*.035),z=.65+(y/H)*.45;
-        if(city){c.fillStyle='rgba(0,0,0,.18)';c.fillRect(x-15*z+3,y-24*z+4,30*z,48*z);c.fillStyle=['#c5d0d2','#9eafb7','#d4c8b5'][i%3];c.fillRect(x-15*z,y-24*z,30*z,48*z);c.fillStyle='#526a78';c.fillRect(x-9*z,y-15*z,5*z,7*z);c.fillRect(x+3*z,y-15*z,5*z,7*z);c.fillRect(x-9*z,y,5*z,7*z);c.fillRect(x+3*z,y,5*z,7*z);}
-        else{c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x+3,y+5,13*z,8*z,0,0,Math.PI*2);c.fill();c.fillStyle=i%2?'#276b47':'#397d4d';c.beginPath();c.arc(x,y-5*z,13*z,0,Math.PI*2);c.fill();c.fillStyle='#7c6242';c.fillRect(x-2*z,y,4*z,12*z);}
+      const c=canvas.getContext('2d'),cx=w/2,route=DRIVING_ROUTES.find(x=>x.id===state.routeId)||DRIVING_ROUTES[0];
+      const routeKey=String(route.id||'').toLowerCase(),coast=/coast|sea|beach|ocean/.test(routeKey),city=/sky50|city|urban|town/.test(routeKey),mountain=/mount|hill|forest|country/.test(routeKey);
+      const speed=Math.max(0,state.speed||0),scroll=((state.roadScroll||0)*5)%120,steer=state.steer||0;
+      const sky=c.createLinearGradient(0,0,0,H*.72);
+      if(coast){sky.addColorStop(0,'#65bce8');sky.addColorStop(.65,'#c4e7ed');sky.addColorStop(1,'#d6e8d9');}
+      else if(city){sky.addColorStop(0,'#79b8e8');sky.addColorStop(.68,'#d7e7ed');sky.addColorStop(1,'#b8c9c7');}
+      else{sky.addColorStop(0,'#6da6d5');sky.addColorStop(.68,'#d9e6dc');sky.addColorStop(1,'#9fb98d');}
+      c.fillStyle=sky;c.fillRect(0,0,w,H);
+      c.fillStyle='rgba(255,245,205,.82)';c.beginPath();c.arc(w*.82,H*.13,Math.max(13,w*.035),0,Math.PI*2);c.fill();
+      if(coast){c.fillStyle='#4c9caf';c.fillRect(0,H*.48,w,H*.2);c.fillStyle='#d6c49a';c.fillRect(0,H*.62,w,H*.1);}
+      else if(mountain){for(let i=0;i<7;i++){const x=i*w/6;c.fillStyle=i%2?'#718d78':'#8aa18a';c.beginPath();c.moveTo(x-w*.12,H*.58);c.lineTo(x+w*.08,H*(.28+(i%3)*.06));c.lineTo(x+w*.3,H*.58);c.closePath();c.fill();}}
+      else{c.fillStyle=city?'#879ca5':'#91a982';c.fillRect(0,H*.49,w,H*.17);if(city){for(let i=0;i<14;i++){const bw=w*.035+(i%3)*w*.012,bh=H*(.1+(i%5)*.035),x=i*w/13-bw/2;c.fillStyle=['#82939b','#a5b3b8','#697f8a'][i%3];c.fillRect(x,H*.49-bh,bw,bh);}}}
+      for(let i=0;i<18;i++){const depth=((i*67+scroll*1.8)%(H*.72))/(H*.72),y=H*(.47+depth*.52),z=.18+depth*1.35,side=i%2?-1:1;const laneEdge=w*(.18+depth*.36),x=cx+side*(laneEdge+w*.035);
+        if(city){const bw=(12+(i%3)*5)*z,bh=(35+(i%4)*17)*z;c.fillStyle='rgba(20,30,40,.16)';c.fillRect(x-bw/2+4*z,y-bh+5*z,bw,bh);c.fillStyle=['#aab8bd','#c8c4b7','#8298a2'][i%3];c.fillRect(x-bw/2,y-bh,bw,bh);c.fillStyle='#425e6b';for(let wy=0;wy<3;wy++)c.fillRect(x-bw*.28,y-bh+8*z+wy*9*z,4*z,5*z);}
+        else{c.fillStyle='rgba(25,45,30,.2)';c.beginPath();c.ellipse(x+3*z,y+4*z,12*z,5*z,0,0,Math.PI*2);c.fill();c.fillStyle=coast?'#367d62':(mountain?'#315e42':'#3e7b49');c.beginPath();c.arc(x,y-7*z,10*z,0,Math.PI*2);c.fill();c.fillStyle='#755b3b';c.fillRect(x-2*z,y-5*z,4*z,14*z);}
       }
-      // road slab, shoulders and lane markings
-      c.fillStyle='#b6b4a5';c.fillRect(left-roadW*.045,0,roadW*.045,H);c.fillRect(right,0,roadW*.045,H);
-      c.fillStyle='#30383d';c.fillRect(left,0,roadW,H);
-      c.fillStyle='#414a50';c.fillRect(left+roadW*.018,0,roadW*.964,H);
-      c.strokeStyle='#e8e2ca';c.lineWidth=Math.max(2,w*.006);c.setLineDash([]);c.beginPath();c.moveTo(left+roadW*.025,0);c.lineTo(left+roadW*.025,H);c.moveTo(right-roadW*.025,0);c.lineTo(right-roadW*.025,H);c.stroke();
-      c.strokeStyle='#e8dfb9';c.lineWidth=Math.max(2,w*.005);c.setLineDash([H*.045,H*.035]);c.lineDashOffset=-scroll;
-      for(let lane=1;lane<=2;lane++){const x=left+roadW*lane/3;c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke();}c.setLineDash([]);
-      const drawCar=(x,y,scale,color,isPlayer=false)=>{
-        c.save();c.translate(x,y);c.scale(scale,scale);
-        c.fillStyle='rgba(0,0,0,.34)';c.beginPath();c.ellipse(3,7,20,34,0,0,Math.PI*2);c.fill();
-        // wheels and body shell
-        c.fillStyle='#101820';for(const wx of [-17,13]){c.fillRect(wx,-24,5,15);c.fillRect(wx,12,5,15);}
-        c.fillStyle=color; c.beginPath();c.moveTo(-13,-34);c.quadraticCurveTo(-19,-29,-19,-17);c.lineTo(-19,22);c.quadraticCurveTo(-18,34,-10,37);c.lineTo(10,37);c.quadraticCurveTo(18,34,19,22);c.lineTo(19,-17);c.quadraticCurveTo(19,-29,13,-34);c.closePath();c.fill();c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1.5;c.stroke();
-        // hood, windshield, roof and rear glass
-        c.fillStyle=isPlayer?'#9dc8d8':'#243f52';c.beginPath();c.moveTo(-13,-24);c.lineTo(13,-24);c.lineTo(11,-8);c.lineTo(-11,-8);c.closePath();c.fill();
-        c.fillStyle=isPlayer?'#d5e5eb':'#6d98a9';c.beginPath();c.moveTo(-11,-5);c.lineTo(11,-5);c.lineTo(10,13);c.lineTo(-10,13);c.closePath();c.fill();
-        c.fillStyle='rgba(20,34,44,.82)';c.fillRect(-11,15,22,9);
-        c.fillStyle='#fff1c5';c.fillRect(-14,-32,7,3);c.fillRect(7,-32,7,3);c.fillStyle='#f05249';c.fillRect(-14,31,7,3);c.fillRect(7,31,7,3);
-        if(isPlayer){c.fillStyle='rgba(255,255,255,.28)';c.fillRect(-7,-29,14,3);}
-        c.restore();
-      };
-      (state.obstacles||[]).forEach(o=>{const depth=Math.max(0,Math.min(1,(Number(o.y)||0)/270)),y=H*(.16+depth*.62),laneX=left+roadW*(o.lane+.5)/3;drawCar(laneX,y,.34+depth*.52,['#e8edf0','#c9483e','#d8b04c','#527fa9'][Math.abs(o.lane)%4]);});
-      const playerX=cx+(state.steer||0)*roadW*.27,playerY=H*.83;
-      drawCar(playerX,playerY,1.02,currentUser?.equippedCar?.paintColor||'#263746',true);
-      c.fillStyle='rgba(8,17,28,.78)';c.fillRect(10,10,158,42);c.fillStyle='#fff';c.font='bold 12px system-ui';c.textAlign='left';c.fillText(Math.round(state.speed||0)+' km/h',18,27);c.font='10px system-ui';c.fillText(route.name+' · 탑뷰 2.5D',18,43);
+      const horizon=H*.49,roadTop=w*.105,roadBottom=w*.91,roadShift=steer*w*.045;
+      c.fillStyle=coast?'#d2c39b':'#8a927e';c.beginPath();c.moveTo(cx-roadTop*.62+roadShift*.2,horizon);c.lineTo(cx+roadTop*.62+roadShift*.2,horizon);c.lineTo(cx+roadBottom*.62+roadShift,H);c.lineTo(cx-roadBottom*.62+roadShift,H);c.closePath();c.fill();
+      c.fillStyle='#343b40';c.beginPath();c.moveTo(cx-roadTop/2+roadShift*.2,horizon);c.lineTo(cx+roadTop/2+roadShift*.2,horizon);c.lineTo(cx+roadBottom/2+roadShift,H);c.lineTo(cx-roadBottom/2+roadShift,H);c.closePath();c.fill();
+      c.strokeStyle='#eee8cf';c.lineWidth=2;c.beginPath();c.moveTo(cx-roadTop/2+roadShift*.2,horizon);c.lineTo(cx-roadBottom/2+roadShift,H);c.moveTo(cx+roadTop/2+roadShift*.2,horizon);c.lineTo(cx+roadBottom/2+roadShift,H);c.stroke();
+      for(let lane=1;lane<=2;lane++){const xTop=cx-roadTop/2+roadTop*lane/3+roadShift*.2,xBottom=cx-roadBottom/2+roadBottom*lane/3+roadShift;for(let j=0;j<9;j++){const p=((j/9)+(scroll/120/9))%1,y1=horizon+(H-horizon)*p,y2=horizon+(H-horizon)*Math.min(1,p+.035),ratio=(y1-horizon)/(H-horizon),xx=cx+(xTop-cx)*(1-ratio)+(xBottom-cx)*ratio,ww=1+ratio*3;c.strokeStyle='#eee5c5';c.lineWidth=ww;c.beginPath();c.moveTo(xx,y1);c.lineTo(xx+(xBottom-xTop)*.035,y2);c.stroke();}}
+      const drawCar=(x,y,scale,color,isPlayer=false)=>{c.save();c.translate(x,y);c.scale(scale,scale);c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.ellipse(2,8,24,12,0,0,Math.PI*2);c.fill();c.fillStyle='#101820';c.fillRect(-23,-8,7,20);c.fillRect(16,-8,7,20);c.fillStyle=color;c.beginPath();c.moveTo(-19,8);c.lineTo(-16,-14);c.quadraticCurveTo(-13,-24,0,-25);c.quadraticCurveTo(13,-24,16,-14);c.lineTo(20,8);c.quadraticCurveTo(19,18,10,20);c.lineTo(-10,20);c.quadraticCurveTo(-19,18,-19,8);c.fill();c.fillStyle=isPlayer?'#9dbdc9':'#344f61';c.beginPath();c.moveTo(-12,-12);c.quadraticCurveTo(0,-20,12,-12);c.lineTo(14,1);c.lineTo(-14,1);c.closePath();c.fill();c.fillStyle='#f8e8b0';c.fillRect(-15,12,7,3);c.fillRect(8,12,7,3);c.fillStyle='#e84d43';c.fillRect(-15,-3,6,3);c.fillRect(9,-3,6,3);c.restore();};
+      (state.obstacles||[]).forEach(o=>{const depth=Math.max(0,Math.min(1,(Number(o.y)||0)/270)),y=horizon+depth*(H*.36),perspective=.22+depth*.95,lane=(o.lane-1)*.29,x=cx+lane*w*perspective+roadShift*depth;drawCar(x,y,perspective*.7,['#e8edf0','#c9483e','#d8b04c','#527fa9'][Math.abs(o.lane)%4]);});
+      drawCar(cx+steer*w*.105,H*.88,1.65,currentUser?.equippedCar?.paintColor||'#263746',true);
+      c.fillStyle='rgba(8,17,28,.76)';c.fillRect(10,10,Math.min(190,w*.52),48);c.fillStyle='#fff';c.font='bold 12px system-ui';c.textAlign='left';c.fillText(Math.round(speed)+' km/h',18,28);c.font='10px system-ui';c.fillText(route.name+' · 주행 시뮬레이터',18,45);
     }
 
     const road3DScenes=new WeakMap();let threeModulePromise=null;
@@ -3934,13 +3925,14 @@ function practicalMoveLeft() {
       closeRoadCockpit(false);
       const panel=document.createElement('div');panel.id='road-cockpit-screen';
       panel.style.cssText='position:fixed;inset:0;z-index:10000;background:#071321;color:white;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);overflow:hidden';
-      panel.innerHTML=`<header class="flex items-center justify-between py-2 shrink-0"><div><b>🚘 운전석</b><span class="ml-2 text-[10px] text-sky-200">2.5D 시점 · ${title}</span></div><button onclick="closeRoadCockpit()" class="rounded-xl bg-rose-600 px-3 py-2 text-xs font-black">나가기 ✕</button></header>
+      panel.innerHTML=`<header class="flex items-center justify-between py-2 shrink-0"><div><b>🚘 주행 시뮬레이터</b><span class="ml-2 text-[10px] text-sky-200">전방 시뮬레이터 시점 · ${title}</span></div><button onclick="closeRoadCockpit()" class="rounded-xl bg-rose-600 px-3 py-2 text-xs font-black">나가기 ✕</button></header>
       <div class="flex justify-between gap-1 text-[11px] sm:text-xs font-bold bg-slate-800 rounded-xl px-3 py-2 shrink-0"><span id="cockpit-speed">0 km/h</span><span id="cockpit-progress">진행 0%</span><span id="cockpit-score">안전 100점</span><span id="cockpit-stamina">체력 300</span></div>
       <canvas id="road-cockpit-canvas" class="w-full flex-1 min-h-0 rounded-2xl border border-sky-300/40 my-2" style="height:55vh;touch-action:none"></canvas>
-      <div id="cockpit-controls" class="grid grid-cols-[1fr_1fr_1fr] gap-3 items-center pb-2 shrink-0">
-        <div class="flex flex-col items-center gap-1"><div id="cockpit-steering-wheel" onpointerdown="startRoadSteering(event)" onpointermove="moveRoadSteering(event)" onpointerup="endRoadSteering(event)" onpointercancel="endRoadSteering(event)" class="w-[min(27vw,112px)] h-[min(27vw,112px)] rounded-full border-[10px] border-slate-500 bg-slate-800 flex items-center justify-center text-5xl font-black select-none" style="touch-action:none;transition:transform .04s linear">✥</div><span class="text-[10px] font-bold text-sky-100">핸들 직접 조작</span></div>
-        <div class="flex flex-col gap-2"><button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="rounded-2xl bg-amber-500 active:bg-amber-600 py-4 font-black text-sm shadow-lg">■ 브레이크</button><button onclick="closeRoadCockpit()" class="rounded-xl bg-rose-700 py-2 text-xs font-black">주행 종료</button></div>
-        <div class="flex flex-col gap-2"><button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="rounded-2xl bg-emerald-600 active:bg-emerald-700 py-4 font-black text-sm shadow-lg">▲ 가속 페달</button><span class="text-center text-[10px] text-sky-100">누르는 동안 가속</span></div>
+      <div id="cockpit-controls" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pb-2 shrink-0">
+        <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointerleave="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="rounded-2xl bg-sky-600 active:bg-sky-800 py-4 font-black text-sm shadow-lg">◀ 좌회전</button>
+        <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointerleave="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="rounded-2xl bg-sky-600 active:bg-sky-800 py-4 font-black text-sm shadow-lg">우회전 ▶</button>
+        <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="rounded-2xl bg-amber-500 active:bg-amber-700 py-4 font-black text-sm shadow-lg">■ 브레이크</button>
+        <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="rounded-2xl bg-emerald-600 active:bg-emerald-800 py-4 font-black text-sm shadow-lg">▲ 가속</button>
       </div>`;
       document.body.appendChild(panel);
       const roadCanvas=panel.querySelector('#road-cockpit-canvas');
