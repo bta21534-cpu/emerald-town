@@ -1257,6 +1257,45 @@
         }
 
         if (!fbUser) throw new Error('Firebase 계정 인증이 완료되지 않았습니다.');
+        // Restore the administrator's reported pre-incident balance, but never reduce a higher saved balance.
+        const adminRestoreUid = 'aSwHAZ5yqYWWU6FfWLaPXyGWhrX2';
+        const adminRestoreEmail = 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
+        const adminRestoreFloor = 33000000;
+        if (currentUser.nickname === '한시화 32' &&
+            fbUser.uid === adminRestoreUid &&
+            String(fbUser.email || '').trim().toLowerCase() === adminRestoreEmail.toLowerCase() &&
+            db && typeof runTransaction === 'function' && !cloudProfileWriteBlocked) {
+          try {
+            const restoredBalance = await runTransaction(db, async (transaction) => {
+              const playerRef = getPlayerDocRef('한시화 32');
+              const playerSnap = await transaction.get(playerRef);
+              const saved = playerSnap.exists() ? playerSnap.data() : {};
+              const savedGold = Number.isSafeInteger(saved.gold) && saved.gold >= 0
+                ? saved.gold
+                : (Number.isSafeInteger(currentUser.gold) && currentUser.gold >= 0 ? currentUser.gold : 0);
+              const nextGold = Math.max(savedGold, adminRestoreFloor);
+              if (nextGold > savedGold) {
+                const history = Array.isArray(saved.goldGrantHistory) ? saved.goldGrantHistory.slice(-99) : [];
+                history.push({
+                  amount: nextGold - savedGold,
+                  reason: '관리자 잔액 복원(사용자 확인: 약 3,300만 원)',
+                  type: 'admin_balance_restore',
+                  timestamp: Date.now(),
+                  restoredBy: 'verified_admin'
+                });
+                transaction.set(playerRef, { nickname: '한시화 32', gold: nextGold, goldGrantHistory: history }, { merge: true });
+              }
+              return nextGold;
+            });
+            currentUser.gold = restoredBalance;
+            allServerUsersMap[currentUser.nickname] = currentUser;
+            saveLocalUsers(allServerUsersMap);
+            console.info('Verified administrator balance restored/verified:', restoredBalance);
+          } catch (restoreError) {
+            console.error('Administrator balance restoration did not complete:', restoreError);
+            showToast('관리자 잔액 복원은 아직 완료되지 않았습니다. Firebase 관리자 권한을 확인해 주세요.', 'rose');
+          }
+        }
         delete currentUser.password;
         currentUser.ownerUid = fbUser.uid;
         try { localStorage.setItem(LOGIN_SESSION_KEY, currentUser.nickname); } catch (storageError) {}
