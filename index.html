@@ -1420,30 +1420,50 @@
     }
 
     function enterGameCenter(welcomeMsg) {
-      // Reveal the authenticated app shell first. Rendering errors must not undo sign-in.
+      // Make the authenticated app shell visible synchronously before optional UI work.
       const authScreen = document.getElementById('auth-screen');
       const appShell = document.getElementById('app-shell');
-      if (authScreen) authScreen.classList.add('hidden');
-      if (appShell) appShell.classList.remove('hidden');
-      townAudio.mount(); townAudio.ensure(); townAudio.setScene('ambient');
+      if (authScreen) {
+        authScreen.classList.add('hidden');
+        authScreen.style.setProperty('display', 'none', 'important');
+        authScreen.setAttribute('aria-hidden', 'true');
+      }
+      if (appShell) {
+        appShell.classList.remove('hidden');
+        appShell.style.setProperty('display', 'flex', 'important');
+        appShell.setAttribute('aria-hidden', 'false');
+      }
+      // Never allow audio, header, or a heavy first-view renderer to reverse a successful login.
+      try { townAudio.mount(); townAudio.ensure(); townAudio.setScene('ambient'); }
+      catch (audioError) { console.warn('Post-login audio initialization warning:', audioError); }
       try { updateTopHeader(); }
       catch (headerError) { console.warn('Post-login header render warning:', headerError); }
-      try {
-        switchMainTab('ranking');
-      } catch (rankingError) {
-        console.warn('Main plaza render warning; falling back to home:', rankingError);
-        try { switchMainTab('home'); }
-        catch (homeError) {
-          console.error('Main view render failed:', homeError);
-          document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
-          const fallbackView = document.getElementById('view-ranking');
-          if (fallbackView) fallbackView.classList.remove('hidden');
-          activeTab = 'ranking';
+      let openedMainView = false;
+      for (const tab of ['home', 'ranking', 'profile']) {
+        try {
+          switchMainTab(tab);
+          openedMainView = true;
+          break;
+        } catch (renderError) {
+          console.warn('Initial '+tab+' view failed; trying a simpler main view:', renderError);
         }
+      }
+      if (!openedMainView) {
+        document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
+        const fallbackView = document.getElementById('view-home') || document.getElementById('view-ranking') || document.getElementById('view-profile');
+        if (fallbackView) fallbackView.classList.remove('hidden');
+        activeTab = fallbackView?.id?.replace('view-','') || 'home';
       }
       try { startMemberPresence(); }
       catch (presenceError) { console.warn('Post-login presence warning:', presenceError); }
-      showToast(welcomeMsg, 'emerald');
+      try { showToast(welcomeMsg, 'emerald'); }
+      catch (toastError) { console.warn('Post-login notification warning:', toastError); }
+      // Re-assert visibility after renderers that may update surrounding layout.
+      if (authScreen) authScreen.style.setProperty('display', 'none', 'important');
+      if (appShell) {
+        appShell.classList.remove('hidden');
+        appShell.style.setProperty('display', 'flex', 'important');
+      }
     }
 
     async function logoutUser() {
