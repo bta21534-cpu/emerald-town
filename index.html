@@ -56,6 +56,12 @@
     @keyframes petWalkBob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
     .pet-walk-figure { display:inline-block; animation:petWalkBob .7s ease-in-out infinite; }
     .pet-leash { display:inline-block; width:26px; border-top:2px dashed #64748b; transform:translateY(-5px); }
+    @keyframes casinoReelGlow{0%,100%{box-shadow:inset 0 0 8px #0ea5e933}50%{box-shadow:inset 0 0 22px #10b98188}}
+    @keyframes casinoLeverPull{0%{transform:rotate(0)}35%{transform:rotate(28deg)}100%{transform:rotate(0)}}
+    .casino-reel{min-width:0;display:flex;align-items:center;justify-content:center;min-height:88px;border:3px solid #d1fae5;border-radius:18px;background:linear-gradient(180deg,#fff,#e0f2fe 48%,#fff);font-size:clamp(2.2rem,10vw,3.8rem);font-weight:900;overflow:hidden}
+    .casino-reel.spinning{animation:casinoReelGlow .32s ease-in-out infinite;background:linear-gradient(180deg,#dbeafe,#fff,#d1fae5)}
+    .casino-machine{background:linear-gradient(145deg,#064e3b,#0f766e 48%,#082f49);border:5px solid #fbbf24;border-radius:28px;padding:clamp(12px,4vw,22px);box-shadow:0 12px 30px #0f172a35}
+    .casino-lever{display:inline-block;transform-origin:50% 90%}.casino-lever.pull{animation:casinoLeverPull .45s ease-in-out}
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-200 selection:text-emerald-950">
@@ -5769,37 +5775,25 @@ function practicalMoveLeft() {
 
       if (activeCasinoGame === 'sea') {
         stage.innerHTML = `
-          <div class="text-center space-y-4 max-w-lg mx-auto">
-            <h3 class="text-lg font-black text-sky-950">🐋 바다 이야기 (대왕고래 출현 시 15배 잭팟!)</h3>
-            <div class="p-6 rounded-3xl bg-gradient-to-b from-sky-500 to-teal-700 text-white space-y-4 shadow-inner">
-              <div id="sea-reels" class="grid grid-cols-3 gap-3 text-5xl bg-sky-950/40 p-4 rounded-2xl border border-sky-300/30">
-                <div id="sea-1">🐠</div>
-                <div id="sea-2">🐬</div>
-                <div id="sea-3">🐢</div>
-              </div>
-              <p id="sea-msg" class="text-xs font-bold text-emerald-200">심해의 대왕고래(🐋) 3마리가 모이면 15배 초대박!</p>
+          <div class="text-center space-y-4 max-w-lg mx-auto"><h3 class="text-lg font-black text-sky-950">🐋 바다 이야기 · 해저 릴 머신</h3>
+            <div class="casino-machine text-white space-y-4"><div class="text-xs font-black tracking-widest text-amber-200">DEEP SEA TREASURE</div>
+              <div id="sea-reels" class="grid grid-cols-3 gap-2 sm:gap-3 p-3 rounded-2xl bg-sky-950/70">
+                <div id="sea-1" class="casino-reel">🐠</div><div id="sea-2" class="casino-reel">🐬</div><div id="sea-3" class="casino-reel">🐢</div>
+              </div><p id="sea-msg" class="text-sm font-black text-amber-200">🐋 대왕고래 3개가 모이면 15배 잭팟!</p>
+              <button id="sea-play-button" onclick="playSeaStory()" class="btn-gradient px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg"><span id="sea-lever" class="casino-lever">🎣</span> 레버 당기기 · ${formatKRW(casinoBet)} · ⚡-10</button>
             </div>
-            <button onclick="playSeaStory()" class="btn-gradient px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg">
-              🌊 바다 이야기 시작 (${formatKRW(casinoBet)} · ⚡-10)
-            </button>
-            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🐋 바다 이야기 당첨 족보</b><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 text-xs"><div class="bg-white rounded-lg p-2">🐋🐋🐋 대왕고래 <b class="text-emerald-700">15배</b></div><div class="bg-white rounded-lg p-2">같은 그림 3개 <b class="text-emerald-700">6배</b></div><div class="bg-white rounded-lg p-2">같은 그림 2개 <b class="text-emerald-700">1.6배</b></div></div></div>
-          </div>
-        `;
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🐋 당첨 족보</b><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 text-xs"><div class="bg-white rounded-lg p-2">🐋🐋🐋 대왕고래 <b class="text-emerald-700">15배</b></div><div class="bg-white rounded-lg p-2">같은 그림 3개 <b class="text-emerald-700">6배</b></div><div class="bg-white rounded-lg p-2">같은 그림 2개 <b class="text-emerald-700">1.6배</b></div></div></div>
+          </div>`;
       } else if (activeCasinoGame === 'slots') {
         stage.innerHTML = `
-          <div class="text-center space-y-4 max-w-md mx-auto">
-            <h3 class="text-lg font-black text-sky-950">🎰 에메랄드 777 슈퍼 슬롯머신</h3>
-            <div class="grid grid-cols-3 gap-3 p-5 rounded-3xl bg-sky-50 border-2 border-emerald-300 text-5xl">
-              <div id="slot-1" class="bg-white py-4 rounded-2xl shadow-sm">7️⃣</div>
-              <div id="slot-2" class="bg-white py-4 rounded-2xl shadow-sm">💎</div>
-              <div id="slot-3" class="bg-white py-4 rounded-2xl shadow-sm">7️⃣</div>
-            </div>
-            <p class="text-xs text-slate-500">7️⃣7️⃣7️⃣ 잭팟: 20배 | 같은 그림 3개: 5배 | 2개 일치: 1.5배</p>
-            <button onclick="playSlotMachine()" class="btn-gradient px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg">
-              🎰 레버 당기기 (${formatKRW(casinoBet)} · ⚡-10)
-            </button>
-          </div>
-        `;
+          <div class="text-center space-y-4 max-w-md mx-auto"><h3 class="text-lg font-black text-sky-950">🎰 에메랄드 777 · 회전 슬롯머신</h3>
+            <div class="casino-machine space-y-4"><div class="text-xs font-black tracking-[.25em] text-amber-200">EMERALD JACKPOT</div>
+              <div class="grid grid-cols-3 gap-2 sm:gap-3 p-3 rounded-2xl bg-slate-950/80">
+                <div id="slot-1" class="casino-reel">🍒</div><div id="slot-2" class="casino-reel">🔔</div><div id="slot-3" class="casino-reel">💎</div>
+              </div><p id="slot-msg" class="text-sm font-black text-amber-200">릴이 순서대로 멈추며 당첨 그림을 결정합니다.</p>
+              <button id="slot-play-button" onclick="playSlotMachine()" class="btn-gradient px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg"><span id="slot-lever" class="casino-lever">🕹️</span> 레버 당기기 · ${formatKRW(casinoBet)} · ⚡-10</button>
+            </div><p class="text-xs text-slate-600">7️⃣7️⃣7️⃣ 잭팟: 20배 · 같은 그림 3개: 5배 · 같은 그림 2개: 1.5배</p>
+          </div>`;
       } else if (activeCasinoGame === 'horse') {
         const horses = ['1번 에메랄드킹', '2번 블루썬더', '3번 화이트스톰', '4번 그린애로우', '5번 스카이윈드'];
         stage.innerHTML = `
@@ -6103,56 +6097,59 @@ function practicalMoveLeft() {
       else if(msg)msg.textContent='이번 패는 하이카드입니다. 다음 판에 도전하세요!';
     }
 
-    function playSeaStory() {
-      if (!consumeStamina(10, '🐋 바다 이야기')) return;
-      if (!spendGold(casinoBet, '🐋 바다 이야기 베팅')) return;
-      townAudio.sound('spin');
-      const symbols = ['🐠', '🐡', '🐢', '🐬', '🦈', '🐋'];
-      const r1 = symbols[Math.floor(Math.random() * symbols.length)];
-      const r2 = symbols[Math.floor(Math.random() * symbols.length)];
-      const r3 = symbols[Math.floor(Math.random() * symbols.length)];
-      document.getElementById('sea-1').textContent = r1;
-      document.getElementById('sea-2').textContent = r2;
-      document.getElementById('sea-3').textContent = r3;
-
-      const msg = document.getElementById('sea-msg');
-      if (r1 === '🐋' && r2 === '🐋' && r3 === '🐋') {
-        const win = casinoBet * 15;
-        msg.textContent = `🚨 대왕고래 출현!! 15배 잭팟 (${formatKRW(win)}) 당첨!`;
-        addGold(win, '🐋 바다 이야기 대왕고래 잭팟!');
-        pushTownActivity('jackpot', '🚨', `<strong>${currentUser.nickname}</strong>님이 카지노 [바다 이야기]에서 대왕고래 15배 잭팟(<strong>${formatKRW(win)}</strong>)을 터트렸습니다!`);
-      } else if (r1 === r2 && r2 === r3) {
-        const win = casinoBet * 6;
-        msg.textContent = `🎉 해저 보물 3연속 일치! 6배 (${formatKRW(win)}) 당첨!`;
-        addGold(win, '🐬 바다 이야기 3연속 당첨');
-        pushTownActivity('jackpot', '🎰', `<strong>${currentUser.nickname}</strong>님이 [바다 이야기] 3연속 일치로 <strong>${formatKRW(win)}</strong> 잭팟에 당첨되었습니다!`);
-      } else if (r1 === r2 || r2 === r3 || r1 === r3) {
-        const win = Math.floor(casinoBet * 1.6);
-        msg.textContent = `✨ 해양 생물 페어! 1.6배 (${formatKRW(win)}) 회수!`;
-        addGold(win, '🐠 바다 이야기 페어 당첨');
-      } else {
-        msg.textContent = '아쉽습니다! 심해 어군이 지나갔습니다.';
-      }
+    let casinoReelsBusy = false;
+    function animateCasinoReels(ids, symbols, finalSymbols, duration=1100) {
+      const nodes=ids.map(id=>document.getElementById(id));
+      if(nodes.some(n=>!n))return Promise.resolve(false);
+      const timers=[];
+      nodes.forEach((node,index)=>{
+        node.classList.add('spinning');
+        timers[index]=setInterval(()=>{node.textContent=symbols[Math.floor(Math.random()*symbols.length)];},65+index*12);
+      });
+      return new Promise(resolve=>{
+        ids.forEach((id,index)=>setTimeout(()=>{
+          clearInterval(timers[index]);nodes[index].textContent=finalSymbols[index];nodes[index].classList.remove('spinning');
+          if(index===ids.length-1)resolve(true);
+        },duration+index*260));
+      });
     }
-
-    function playSlotMachine() {
-      if (!consumeStamina(10, '🎰 777 슬롯머신')) return;
-      if (!spendGold(casinoBet, '🎰 슬롯머신 베팅')) return;
+    async function playSeaStory() {
+      if(casinoReelsBusy)return;
+      if(!consumeStamina(10,'🐋 바다 이야기'))return;
+      if(!spendGold(casinoBet,'🐋 바다 이야기 베팅'))return;
+      casinoReelsBusy=true;
+      const button=document.getElementById('sea-play-button');if(button)button.disabled=true;
+      const lever=document.getElementById('sea-lever');if(lever){lever.classList.remove('pull');void lever.offsetWidth;lever.classList.add('pull');}
       townAudio.sound('spin');
-      const icons = ['🍒', '🍋', '🔔', '💎', '7️⃣'];
-      const s = [0, 1, 2].map(() => icons[Math.floor(Math.random() * icons.length)]);
-      document.getElementById('slot-1').textContent = s[0];
-      document.getElementById('slot-2').textContent = s[1];
-      document.getElementById('slot-3').textContent = s[2];
-      if (s[0] === '7️⃣' && s[1] === '7️⃣' && s[2] === '7️⃣') {
-        const win = casinoBet * 20;
-        addGold(win, '🎰 777 트리플 슈퍼 잭팟 (20배)!');
-        pushTownActivity('jackpot', '🎰', `<strong>${currentUser.nickname}</strong>님이 [777 슬롯머신]에서 슈퍼 잭팟 <strong>${formatKRW(win)}</strong>을 터트렸습니다!`);
-      } else if (s[0] === s[1] && s[1] === s[2]) {
-        const win = casinoBet * 5;
-        addGold(win, '💎 트리플 심볼 당첨 (5배)');
-        pushTownActivity('jackpot', '💎', `<strong>${currentUser.nickname}</strong>님이 슬롯머신 트리플 당첨으로 <strong>${formatKRW(win)}</strong>을 획득했습니다!`);
-      } else if (s[0] === s[1] || s[1] === s[2]) addGold(Math.floor(casinoBet * 1.5), '🍒 투 페어 당첨 (1.5배)');
+      const symbols=['🐠','🐡','🐢','🐬','🦈','🐋'];
+      const final=Array.from({length:3},()=>symbols[Math.floor(Math.random()*symbols.length)]);
+      const msg=document.getElementById('sea-msg');if(msg)msg.textContent='🌊 파도가 출렁입니다… 심해 그림 회전 중!';
+      await animateCasinoReels(['sea-1','sea-2','sea-3'],symbols,final,1100);
+      const [r1,r2,r3]=final;
+      if(r1==='🐋'&&r2==='🐋'&&r3==='🐋'){const win=casinoBet*15;msg.textContent=`🚨 대왕고래 15배 잭팟! ${formatKRW(win)}`;addGold(win,'🐋 바다 이야기 대왕고래 잭팟!');pushTownActivity('jackpot','🚨',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 대왕고래 잭팟 <strong>${formatKRW(win)}</strong> 당첨!`);}
+      else if(r1===r2&&r2===r3){const win=casinoBet*6;msg.textContent=`🎉 같은 그림 3개! 6배 ${formatKRW(win)}`;addGold(win,'🐬 바다 이야기 3연속 당첨');pushTownActivity('jackpot','🎰',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 3연속 당첨!`);}
+      else if(r1===r2||r2===r3||r1===r3){const win=Math.floor(casinoBet*1.6);msg.textContent=`✨ 해양 생물 페어! 1.6배 ${formatKRW(win)}`;addGold(win,'🐠 바다 이야기 페어 당첨');}
+      else msg.textContent='아쉽습니다! 심해 어군이 지나갔습니다.';
+      casinoReelsBusy=false;if(button)button.disabled=false;
+    }
+    async function playSlotMachine() {
+      if(casinoReelsBusy)return;
+      if(!consumeStamina(10,'🎰 777 슬롯머신'))return;
+      if(!spendGold(casinoBet,'🎰 슬롯머신 베팅'))return;
+      casinoReelsBusy=true;
+      const button=document.getElementById('slot-play-button');if(button)button.disabled=true;
+      const lever=document.getElementById('slot-lever');if(lever){lever.classList.remove('pull');void lever.offsetWidth;lever.classList.add('pull');}
+      townAudio.sound('spin');
+      const icons=['🍒','🍋','🔔','💎','7️⃣'];
+      const final=Array.from({length:3},()=>icons[Math.floor(Math.random()*icons.length)]);
+      const msg=document.getElementById('slot-msg');if(msg)msg.textContent='🎰 릴 회전 중… 그림이 차례대로 멈춥니다!';
+      await animateCasinoReels(['slot-1','slot-2','slot-3'],icons,final,950);
+      const [x,y,z]=final;
+      if(x==='7️⃣'&&y==='7️⃣'&&z==='7️⃣'){const win=casinoBet*20;msg.textContent=`🎉 777 슈퍼 잭팟! 20배 · ${formatKRW(win)}`;addGold(win,'🎰 777 트리플 슈퍼 잭팟 (20배)!');pushTownActivity('jackpot','🎰',`<strong>${currentUser.nickname}</strong>님이 777 슈퍼 잭팟 <strong>${formatKRW(win)}</strong> 당첨!`);}
+      else if(x===y&&y===z){const win=casinoBet*5;msg.textContent=`💎 트리플 심볼! 5배 · ${formatKRW(win)}`;addGold(win,'💎 트리플 심볼 당첨 (5배)');pushTownActivity('jackpot','💎',`<strong>${currentUser.nickname}</strong>님이 슬롯머신 트리플 당첨!`);}
+      else if(x===y||y===z||x===z){const win=Math.floor(casinoBet*1.5);msg.textContent=`🍒 페어 당첨! 1.5배 · ${formatKRW(win)}`;addGold(win,'🍒 페어 당첨 (1.5배)');}
+      else msg.textContent='이번에는 꽝입니다. 다시 레버를 당겨보세요!';
+      casinoReelsBusy=false;if(button)button.disabled=false;
     }
 
     function startHorseRace(pickedIdx) {
