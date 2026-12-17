@@ -3384,12 +3384,47 @@
       { id: 'sp_roller', tier: '특수차량', name: '도로 포장 롤러', price: 21000000, bonus: 420000, speed: '저속 작업형', icon: '🚜', licenseType: 'special' }
     ];
     REAL_CAR_GROUPS.forEach(group => group.cars.forEach(([id,name,modelType,marketPrice,maxSpeed,icon]) => {
+    REAL_CAR_GROUPS.push({ tier: '중저가', cars: [
+      ['hyundai_venue_2026','현대 베뉴 2026','소형 SUV',23500000,190,'🚙'],['kia_k4','기아 K4','준중형 세단',28500000,205,'🚘'],['toyota_corolla','토요타 코롤라','준중형 세단',32000000,200,'🚘'],['honda_civic','혼다 시빅','준중형 세단',34500000,215,'🚘'],['volkswagen_golf','폭스바겐 골프','해치백',39000000,225,'🚗'],['mini_cooper','미니 쿠퍼','프리미엄 소형차',42000000,220,'🚗']
+    ]});
+    REAL_CAR_GROUPS.push({ tier: '초고가', cars: [
+      ['aston_martin_db12','애스턴마틴 DB12','럭셔리 GT 쿠페',320000000,325,'🏎️'],['mclaren_750s','맥라렌 750S','슈퍼카',420000000,332,'🏎️'],['ferrari_purosangue','페라리 푸로산게','럭셔리 SUV',520000000,310,'🏁'],['bentley_flying_spur','벤틀리 플라잉스퍼','초호화 세단',480000000,285,'👑'],['mercedes_g63_2026','메르세데스-AMG G 63','럭셔리 SUV',280000000,240,'🚙'],['porsche_taycan_turbo_gt','포르쉐 타이칸 터보 GT','고성능 전기차',260000000,305,'⚡']
+    ]});
+
       const price = Math.round((marketPrice * 0.5) / 10000) * 10000;
       CARS_CATALOG.push({ id: 'real_' + id, tier: group.tier, name, modelType, marketPrice, price, bonus: Math.max(25000, Math.round(price * 0.018 / 1000) * 1000), speed: maxSpeed + ' km/h', icon, vehicleType: group.tier === '중고차' ? 'used' : 'new', priceBasis: 'market-price-50-percent' });
     }));
 
 
     function getDrivingVehicleProfile(car){
+    function setGarageVehicleCategory(category) { garageVehicleCategory = category; renderGarageSubContent(); }
+    function setGarageVehicleSort(sort) { garageVehicleSort = sort; renderGarageSubContent(); }
+    function openCarCustomize(carId) {
+      const car = currentUser?.cars?.find(item => item && item.id === carId);
+      if (!car) { showToast('꾸밀 차량을 찾을 수 없습니다.', 'rose'); return; }
+      const saved = car.customization || {};
+      const options = {
+        color: [['white','펄 화이트'],['black','미드나이트 블랙'],['green','에메랄드 그린'],['blue','오션 블루'],['red','루비 레드'],['silver','메탈릭 실버'],['orange','선셋 오렌지'],['purple','라벤더']],
+        wheels: [['standard','기본 휠'],['sport','스포츠 휠'],['luxury','럭셔리 휠'],['racing','레이싱 휠']],
+        tint: [['clear','투명 유리'],['light','라이트 틴트'],['dark','다크 틴트']],
+        spoiler: [['none','없음'],['lip','립 스포일러'],['sport','스포츠 스포일러'],['gt','GT 윙']],
+        decal: [['none','데칼 없음'],['racing','레이싱 스트라이프'],['carbon','카본 포인트'],['emerald','에메랄드 타운 데칼']]
+      };
+      const labels = {color:'차량 도장 색상',wheels:'휠 디자인',tint:'유리 색상',spoiler:'스포일러',decal:'외관 데칼'};
+      const fields = Object.keys(options).map(key => '<label class="block text-xs font-bold text-slate-700">'+labels[key]+'<select id="custom-'+key+'" class="mt-1 w-full rounded-xl border border-sky-200 bg-white p-2.5 text-sm">'+options[key].map(([v,label])=>'<option value="'+v+'" '+((saved[key]||options[key][0][0])===v?'selected':'')+'>'+label+'</option>').join('')+'</select></label>').join('');
+      showModal('🎨 '+car.name+' 차량 꾸미기','<div class="space-y-3"><p class="text-xs text-slate-600">색상과 외관 부품을 선택하고 저장하세요. 설정은 이 차량에 보관됩니다.</p>'+fields+'</div>',
+        '<button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">취소</button><button onclick="saveCarCustomization(\''+car.id+'\')" class="btn-gradient px-5 py-2.5 rounded-xl text-sm font-extrabold">꾸미기 저장</button>');
+    }
+    function saveCarCustomization(carId) {
+      const car = currentUser?.cars?.find(item => item && item.id === carId);
+      if (!car) { closeModal(); return; }
+      const read = key => document.getElementById('custom-'+key)?.value || '';
+      car.customization = { color:read('color'), wheels:read('wheels'), tint:read('tint'), spoiler:read('spoiler'), decal:read('decal'), updatedAt:Date.now() };
+      if (currentUser.equippedCar?.id === carId) currentUser.equippedCar = car;
+      saveCurrentUser(); closeModal(); showToast('차량 꾸미기 설정을 저장했습니다.', 'emerald'); renderGarageSubContent();
+    }
+
+
       const type=String(car?.modelType||'')+' '+String(car?.name||'');
       const speedMatch=String(car?.speed||'').match(/[0-9]+/),maxSpeed=Math.max(60,Number(speedMatch?.[0]||180));
       const truck=/화물|트럭|버스|상용|덤프|트랙터/.test(type),bike=/바이크|스쿠터/.test(type),suv=/SUV|픽업|밴|MPV/.test(type),sports=/스포츠|슈퍼카|하이퍼카|쿠페|머슬/.test(type);
@@ -3413,6 +3448,8 @@
     ];
 
     let garageSubTab = 'mygarage';
+    let garageVehicleCategory = 'all';
+    let garageVehicleSort = 'asc';
     let practicalState = { active: false, lane: 1, progress: 0, speedOffset: 0, obstacles: [], score: 100, mode: 'test', routeId: 'route_coast' };
 
     // Keyboard WASD + Arrow keys support for Driving
@@ -3494,7 +3531,7 @@
             <p class="text-xs text-slate-600">${isParking ? '보유 차량이 주차되어 있습니다. 원하는 차량을 선택해 탑승하세요.' : '구매하거나 선물 받은 차량을 확인하고 관리할 수 있습니다.'}</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${cars.map(car => { const active=u.equippedCar && u.equippedCar.id===car.id; return `
               <article class="rounded-2xl border border-sky-100 bg-white p-4"><div class="text-3xl">${car.icon||'🚗'}</div><b class="block mt-2 text-sm">${car.name}</b><p class="text-xs text-slate-500 mt-1">${active?'현재 탑승 차량':(car.tier||'보유 차량')}</p>
-              <div class="flex gap-2 mt-3"><button onclick="equipCar('${car.id}')" class="flex-1 rounded-xl py-2 text-xs font-bold ${active?'bg-emerald-600 text-white':'bg-sky-100 text-sky-800'}">${active?'탑승 중':'탑승하기'}</button><button onclick="openGiftCarModal('${car.id}')" ${car.id==='car_starter'?'disabled':''} class="rounded-xl px-3 py-2 text-xs font-bold bg-amber-100 text-amber-900 disabled:opacity-40">선물</button></div></article>`; }).join('')}</div>
+              <div class="flex flex-wrap gap-2 mt-3"><button onclick="openCarCustomize('${car.id}')" class="rounded-xl px-3 py-2 text-xs font-bold bg-violet-100 text-violet-800">🎨 꾸미기</button><button onclick="equipCar('${car.id}')" class="flex-1 rounded-xl py-2 text-xs font-bold ${active?'bg-emerald-600 text-white':'bg-sky-100 text-sky-800'}">${active?'탑승 중':'탑승하기'}</button><button onclick="openGiftCarModal('${car.id}')" ${car.id==='car_starter'?'disabled':''} class="rounded-xl px-3 py-2 text-xs font-bold bg-amber-100 text-amber-900 disabled:opacity-40">선물</button></div></article>`; }).join('')}</div>
           </section>`;
       } else if (garageSubTab === 'licenseHub') {
         box.innerHTML = `
@@ -3742,55 +3779,56 @@
         `;
       } else {
 
-        const tiers = ['중고차', '저가', '중저가', '중고가', '고가', '초고가', '특수차량'];
-        const tierLabels = { '중고차':'♻️ 중고차', '저가':'🚗 저가 차량', '중저가':'🚙 기존 중저가', '중고가':'🚘 중고가 차량', '고가':'✨ 기존 고가', '초고가':'👑 초고가 차량', '특수차량':'🏗️ 특수 차량' };
+
+        const categories = [['all','전체 차량'],['used','중고차'],['new','신차'],['mid','중저가 차량'],['ultra','초고가 차량'],['special','특수 차량']];
+        const carsForSale = CARS_CATALOG.filter(car => {
+          const used = car.vehicleType === 'used' || car.tier === '중고차';
+          if (garageVehicleCategory === 'used') return used;
+          if (garageVehicleCategory === 'new') return !used && car.licenseType !== 'special';
+          if (garageVehicleCategory === 'mid') return !used && car.licenseType !== 'special' && Number(car.price) <= 80000000;
+          if (garageVehicleCategory === 'ultra') return !used && Number(car.price) > 80000000;
+          if (garageVehicleCategory === 'special') return car.licenseType === 'special';
+          return true;
+        }).sort((a,b) => garageVehicleSort === 'asc' ? Number(a.price)-Number(b.price) : Number(b.price)-Number(a.price));
         box.innerHTML = `
-          <div class="space-y-5">
-            <section class="glass-card rounded-3xl p-4 sm:p-5">
+          <div class="space-y-4">
+            <section class="glass-card rounded-3xl p-4">
               <h3 class="text-lg font-black text-sky-950">🛒 에메랄드 자동차 매매센터</h3>
-              <p class="text-xs text-slate-600 mt-1">실제 판매 중인 자동차 모델을 추가했습니다. 새 차는 신차 기준가, 중고차는 중고 시세 기준가에서 각각 50% 할인된 게임 가격으로 구매할 수 있습니다.</p>
-              <p class="text-[11px] text-amber-700 mt-2">※ 가격은 모델·연식·트림·옵션·시장 변동에 따라 달라지는 참고 기준가이며, 게임용으로 단순화한 금액입니다.</p>
+              <p class="text-xs text-slate-600 mt-1">중고차, 신차, 중저가 차량, 초고가 차량을 구분해 구매할 수 있습니다.</p>
+              <p class="text-[11px] text-slate-500 mt-2">차량별 실제 게임 구매 금액만 표시합니다.</p>
             </section>
-            ${tiers.map(tier => {
-              const tierCars = CARS_CATALOG.filter(c => c.tier === tier);
-              if (!tierCars.length) return '';
-              const badgeColor = tier === '중고차' ? 'bg-amber-100 text-amber-900' : tier === '초고가' ? 'bg-violet-100 text-violet-900' : tier === '특수차량' ? 'bg-orange-100 text-orange-900' : 'bg-sky-100 text-sky-800';
-              return `
-                <div class="space-y-2.5">
-                  <div class="flex items-center gap-2">
-                    <span class="px-3 py-1 rounded-full ${badgeColor} text-xs font-black">${tierLabels[tier] || tier}</span>
-                    <span class="text-xs text-slate-400">총 ${tierCars.length}종</span>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    ${tierCars.map(car => {
-                      const owned = u.cars.some(c => c.id === car.id);
-                      const isHalfPrice = car.priceBasis === 'market-price-50-percent';
-                      return `
-                        <div class="glass-card rounded-3xl p-4 flex flex-col justify-between gap-3">
-                          <div class="flex items-center justify-between">
-                            <span class="text-4xl">${car.icon}</span>
-                            <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-extrabold">${car.speed}</span>
-                          </div>
-                          <div>
-                            <div class="font-black text-base text-slate-900">${car.name}</div>
-                            <div class="text-[11px] text-slate-500 mt-0.5">${car.modelType || (car.licenseType === 'special' ? '특수 작업 차량' : '차량')}</div>
-                            <div class="text-xs text-emerald-600 font-bold mt-1">기본 드라이브 보너스: +${formatKRW(car.bonus)}</div>
-                            ${isHalfPrice ? `<div class="text-[11px] text-slate-400 line-through mt-1">기준가 ${formatKRW(car.marketPrice)}</div><div class="text-[11px] font-black text-rose-600">50% 할인</div>` : ''}
-                            <div class="text-sm font-black text-sky-900 mt-1">${formatKRW(car.price)}</div>
-                          </div>
-                          <button onclick="buyCar('${car.id}')" ${owned ? 'disabled' : ''}
-                            class="w-full py-2.5 rounded-2xl text-xs font-extrabold ${owned ? 'bg-slate-200 text-slate-500' : 'btn-gradient shadow'}">
-                            ${owned ? '보유 완료' : '차량 구매하기'}
-                          </button>
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>
+            <section class="glass-card rounded-3xl p-4 space-y-3">
+              <div class="flex flex-wrap gap-2">
+                ${categories.map(([key,label]) => `<button onclick="setGarageVehicleCategory('${key}')" class="px-3 py-2 rounded-xl text-xs font-extrabold ${garageVehicleCategory===key?'btn-gradient':'bg-white border border-sky-100 text-slate-600'}">${label}</button>`).join('')}
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-600">차량 ${carsForSale.length}종</span>
+                <div class="flex gap-2">
+                  <button onclick="setGarageVehicleSort('asc')" class="px-3 py-2 rounded-xl text-xs font-bold ${garageVehicleSort==='asc'?'bg-sky-700 text-white':'bg-sky-50 text-sky-800'}">낮은 금액순</button>
+                  <button onclick="setGarageVehicleSort('desc')" class="px-3 py-2 rounded-xl text-xs font-bold ${garageVehicleSort==='desc'?'bg-sky-700 text-white':'bg-sky-50 text-sky-800'}">높은 금액순</button>
                 </div>
-              `;
-            }).join('')}
-          </div>
-        `;
+              </div>
+            </section>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              ${carsForSale.map(car => {
+                const owned = u.cars.some(c => c.id === car.id);
+                const used = car.vehicleType === 'used' || car.tier === '중고차';
+                const label = car.licenseType === 'special' ? '특수 차량' : used ? '중고차' : Number(car.price)>80000000 ? '신차 · 초고가 차량' : '신차 · 중저가 차량';
+                return `
+                  <article class="glass-card rounded-3xl p-4 flex flex-col justify-between gap-3">
+                    <div class="flex items-center justify-between"><span class="text-4xl">${car.icon||'🚗'}</span><span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-extrabold">${car.speed||'일반 차량'}</span></div>
+                    <div>
+                      <span class="inline-block px-2 py-1 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">${label}</span>
+                      <div class="font-black text-base text-slate-900 mt-2">${car.name}</div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">${car.modelType||(car.licenseType==='special'?'특수 작업 차량':'차량')}</div>
+                      <div class="text-sm font-black text-sky-900 mt-2">구매 금액: ${formatKRW(car.price)}</div>
+                    </div>
+                    <button onclick="buyCar('${car.id}')" ${owned?'disabled':''} class="w-full py-2.5 rounded-2xl text-xs font-extrabold ${owned?'bg-slate-200 text-slate-500':'btn-gradient shadow'}">${owned?'보유 완료':'차량 구매하기'}</button>
+                  </article>`;
+              }).join('')}
+            </div>
+          </div>`;
+
 
       }
     }
@@ -6237,6 +6275,10 @@ function practicalMoveLeft() {
       startSpecialLicenseTest,
       buyCar,
       equipCar,
+      setGarageVehicleCategory,
+      setGarageVehicleSort,
+      openCarCustomize,
+      saveCarCustomization,
       openGiftCarModal,
       confirmGiftCar,
       startRoadDrive,
