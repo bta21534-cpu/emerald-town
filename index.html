@@ -3122,10 +3122,50 @@
       }
     };
 
+
+    const NPC_CUSTOMER_NAMES=['서준','하린','도윤','지우','서연','민준','유나','시우','채원','지호','다은','현우'];
+    function ensureNpcStoreOrder(){
+      if(!currentUser?.store?.isOpen||currentUser.store.npcOrder)return;
+      const cat=currentUser.store.category||'카페',catalog=STORE_CATEGORIES[cat]?.items||STORE_CATEGORIES['카페'].items;
+      if(cat==='피자 가게'||cat==='치킨 가게'){
+        const type=cat==='피자 가게'?'pizza':'chicken',recipes=SPECIAL_FOOD_RECIPES[type],r=recipes[Math.floor(Math.random()*recipes.length)];
+        currentUser.store.npcOrder={kind:'special',type,recipeId:r.id,itemName:r.name,icon:r.icon,price:r.price,customer:NPC_CUSTOMER_NAMES[Math.floor(Math.random()*NPC_CUSTOMER_NAMES.length)]};
+      }else{
+        const item=catalog[Math.floor(Math.random()*catalog.length)];
+        currentUser.store.npcOrder={kind:'catalog',itemId:item.id,itemName:item.name,icon:item.icon,price:currentUser.store.customPrices[item.id]||item.defaultPrice,customer:NPC_CUSTOMER_NAMES[Math.floor(Math.random()*NPC_CUSTOMER_NAMES.length)]};
+      }
+      saveCurrentUser();
+    }
+    function recordStoreRevenue(amount,reason='상품 판매'){
+      if(!currentUser)return;const value=Math.max(0,Math.floor(Number(amount)||0));
+      currentUser.store.sales=(currentUser.store.sales||0)+value;currentUser.store.vaultBalance=(currentUser.store.vaultBalance||0)+value;
+      currentUser.store.reputation=(currentUser.store.reputation||100)+2;saveCurrentUser();
+      showToast('💰 '+reason+' · '+formatKRW(value)+' 금고 입금 완료','emerald');
+    }
+    function serveNpcStoreOrder(){
+      if(!ensureStoreIsOpen())return;ensureNpcStoreOrder();const order=currentUser.store.npcOrder;if(!order)return;
+      if(order.kind==='special'){const dish=cookSpecialFood(order.type,order.recipeId,true);if(!dish)return;currentUser.specialDishes.pop();}
+      else currentUser.store.soldCounts[order.itemId]=(currentUser.store.soldCounts[order.itemId]||0)+1;
+      currentUser.store.npcOrder=null;recordStoreRevenue(order.price,'🧑‍🤝‍🧑 NPC '+order.customer+' 주문 판매');renderStoreView();
+    }
+    function withdrawStoreVault(){
+      const amount=Math.floor(Number(document.getElementById('store-vault-withdraw-amount')?.value));
+      if(!Number.isSafeInteger(amount)||amount<=0){showToast('출금할 금액을 올바르게 입력해 주세요.','amber');return;}
+      if(amount>(currentUser.store.vaultBalance||0)){showToast('가게 금고 잔액이 부족합니다.','rose');return;}
+      currentUser.store.vaultBalance-=amount;currentUser.gold=(currentUser.gold||0)+amount;saveCurrentUser();
+      showToast('가게 금고에서 '+formatKRW(amount)+' 출금했습니다.','emerald');renderStoreView();
+    }
+    function withdrawAllStoreVault(){
+      const amount=Math.floor(currentUser.store.vaultBalance||0);if(amount<=0){showToast('가게 금고에 출금할 금액이 없습니다.','amber');return;}
+      currentUser.store.vaultBalance=0;currentUser.gold=(currentUser.gold||0)+amount;saveCurrentUser();
+      showToast('가게 금고 전액 '+formatKRW(amount)+' 출금 완료','emerald');renderStoreView();
+    }
+
     function renderStoreView() {
       const container = document.getElementById('view-store');
       const u = currentUser;
       const currentCat = u.store.category || '카페';
+      ensureNpcStoreOrder();
       const catInfo = STORE_CATEGORIES[currentCat] || STORE_CATEGORIES['카페'];
       const isFoodStore = currentCat === '카페' || currentCat === '식당';
       const isStoreOpen = Boolean(u.store.isOpen);
@@ -3175,6 +3215,19 @@
               </button>
             </div>
           ` : ''}
+
+          <div class="glass-card rounded-3xl p-5 border-2 border-emerald-200 space-y-3">
+            <div class="flex items-center justify-between gap-2"><div><div class="text-xs font-bold text-emerald-700">🏦 가게 금고</div><div class="text-2xl font-black text-emerald-950">\${formatKRW(u.store.vaultBalance||0)}</div></div><span class="text-[10px] text-slate-500">판매 수익 자동 보관</span></div>
+            <div class="flex flex-wrap gap-2"><input id="store-vault-withdraw-amount" type="number" min="1" placeholder="출금할 금액" class="flex-1 min-w-36 px-3 py-2 rounded-xl border text-xs font-bold"><button onclick="withdrawStoreVault()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">금액 출금</button><button onclick="withdrawAllStoreVault()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">전액 출금</button></div>
+          </div>
+          \${isStoreOpen ? \`
+            <div class="glass-card rounded-3xl p-5 border-2 border-sky-200 space-y-3">
+              <div class="flex items-center justify-between"><div><div class="text-xs font-bold text-sky-700">🧑‍🤝‍🧑 NPC 손님 방문</div><div class="text-lg font-black text-sky-950">\${u.store.npcOrder?.customer||'손님'}님의 주문</div></div><span class="text-3xl">\${u.store.npcOrder?.icon||'🧑'}</span></div>
+              <div class="p-3 rounded-xl bg-sky-50"><div class="text-sm font-black">\${u.store.npcOrder?.itemName||'주문 준비 중'}</div><div class="text-xs text-slate-600 mt-1">주문 금액 \${formatKRW(u.store.npcOrder?.price||0)}</div></div>
+              <p class="text-[10px] text-slate-500">\${u.store.npcOrder?.kind==='special'?'주문 전용 간편 조리: 부족한 재료는 자동 구매 후 바로 조리·판매합니다.':'주문을 처리하면 판매 금액이 가게 금고에 입금됩니다.'}</p>
+              <button onclick="serveNpcStoreOrder()" class="btn-gradient w-full py-3 rounded-xl text-xs font-black">주문 접수 · 판매 완료</button>
+            </div>
+          \` : ''}
 
           <!-- Store Category Selector -->
           <div class="glass-card rounded-3xl p-4 space-y-2.5">
@@ -3358,10 +3411,7 @@
       const price = Math.max(100, Math.floor(Number(inputEl ? inputEl.value : (currentUser.store.customPrices[itemId] ?? item.defaultPrice))));
       currentUser.store.customPrices[itemId] = price;
       currentUser.store.soldCounts[itemId] = (currentUser.store.soldCounts[itemId] || 0) + 1;
-      currentUser.store.sales = (currentUser.store.sales || 0) + price;
-      currentUser.store.reputation = (currentUser.store.reputation || 100) + 2;
-
-      addGold(price, `${item.icon} [${item.name}] 판매 완료`);
+      recordStoreRevenue(price, `${item.icon} [${item.name}] 판매 완료`);
       renderStoreView();
     }
 
@@ -3377,9 +3427,7 @@
         currentUser.store.soldCounts[item.id] = (currentUser.store.soldCounts[item.id] || 0) + 1;
         total += price;
       });
-      currentUser.store.sales = (currentUser.store.sales || 0) + total;
-      currentUser.store.reputation = (currentUser.store.reputation || 100) + 8;
-      addGold(total, `🏪 [${currentCat}] 전 품목 1세트 판매 완료`);
+      recordStoreRevenue(total, `🏪 [${currentCat}] 전 품목 1세트 판매 완료`);
       renderStoreView();
     }
 
@@ -3390,9 +3438,7 @@
       const inputEl = document.getElementById(`cooked-price-${idx}`);
       const price = Math.max(1000, Math.floor(Number(inputEl ? inputEl.value : dish.sellPrice)));
       currentUser.cookedDishes.splice(idx, 1);
-      currentUser.store.sales = (currentUser.store.sales || 0) + price;
-      currentUser.store.reputation = (currentUser.store.reputation || 100) + 5;
-      addGold(price, `🍳 직접 만든 [${dish.name}] 가게 판매 완료`);
+      recordStoreRevenue(price, `🍳 직접 만든 [${dish.name}] 가게 판매 완료`);
       renderStoreView();
     }
 
@@ -3402,8 +3448,7 @@
       const drink = (currentUser.cocktails || [])[idx]; if (!drink) return;
       const input = document.getElementById('cocktail-price-' + idx);
       const price = Math.max(1000, Math.floor(Number(input ? input.value : drink.sellPrice) || drink.sellPrice));
-      currentUser.cocktails.splice(idx, 1); currentUser.store.sales = (currentUser.store.sales || 0) + price; currentUser.store.reputation = (currentUser.store.reputation || 100) + 5;
-      addGold(price, '🍸 [' + drink.name + '] 칵테일 판매 완료'); renderStoreView();
+      currentUser.cocktails.splice(idx, 1); recordStoreRevenue(price, '🍸 [' + drink.name + '] 칵테일 판매 완료'); renderStoreView();
     }
     function sellCraftedFurnitureInStore(idx) {
       if (!ensureStoreIsOpen()) return;
@@ -3412,9 +3457,7 @@
       const inputEl = document.getElementById(`crafted-price-${idx}`);
       const price = Math.max(10000, Math.floor(Number(inputEl ? inputEl.value : cf.sellPrice)));
       currentUser.home.craftedFurniture.splice(idx, 1);
-      currentUser.store.sales = (currentUser.store.sales || 0) + price;
-      currentUser.store.reputation = (currentUser.store.reputation || 100) + 12;
-      addGold(price, `🪑 수제 가구 [${cf.name}] 판매 완료`);
+      recordStoreRevenue(price, `🪑 수제 가구 [${cf.name}] 판매 완료`);
       renderStoreView();
     }
 
@@ -6530,6 +6573,9 @@ function practicalMoveLeft() {
       sellCocktailInBar,
       setCocktailCategory,
       setSpecialIngredientCategory,
+      serveNpcStoreOrder,
+      withdrawStoreVault,
+      withdrawAllStoreVault,
       buySpecialFoodIngredient,
       cookSpecialFood,
       sellSpecialFoodInStore,
