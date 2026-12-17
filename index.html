@@ -3187,24 +3187,31 @@
     Object.values(STORE_CATEGORIES).forEach(category=>{BASIC_STORE_DRINKS.forEach(drink=>{if(!category.items.some(item=>item.id===drink.id))category.items.push({...drink});});});
     const NPC_CUSTOMER_NAMES=['서준','하린','도윤','지우','서연','민준','유나','시우','채원','지호','다은','현우'];
     function ensureNpcStoreOrder(){
-      if(!currentUser?.store?.isOpen||currentUser.store.npcOrder)return;
-      const cat=currentUser.store.category||'카페',catalog=STORE_CATEGORIES[cat]?.items||STORE_CATEGORIES['카페'].items;
+      if(!currentUser?.store?.isOpen)return;
+      if(!Array.isArray(currentUser.store.listedItems))currentUser.store.listedItems=[];
+      const order=currentUser.store.npcOrder;
+      if(order?.listingId&&currentUser.store.listedItems.some(x=>x.id===order.listingId&&Number(x.quantity)>0))return;
+      currentUser.store.npcOrder=null;
+      const available=currentUser.store.listedItems.filter(x=>x&&Number(x.quantity)>0);
+      if(!available.length)return;
+      const listing=available[Math.floor(Math.random()*available.length)];
       const customer=NPC_CUSTOMER_NAMES[Math.floor(Math.random()*NPC_CUSTOMER_NAMES.length)];
-      if(cat==='피자 가게'||cat==='치킨 가게'||cat==='햄버거 가게'){
-        const type=cat==='피자 가게'?'pizza':cat==='치킨 가게'?'chicken':'burger',recipes=SPECIAL_FOOD_RECIPES[type],r=recipes[Math.floor(Math.random()*recipes.length)];
-        currentUser.store.npcOrder={kind:'special',type,recipeId:r.id,itemName:r.name,icon:r.icon,price:r.price,customer};
-      }else{
-        const choices=catalog.map(item=>({kind:'catalog',itemId:item.id,itemName:item.name,icon:item.icon,price:currentUser.store.customPrices[item.id]||item.defaultPrice}));
-        if((cat==='카페'||cat==='식당')&&(currentUser.cookedDishes||[]).length){
-          currentUser.cookedDishes.forEach(d=>choices.push({kind:'dish',dishId:d.id,itemName:d.name,icon:d.icon,price:d.sellPrice}));
-        }
-        if(cat==='바'&&(currentUser.cocktails||[]).length){
-          currentUser.cocktails.forEach((d,i)=>choices.push({kind:'cocktail',cocktailIndex:i,itemName:d.name,icon:d.icon,price:d.sellPrice}));
-        }
-        const picked=choices[Math.floor(Math.random()*choices.length)];
-        currentUser.store.npcOrder={...picked,customer};
-      }
+      currentUser.store.npcOrder={kind:'listed',listingId:listing.id,itemName:listing.itemName,icon:listing.icon||'📦',price:listing.price,customer};
       saveCurrentUser();
+    }
+    function addStoreListing({kind,itemId,itemName,icon,price,payload=null}){
+      if(!ensureStoreIsOpen())return false;
+      const store=currentUser.store;
+      if(!Array.isArray(store.listedItems))store.listedItems=[];
+      const safePrice=Math.floor(Number(price));
+      if(!Number.isSafeInteger(safePrice)||safePrice<1){showToast('판매 가격을 올바르게 입력해 주세요.','amber');return false;}
+      const existing=store.listedItems.find(x=>x.kind===kind&&x.itemId===itemId&&x.itemName===itemName&&x.price===safePrice);
+      if(existing)existing.quantity=(Number(existing.quantity)||0)+1;
+      else store.listedItems.push({id:'listing_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind,itemId:itemId||'',itemName:String(itemName),icon:icon||'📦',price:safePrice,quantity:1,payload:payload?JSON.parse(JSON.stringify(payload)):null,listedAt:Date.now()});
+      saveCurrentUser();
+      showToast('📦 '+itemName+' 1개를 진열대에 올렸습니다. 손님이 주문하면 판매됩니다.','emerald');
+      renderStoreView();
+      return true;
     }
     function recordStoreRevenue(amount,reason='상품 판매'){
       if(!currentUser)return;const value=Math.max(0,Math.floor(Number(amount)||0));
@@ -3213,12 +3220,19 @@
       showToast('💰 '+reason+' · '+formatKRW(value)+' 금고 입금 완료','emerald');
     }
     function serveNpcStoreOrder(){
-      if(!ensureStoreIsOpen())return;ensureNpcStoreOrder();const order=currentUser.store.npcOrder;if(!order)return;
-      if(order.kind==='special'){const dish=cookSpecialFood(order.type,order.recipeId,true);if(!dish)return;currentUser.specialDishes.pop();}
-      else if(order.kind==='dish'){const idx=(currentUser.cookedDishes||[]).findIndex(d=>d.id===order.dishId||d.name===order.itemName);if(idx<0){currentUser.store.npcOrder=null;saveCurrentUser();showToast('주문한 요리가 이미 판매되었습니다.','amber');renderStoreView();return;}currentUser.cookedDishes.splice(idx,1);}
-      else if(order.kind==='cocktail'){const idx=Number.isInteger(order.cocktailIndex)?order.cocktailIndex:-1;if(idx<0||!currentUser.cocktails?.[idx]){currentUser.store.npcOrder=null;saveCurrentUser();renderStoreView();return;}currentUser.cocktails.splice(idx,1);}
-      else currentUser.store.soldCounts[order.itemId]=(currentUser.store.soldCounts[order.itemId]||0)+1;
-      currentUser.store.npcOrder=null;recordStoreRevenue(order.price,'🧑‍🤝‍🧑 NPC '+order.customer+' 주문 판매');renderStoreView();
+      if(!ensureStoreIsOpen())return;
+      const order=currentUser.store.npcOrder;
+      if(!order?.listingId){showToast('손님이 주문한 상품이 없습니다. 먼저 상품을 진열해 주세요.','amber');return;}
+      const list=currentUser.store.listedItems||[];
+      const idx=list.findIndex(x=>x.id===order.listingId&&Number(x.quantity)>0);
+      if(idx<0){currentUser.store.npcOrder=null;saveCurrentUser();renderStoreView();showToast('해당 상품의 재고가 없어 주문이 취소되었습니다.','amber');return;}
+      const listing=list[idx];
+      listing.quantity--;
+      if(listing.quantity<=0)list.splice(idx,1);
+      currentUser.store.npcOrder=null;
+      recordStoreRevenue(listing.price,'🧑‍🤝‍🧑 '+order.customer+'님에게 '+listing.itemName+' 판매');
+      ensureNpcStoreOrder();
+      renderStoreView();
     }
     function withdrawStoreVault(){
       const amount=Math.floor(Number(document.getElementById('store-vault-withdraw-amount')?.value));
@@ -3295,12 +3309,27 @@
           ${isStoreOpen ? `
             <div class="glass-card rounded-3xl p-5 border-2 border-sky-200 space-y-3">
               <div class="flex items-center justify-between"><div><div class="text-xs font-bold text-sky-700">🧑‍🤝‍🧑 NPC 손님 방문</div><div class="text-lg font-black text-sky-950">${u.store.npcOrder?.customer||'손님'}님의 주문</div></div><span class="text-3xl">${u.store.npcOrder?.icon||'🧑'}</span></div>
-              <div class="p-3 rounded-xl bg-sky-50"><div class="text-sm font-black">${u.store.npcOrder?.itemName||'주문 준비 중'}</div><div class="text-xs text-slate-600 mt-1">주문 금액 ${formatKRW(u.store.npcOrder?.price||0)}</div></div>
-              <p class="text-[10px] text-slate-500">${u.store.npcOrder?.kind==='special'?'주문 전용 간편 조리: 부족한 재료는 자동 구매 후 바로 조리·판매합니다.':'주문을 처리하면 판매 금액이 가게 금고에 입금됩니다.'}</p>
-              <button onclick="serveNpcStoreOrder()" class="btn-gradient w-full py-3 rounded-xl text-xs font-black">주문 접수 · 판매 완료</button>
+              <div class="p-3 rounded-xl bg-sky-50"><div class="text-sm font-black">${u.store.npcOrder?.itemName||'손님이 상품을 기다리고 있습니다'}</div><div class="text-xs text-slate-600 mt-1">${u.store.npcOrder?('주문 금액 '+formatKRW(u.store.npcOrder.price)):'진열대에 상품을 올리면 손님이 주문합니다.'}</div></div>
+              <p class="text-[10px] text-slate-500">${u.store.npcOrder?'손님이 요청한 상품을 확인한 뒤 판매를 완료하세요. 판매 시 진열 재고 1개가 차감됩니다.':'현재 주문 가능한 진열 상품이 없습니다.'}</p>
+              <button onclick="serveNpcStoreOrder()" ${u.store.npcOrder?'':'disabled'} class="btn-gradient w-full py-3 rounded-xl text-xs font-black disabled:opacity-40">🛒 주문 상품 건네기 · 결제 받기</button>
             </div>
           ` : ''}
 
+
+          <section class="glass-card rounded-3xl p-5 border-2 border-amber-200 space-y-3">
+            <div class="flex items-center justify-between gap-2"><div><h3 class="font-black text-amber-950">🛍️ 손님용 상품 진열대</h3><p class="text-xs text-slate-600">판매 버튼을 누르면 상품이 진열되고, NPC 손님이 주문할 때 재고 1개가 판매됩니다.</p></div><span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-black">${(u.store.listedItems||[]).reduce((n,x)=>n+(Number(x.quantity)||0),0)}개 진열</span></div>
+            ${(u.store.listedItems||[]).length?'<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+(u.store.listedItems||[]).map(x=>'<div class="p-3 rounded-xl bg-white border flex items-center justify-between gap-2"><div><b class="text-xs">'+(x.icon||'📦')+' '+escapeProfileText(x.itemName)+'</b><div class="text-[10px] text-slate-500">가격 '+formatKRW(x.price)+' · 재고 '+x.quantity+'개</div></div><span class="text-[10px] font-bold text-emerald-700">진열 중</span></div>').join('')+'</div>':'<p class="text-xs text-slate-500 rounded-xl bg-slate-50 p-3">아직 진열한 상품이 없습니다. 판매 버튼으로 상품을 올려 주세요.</p>'}
+          </section>
+          <section class="glass-card rounded-3xl p-5 border border-teal-200 space-y-3">
+            <div><h3 class="font-black text-teal-950">🥬 보유 재료 진열</h3><p class="text-xs text-slate-600">요리 재료도 1개씩 진열할 수 있으며, 손님이 주문하면 재고가 차감됩니다.</p></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${[
+                ...ALL_INGREDIENTS.filter(x=>(u.ingredients?.[x.name]||0)>0).map(x=>({key:'ingredients',name:x.name,icon:x.icon,qty:u.ingredients[x.name],price:Math.max(100,x.price||100)})),
+                ...SPECIAL_FOOD_INGREDIENTS.filter(x=>(u.specialFoodStock?.[x.name]||0)>0).map(x=>({key:'specialFoodStock',name:x.name,icon:x.icon,qty:u.specialFoodStock[x.name],price:Math.max(100,x.price||100)})),
+                ...COCKTAIL_INGREDIENTS.filter(x=>(u.cocktailStock?.[x.name]||0)>0).map(x=>({key:'cocktailStock',name:x.name,icon:x.icon,qty:u.cocktailStock[x.name],price:Math.max(100,x.price||100)}))
+              ].map(x=>'<div class="p-3 rounded-xl border bg-white flex items-center justify-between gap-2"><div><b class="text-xs">'+x.icon+' '+escapeProfileText(x.name)+'</b><div class="text-[10px] text-slate-500">보유 '+x.qty+'개 · 제안가 '+formatKRW(x.price)+'</div></div><button onclick="sellStoreIngredient(\''+x.key+'\',decodeURIComponent(\''+encodeURIComponent(x.name)+'\'),\''+x.icon+'\','+x.price+')" class="px-3 py-2 rounded-lg bg-teal-700 text-white text-[10px] font-bold">1개 진열</button></div>').join('')||'<p class="text-xs text-slate-500">진열할 수 있는 재료가 없습니다.</p>'}
+            </div>
+          </section>
           <!-- Store Category Selector -->
           <div class="glass-card rounded-3xl p-4 space-y-2.5">
             <div class="text-xs font-extrabold text-sky-900">1단계: 가게 업종 선택 (카페 · 식당 · 바 · 피자 가게 · 치킨 가게 · 반려동물샵 · 다이소 · 마트 · 이케아 · 슈퍼)</div>
@@ -3480,64 +3509,71 @@
     }
 
     function sellStoreItem(itemId) {
-      if (!ensureStoreIsOpen()) return;
-      const currentCat = currentUser.store.category || '카페';
-      const catInfo = STORE_CATEGORIES[currentCat] || STORE_CATEGORIES['카페'];
-      const item = catInfo.items.find(i => i.id === itemId);
-      if (!item) return;
-
-      const inputEl = document.getElementById(`price-input-${itemId}`);
-      const price = Math.max(100, Math.floor(Number(inputEl ? inputEl.value : (currentUser.store.customPrices[itemId] ?? item.defaultPrice))));
-      currentUser.store.customPrices[itemId] = price;
-      currentUser.store.soldCounts[itemId] = (currentUser.store.soldCounts[itemId] || 0) + 1;
-      recordStoreRevenue(price, `${item.icon} [${item.name}] 판매 완료`);
-      renderStoreView();
+      if(!ensureStoreIsOpen())return;
+      const cat=currentUser.store.category||'카페';
+      const item=(STORE_CATEGORIES[cat]||STORE_CATEGORIES['카페']).items.find(x=>x.id===itemId);
+      if(!item)return;
+      const input=document.getElementById('price-input-'+itemId);
+      const price=Math.max(100,Math.floor(Number(input?.value??currentUser.store.customPrices[itemId]??item.defaultPrice)));
+      currentUser.store.customPrices[itemId]=price;
+      addStoreListing({kind:'catalog',itemId,itemName:item.name,icon:item.icon,price});
     }
-
-    function sellAllStoreItemsOnce() {
-      if (!ensureStoreIsOpen()) return;
-      const currentCat = currentUser.store.category || '카페';
-      const catInfo = STORE_CATEGORIES[currentCat] || STORE_CATEGORIES['카페'];
-      let total = 0;
-      catInfo.items.forEach(item => {
-        const inputEl = document.getElementById(`price-input-${item.id}`);
-        const price = Math.max(100, Math.floor(Number(inputEl ? inputEl.value : (currentUser.store.customPrices[item.id] ?? item.defaultPrice))));
-        currentUser.store.customPrices[item.id] = price;
-        currentUser.store.soldCounts[item.id] = (currentUser.store.soldCounts[item.id] || 0) + 1;
-        total += price;
+    function sellAllStoreItemsOnce(){
+      if(!ensureStoreIsOpen())return;
+      const cat=currentUser.store.category||'카페';
+      const items=(STORE_CATEGORIES[cat]||STORE_CATEGORIES['카페']).items;
+      if(!Array.isArray(currentUser.store.listedItems))currentUser.store.listedItems=[];
+      items.forEach(item=>{
+        const input=document.getElementById('price-input-'+item.id);
+        const price=Math.max(100,Math.floor(Number(input?.value??currentUser.store.customPrices[item.id]??item.defaultPrice)));
+        currentUser.store.customPrices[item.id]=price;
+        const old=currentUser.store.listedItems.find(x=>x.kind==='catalog'&&x.itemId===item.id&&x.price===price);
+        if(old)old.quantity=(Number(old.quantity)||0)+1;
+        else currentUser.store.listedItems.push({id:'listing_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind:'catalog',itemId:item.id,itemName:item.name,icon:item.icon,price,quantity:1,listedAt:Date.now()});
       });
-      recordStoreRevenue(total, `🏪 [${currentCat}] 전 품목 1세트 판매 완료`);
-      renderStoreView();
+      saveCurrentUser();showToast('전 품목을 진열대에 1개씩 올렸습니다. 손님 주문을 기다려 주세요.','emerald');renderStoreView();
     }
-
-    function sellCustomCookedDishInStore(idx) {
-      if (!ensureStoreIsOpen()) return;
-      const dish = currentUser.cookedDishes[idx];
-      if (!dish) return;
-      const inputEl = document.getElementById(`cooked-price-${idx}`);
-      const price = Math.max(1000, Math.floor(Number(inputEl ? inputEl.value : dish.sellPrice)));
-      currentUser.cookedDishes.splice(idx, 1);
-      recordStoreRevenue(price, `🍳 직접 만든 [${dish.name}] 가게 판매 완료`);
-      renderStoreView();
+    function sellCustomCookedDishInStore(idx){
+      if(!ensureStoreIsOpen())return;
+      const dish=currentUser.cookedDishes?.[idx];if(!dish)return;
+      const input=document.getElementById('cooked-price-'+idx);
+      const price=Math.max(1000,Math.floor(Number(input?.value??dish.sellPrice)));
+      currentUser.cookedDishes.splice(idx,1);
+      addStoreListing({kind:'dish',itemId:dish.id,itemName:dish.name,icon:dish.icon,price,payload:dish});
     }
-
-    function sellCocktailInBar(idx) {
-      if (currentUser.store.category !== '바') { showToast('바 업종에서만 칵테일을 판매할 수 있습니다.','amber'); return; }
-      if (!ensureStoreIsOpen()) return;
-      const drink = (currentUser.cocktails || [])[idx]; if (!drink) return;
-      const input = document.getElementById('cocktail-price-' + idx);
-      const price = Math.max(1000, Math.floor(Number(input ? input.value : drink.sellPrice) || drink.sellPrice));
-      currentUser.cocktails.splice(idx, 1); recordStoreRevenue(price, '🍸 [' + drink.name + '] 칵테일 판매 완료'); renderStoreView();
+    function sellCocktailInBar(idx){
+      if(currentUser.store.category!=='바'){showToast('바 업종에서만 칵테일을 판매할 수 있습니다.','amber');return;}
+      if(!ensureStoreIsOpen())return;
+      const drink=currentUser.cocktails?.[idx];if(!drink)return;
+      const input=document.getElementById('cocktail-price-'+idx);
+      const price=Math.max(1000,Math.floor(Number(input?.value??drink.sellPrice)||drink.sellPrice));
+      currentUser.cocktails.splice(idx,1);
+      addStoreListing({kind:'cocktail',itemId:drink.id||drink.name,itemName:drink.name,icon:drink.icon,price,payload:drink});
     }
-    function sellCraftedFurnitureInStore(idx) {
-      if (!ensureStoreIsOpen()) return;
-      const cf = currentUser.home.craftedFurniture[idx];
-      if (!cf) return;
-      const inputEl = document.getElementById(`crafted-price-${idx}`);
-      const price = Math.max(10000, Math.floor(Number(inputEl ? inputEl.value : cf.sellPrice)));
-      currentUser.home.craftedFurniture.splice(idx, 1);
-      recordStoreRevenue(price, `🪑 수제 가구 [${cf.name}] 판매 완료`);
-      renderStoreView();
+    function sellSpecialFoodInStore(idx){
+      if(!ensureStoreIsOpen())return;
+      const dish=currentUser.specialDishes?.[idx];if(!dish)return;
+      const allowed=dish.type==='pizza'?'피자 가게':dish.type==='chicken'?'치킨 가게':'햄버거 가게';
+      if(currentUser.store.category!==allowed){showToast(allowed+'에서만 판매할 수 있습니다.','amber');return;}
+      const price=Math.max(1000,Math.floor(Number(document.getElementById('special-food-price-'+idx)?.value)||dish.sellPrice));
+      currentUser.specialDishes.splice(idx,1);
+      addStoreListing({kind:'special',itemId:dish.id,itemName:dish.name,icon:dish.icon,price,payload:dish});
+    }
+    function sellCraftedFurnitureInStore(idx){
+      if(!ensureStoreIsOpen())return;
+      const cf=currentUser.home?.craftedFurniture?.[idx];if(!cf)return;
+      const input=document.getElementById('crafted-price-'+idx);
+      const price=Math.max(10000,Math.floor(Number(input?.value??cf.sellPrice)));
+      currentUser.home.craftedFurniture.splice(idx,1);
+      addStoreListing({kind:'furniture',itemId:cf.id||cf.name,itemName:cf.name,icon:cf.icon,price,payload:cf});
+    }
+    function sellStoreIngredient(stockKey,name,icon,basePrice){
+      if(!ensureStoreIsOpen())return;
+      const stock=currentUser[stockKey];
+      if(!stock||Number(stock[name])<1){showToast('판매할 재료가 없습니다.','amber');return;}
+      const price=Math.max(100,Math.floor(Number(basePrice)||100));
+      stock[name]=Number(stock[name])-1;
+      addStoreListing({kind:'ingredient',itemId:stockKey+'_'+name,itemName:name,icon,price,payload:{stockKey,name}});
     }
 
     /*************************************************************************
