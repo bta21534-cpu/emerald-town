@@ -4761,10 +4761,10 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
     const road3DScenes=new WeakMap();let threeModulePromise=null;
 async function buildRoad3D(canvas,st){
  if(!threeModulePromise)threeModulePromise=import('https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js');
- const T=await threeModulePromise,R=new T.WebGLRenderer({canvas,antialias:true,alpha:false});R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));R.shadowMap.enabled=true;
+ const T=await threeModulePromise,mobile3D=window.matchMedia('(max-width: 760px), (pointer: coarse)').matches,R=new T.WebGLRenderer({canvas,antialias:!mobile3D,alpha:false,powerPreference:mobile3D?'low-power':'high-performance'});R.setPixelRatio(Math.min(window.devicePixelRatio||1,mobile3D?1.15:1.5));R.shadowMap.enabled=!mobile3D;
  const S=new T.Scene(),C=new T.PerspectiveCamera(68,1,.1,700);C.position.set(0,2.7,8.8);C.up.set(0,1,0);C.lookAt(0,1.2,-45);
  const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.82}),asphalt=mat('#343a40'),white=mat('#f0e8d2'),grass=mat('#65864d'),water=mat('#187fa7'),glass=new T.MeshStandardMaterial({color:'#8bbdca',roughness:.22}),body=mat(currentUser?.equippedCar?.paintColor||'#dce4e8');
- S.background=new T.Color('#8cc8e6');S.fog=new T.Fog('#b7d5df',100,420);S.add(new T.HemisphereLight(0xe4f5ff,0x53624d,2.1));const sun=new T.DirectionalLight(0xffedcf,2.2);sun.position.set(-25,55,20);sun.castShadow=true;S.add(sun);
+ S.background=new T.Color('#8cc8e6');S.fog=new T.Fog('#b7d5df',100,420);S.add(new T.HemisphereLight(0xe4f5ff,0x53624d,2.1));const sun=new T.DirectionalLight(0xffedcf,2.2);sun.position.set(-25,55,20);sun.castShadow=!mobile3D;S.add(sun);
  const G=new T.Group();S.add(G);const box=(x,y,z,a,b,c,m,parent=G)=>{const o=new T.Mesh(new T.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
  const roadWidth=(zone===1||zone===4)?30:26;const road=new T.Mesh(new T.PlaneGeometry(roadWidth,520),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.03,-220);G.add(road);
  const sideWalk=mat('#aeb5b3'),crossWhite=mat('#f4f1e7'),curb=mat('#777f80');
@@ -7193,10 +7193,8 @@ const STUDENT_QUIZ_BANK=[
     function resetRoadCamera(){if(!practicalState.active)return;practicalState.cameraPanX=0;practicalState.cameraPanY=0;practicalState.cameraZoom=1;practicalState.cameraYaw=0;}
     function drawDrivingCanvas(canvas,state){
       if(!canvas)return;
-      // Mobile devices use the lightweight 2D renderer: no WebGL/GPU dependency.
-      const mobileDrive=window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
-      if(mobileDrive||canvas.dataset.threeFailed||canvas.dataset.mobileFallback){
-        canvas.dataset.mobileFallback=mobileDrive?'1':'';
+      // Use the 3D WebGL world on mobile too; fall back to 2D only if WebGL fails.
+      if(canvas.dataset.threeFailed){
         drawDrivingCanvasFallback(canvas,state);
         return;
       }
