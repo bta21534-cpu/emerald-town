@@ -1293,7 +1293,41 @@
         try { startRealtimeListeners(); }
         catch (listenerError) { console.warn('Realtime listeners could not start:', listenerError); }
       } catch (err) {
-        console.error('Firebase login flow error:', err);
+        console.error('Firebase login flow error at stage [' + loginStage + ']:', err);
+        // A valid Firebase session with a loaded member profile is already a successful login.
+        // Optional UI, presence, or cloud-sync work must not cancel that authenticated session.
+        if (fbUser && currentUser) {
+          try {
+            delete currentUser.password;
+            currentUser.ownerUid = fbUser.uid;
+            allServerUsersMap[currentUser.nickname] = currentUser;
+            saveLocalUsers(allServerUsersMap);
+            try { localStorage.setItem(LOGIN_SESSION_KEY, currentUser.nickname); } catch (storageError) {}
+            const authScreen = document.getElementById('auth-screen');
+            const appShell = document.getElementById('app-shell');
+            if (authScreen) {
+              authScreen.classList.add('hidden');
+              authScreen.style.setProperty('display', 'none', 'important');
+              authScreen.setAttribute('aria-hidden', 'true');
+            }
+            if (appShell) {
+              appShell.classList.remove('hidden');
+              appShell.style.setProperty('display', 'flex', 'important');
+              appShell.setAttribute('aria-hidden', 'false');
+            }
+            try { enterGameCenter('로그인되었습니다. 일부 부가 기능은 다시 불러오는 중입니다.'); }
+            catch (screenError) { console.error('Main screen recovery failed:', screenError); }
+            if (authScreen) authScreen.style.setProperty('display', 'none', 'important');
+            if (appShell) {
+              appShell.classList.remove('hidden');
+              appShell.style.setProperty('display', 'flex', 'important');
+            }
+            showToast('로그인 인증은 완료됐습니다. 후속 처리 단계에서 문제가 발생했습니다: ' + loginStage + (err?.code ? ' (' + err.code + ')' : ''), 'amber');
+            return;
+          } catch (recoveryError) {
+            console.error('Authenticated-session recovery failed:', recoveryError);
+          }
+        }
         currentUser = null;
         const message = err?.code === 'auth/operation-not-allowed'
           ? 'Firebase에서 이메일/비밀번호 로그인이 비활성화되어 있습니다. Firebase Authentication의 로그인 제공업체 설정을 확인해야 합니다.'
