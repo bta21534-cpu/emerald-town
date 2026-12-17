@@ -1613,16 +1613,16 @@
               <button onclick="renderAdminView()" class="px-3 py-2 rounded-xl bg-sky-100 text-sky-800 text-xs font-bold">새로고침</button>
             </div>
             <div class="flex flex-wrap gap-2 items-center rounded-xl bg-slate-50 border border-slate-200 p-3">
-              <input id="admin-member-search" type="search" value="\${escapeProfileText(adminMemberSearch)}" placeholder="닉네임 검색" class="min-w-[180px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs" />
+              <input id="admin-member-search" type="search" value="${escapeProfileText(adminMemberSearch)}" placeholder="닉네임 검색" class="min-w-[180px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs" />
               <button type="button" onclick="adminSetMemberSearch(document.getElementById('admin-member-search').value)" class="rounded-lg bg-sky-700 text-white px-3 py-2 text-xs font-bold">검색</button>
               <select aria-label="접속 상태 필터" onchange="adminSetMemberStatusFilter(this.value)" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold">
-                <option value="all" \${adminMemberStatusFilter==='all'?'selected':''}>전체 회원 (\${members.length})</option>
-                <option value="online" \${adminMemberStatusFilter==='online'?'selected':''}>온라인 (\${onlineMembers.length})</option>
-                <option value="offline" \${adminMemberStatusFilter==='offline'?'selected':''}>오프라인 (\${offlineMembers.length})</option>
+                <option value="all" ${adminMemberStatusFilter==='all'?'selected':''}>전체 회원 (${members.length})</option>
+                <option value="online" ${adminMemberStatusFilter==='online'?'selected':''}>온라인 (${onlineMembers.length})</option>
+                <option value="offline" ${adminMemberStatusFilter==='offline'?'selected':''}>오프라인 (${offlineMembers.length})</option>
               </select>
-              <span class="text-[11px] text-slate-500">표시 \${filteredMembers.length}명 · 접속 여부와 관계없이 서버 가입 계정 조회</span>
+              <span class="text-[11px] text-slate-500">표시 ${filteredMembers.length}명 · 접속 여부와 관계없이 서버 가입 계정 조회</span>
             </div>
-            \${renderAdminMemberDetailPanel(selectedAdminMember)}
+            ${renderAdminMemberDetailPanel(selectedAdminMember)}
             <div class="overflow-x-auto rounded-2xl border border-sky-100 bg-white">
               <table class="w-full min-w-[680px] text-left text-xs">
                 <thead class="bg-amber-100 text-amber-950">
