@@ -1,4 +1,5 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -16,23 +17,44 @@ service cloud.firestore {
     }
 
     match /artifacts/{appId}/public/data/players/{playerId} {
-      // A member can read only their own player document. Admin can read any member.
       allow get: if signedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
-      // Collection-wide member list is restricted to the authenticated admin.
       allow list: if isAdmin();
-
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.authEmail == request.auth.token.email
         && hasNoPasswordFields(request.resource.data);
-
       allow update: if signedIn()
         && (isAdmin() || resource.data.ownerUid == request.auth.uid)
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.authEmail == resource.data.authEmail
         && hasNoPasswordFields(request.resource.data);
-
       allow delete: if isAdmin();
+    }
+
+    // Members may read only the deliberately limited public directory fields.
+    match /artifacts/{appId}/public/data/member_directory/{memberId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && (isAdmin() || request.resource.data.ownerUid == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['ownerUid','nickname','profilePhoto','gamesPlayed','gamesWon','updatedAt'])
+        && hasNoPasswordFields(request.resource.data);
+      allow update: if signedIn()
+        && (isAdmin() || resource.data.ownerUid == request.auth.uid)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.keys().hasOnly(['ownerUid','nickname','profilePhoto','gamesPlayed','gamesWon','updatedAt'])
+        && hasNoPasswordFields(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Public boards contain only ranking position, nickname, store name and win rate.
+    match /artifacts/{appId}/public/data/public_boards/{boardId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Match settlements are server-only; the Vercel API uses Firebase Admin SDK.
+    match /artifacts/{appId}/public/data/rps_matches/{matchId} {
+      allow read, write: if false;
     }
 
     match /artifacts/{appId}/public/data/town_feed/{feedId} {
