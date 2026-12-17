@@ -468,6 +468,10 @@
 
           if (currentUser && updated[currentUser.nickname]) {
             const serverSelf = updated[currentUser.nickname];
+            currentUser.displayName = serverSelf.displayName || currentUser.displayName || currentUser.nickname;
+            currentUser.previousDisplayName = serverSelf.previousDisplayName || currentUser.previousDisplayName || '';
+            currentUser.displayNameChangedAt = serverSelf.displayNameChangedAt || currentUser.displayNameChangedAt || 0;
+            currentUser.displayNameHistory = serverSelf.displayNameHistory || currentUser.displayNameHistory || [];
             currentUser.gold = serverSelf.gold;
             currentUser.stamina = serverSelf.stamina;
             currentUser.maxStamina = serverSelf.maxStamina;
@@ -739,10 +743,19 @@
         if (input) input.focus();
         return;
       }
+      const previousName = String(currentUser.displayName || currentUser.nickname);
+      if (previousName === nextName) { showToast('이미 사용 중인 표시 닉네임입니다.', 'sky'); return; }
       currentUser.displayName = nextName;
+      currentUser.previousDisplayName = previousName;
+      currentUser.displayNameChangedAt = Date.now();
+      currentUser.displayNameHistory = Array.isArray(currentUser.displayNameHistory) ? currentUser.displayNameHistory : [];
+      currentUser.displayNameHistory.unshift({ from: previousName, to: nextName, changedAt: currentUser.displayNameChangedAt });
+      currentUser.displayNameHistory = currentUser.displayNameHistory.slice(0, 20);
       await saveCurrentUser();
-      showToast('프로필 이름이 변경되었습니다.', 'emerald');
+      await pushTownActivity('nickname_change', '🪪', `<strong>${escapeProfileText(previousName)}</strong>님이 닉네임을 <strong>${escapeProfileText(nextName)}</strong>(으)로 변경했습니다.`);
+      showToast('닉네임이 변경되어 메인 소식과 관리자 회원 목록에 반영되었습니다.', 'emerald');
       if (activeTab === 'profile') renderProfileView();
+      if (activeTab === 'admin') renderAdminView();
     }
 
     function formatKRW(amount) {
@@ -1422,7 +1435,7 @@
       }
       const members = Object.values({ ...allServerUsersMap, [currentUser.nickname]: currentUser })
         .filter(member => member && member.nickname)
-        .sort((a, b) => a.nickname.localeCompare(b.nickname, 'ko-KR'));
+        .sort((a, b) => String(a.displayName || a.nickname).localeCompare(String(b.displayName || b.nickname), 'ko-KR'));
       const serverMembers = members.filter(m => m.ownerUid && m.authEmail);
       const gameMembers = serverMembers.filter(m => Number(m.stats?.gamesPlayed) > 0 || Number(m.stats?.gamesWon) > 0 || getUserGameScore(m) > 0);
       const storeMembers = serverMembers.filter(m => m.store?.openedDate || m.store?.isOpen || Number(m.store?.sales) > 0);
@@ -1474,7 +1487,7 @@
                     const maxStamina = Number.isFinite(member.maxStamina) ? member.maxStamina : 300;
                     return `
                       <tr class="${member.nickname === currentUser.nickname ? 'bg-amber-50' : 'hover:bg-slate-50'}">
-                        <td class="p-3 font-black text-slate-900">${escapeProfileText(member.nickname)} ${isAdminUser(member.nickname) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-300 text-amber-950 text-[10px]">관리자</span>' : ''}</td><td class="p-3 whitespace-nowrap">${member.lastSeenAt&&Date.now()-member.lastSeenAt<65000?'<b class="text-emerald-700">● 온라인</b>':'<b class="text-slate-400">○ 오프라인</b>'}</td><td class="p-3">${member.hospital?.hospitalized?'🏥 입원 중':'퇴원'}</td>
+                        <td class="p-3 font-black text-slate-900"><div>${escapeProfileText(member.displayName || member.nickname)} ${isAdminUser(member.nickname) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-300 text-amber-950 text-[10px]">관리자</span>' : ''}</div><div class="mt-1 text-[10px] font-medium text-slate-400">계정 ID: ${escapeProfileText(member.nickname)}${member.previousDisplayName && member.displayName && member.previousDisplayName !== member.displayName ? ' · 이전: '+escapeProfileText(member.previousDisplayName) : ''}</div></td><td class="p-3 whitespace-nowrap">${member.lastSeenAt&&Date.now()-member.lastSeenAt<65000?'<b class="text-emerald-700">● 온라인</b>':'<b class="text-slate-400">○ 오프라인</b>'}</td><td class="p-3">${member.hospital?.hospitalized?'🏥 입원 중':'퇴원'}</td>
                         <td class="p-3 font-extrabold text-emerald-700 whitespace-nowrap">${formatKRW(member.gold)}</td>
                         <td class="p-3 font-bold text-sky-700 whitespace-nowrap">${stamina}/${maxStamina}</td>
                         <td class="p-3 text-slate-600">${escapeProfileText(member.job?.title || '무직')} · ${member.license?.practicalPassed ? '면허 보유' : '미취득'}</td>
@@ -3699,8 +3712,17 @@
       if(coast||city){for(let side of [-1,1]){let edge=cx+side*w*.42;line([[cx+side*w*.09,H*.43],[edge,H]],'#d9dfe1',3);line([[cx+side*w*.095,H*.42],[edge+side*8,H*.94]],'#313d43',2);for(let j=0;j<8;j++){let z=(j+1)/8,y=H*(.43+z*.53),x=cx+side*w*(.095+z*.4);line([[x,y-12*z],[x,y+9*z]],'#e5eaeb',Math.max(1,z*2));}}if(coast){line([[w*.16,H*.56],[w*.27,H*.43],[w*.38,H*.56]],'#e9edf0',4);line([[w*.27,H*.43],[w*.27,H*.65]],'#d8e0e4',2);}}
       const car=(x,y,z,col)=>{c.save();c.translate(x,y);c.scale(z,z);c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(0,7,23,35,0,0,7);c.fill();c.fillStyle='#101820';c.fillRect(-21,-22,7,18);c.fillRect(14,-22,7,18);c.fillRect(-21,15,7,18);c.fillRect(14,15,7,18);poly([[-17,-32],[17,-32],[23,-19],[24,22],[15,34],[-15,34],[-24,22],[-23,-19]],col,'#202a32');poly([[-15,-19],[15,-19],[13,8],[-13,8]],'#263f50','#9fb1bb');poly([[-13,-27],[13,-27],[16,-18],[-16,-18]],'#e8f0f2');poly([[-13,12],[13,12],[16,26],[-16,26]],'#405665');c.fillStyle='#fff0c8';c.fillRect(-17,-29,7,4);c.fillRect(10,-29,7,4);c.fillStyle='#e95b4d';c.fillRect(-17,28,6,4);c.fillRect(11,28,6,4);c.restore();};
       (state.obstacles||[]).forEach(o=>{let d=Math.max(0,Math.min(1,o.y/H)),x=cx+(o.lane-1)*w*(.09+d*.35);car(x,o.y,.24+d*.52,['#edf1f3','#c9483e','#d8b04c','#527fa9'][Math.abs(o.lane)%4]);});
-      c.save();c.translate(cx+(state.steer||0)*w*.12,H*.79);c.rotate((state.steer||0)*.13);car(0,0,1.12,currentUser?.equippedCar?.paintColor||'#e9edef');c.restore();
-      c.fillStyle='rgba(8,17,28,.76)';c.fillRect(10,10,128,40);c.fillStyle='#fff';c.font='bold 12px system-ui';c.textAlign='left';c.fillText((state.reverse?'R':'D')+'  '+Math.round(state.speed||0)+' km/h',18,27);c.font='10px system-ui';c.fillText(route.name,18,42);
+      const dashY=H*.79, bodyColor=currentUser?.equippedCar?.paintColor||'#263746';
+      c.save();c.fillStyle='rgba(5,12,20,.18)';c.fillRect(0,H*.70,w,H*.30);
+      poly([[0,H*.79],[w*.17,H*.73],[w*.83,H*.73],[w,H*.79],[w,H],[0,H]],'#17232d');
+      poly([[w*.18,H*.79],[w*.30,H*.73],[w*.70,H*.73],[w*.82,H*.79]],bodyColor,'#536879');
+      c.fillStyle='#0b1219';c.fillRect(w*.28,H*.80,w*.44,H*.035);c.fillStyle='#9cc8d8';c.fillRect(w*.43,H*.805,w*.14,H*.018);
+      c.fillStyle='#dce8eb';c.font='bold 11px system-ui';c.textAlign='center';c.fillText('EMERALD',cx,H*.824);
+      c.translate(cx,H*.91);c.rotate((state.steer||0)*.48);const wr=Math.min(w*.105,38);
+      c.strokeStyle='#090f15';c.lineWidth=Math.max(9,w*.022);c.beginPath();c.arc(0,0,wr,0,Math.PI*2);c.stroke();
+      c.strokeStyle='#9aa9b2';c.lineWidth=4;c.beginPath();c.moveTo(0,-wr);c.lineTo(0,0);c.moveTo(-wr*.86,wr*.5);c.lineTo(0,0);c.lineTo(wr*.86,wr*.5);c.stroke();
+      c.fillStyle='#253746';c.beginPath();c.arc(0,0,Math.min(w*.033,12),0,Math.PI*2);c.fill();c.restore();
+      c.fillStyle='rgba(8,17,28,.78)';c.fillRect(10,10,150,42);c.fillStyle='#fff';c.font='bold 12px system-ui';c.textAlign='left';c.fillText(Math.round(state.speed||0)+' km/h',18,27);c.font='10px system-ui';c.fillText(route.name+' · 운전석',18,43);
     }
 
     const road3DScenes=new WeakMap();let threeModulePromise=null;
@@ -3754,23 +3776,45 @@ function practicalMoveLeft() {
 
 
     function practicalReverse() {
-      if (!practicalState.active || practicalState.mode !== 'drive') return;
-      practicalState.reverse = !practicalState.reverse;
-      practicalState.speedOffset = 0;
-      showToast(practicalState.reverse ? '↙ 후진 기어로 전환했습니다. S/↓를 다시 누르면 전진합니다.' : '⬆ 전진 기어로 전환했습니다.', 'sky');
+      if (practicalState.active) showToast('기어 조작은 제거되었습니다. 브레이크 페달로 감속해 주세요.', 'sky');
     }
 
-    let roadCockpitPedalsReversed=false;
     function createRoadCockpit(title){
-      closeRoadCockpit(false);const panel=document.createElement('div');panel.id='road-cockpit-screen';panel.style.cssText='position:fixed;inset:0;z-index:10000;background:#071321;color:white;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);overflow:auto';
-      panel.innerHTML=`<header class="flex items-center justify-between py-2"><b>🚘 운전</b><button onclick="closeRoadCockpit()" class="rounded-xl bg-rose-600 px-3 py-2 text-xs font-black">나가기 ✕</button></header><div class="flex justify-between text-xs font-bold bg-slate-800 rounded-xl px-3 py-2"><span id="cockpit-speed">0 km/h · D</span><span id="cockpit-progress">진행 0%</span><span id="cockpit-score">안전 100점</span><span id="cockpit-stamina">체력 300</span></div><div class="flex items-center justify-center gap-2 py-1"><span class="text-[10px] font-black text-sky-200">3D 탑뷰</span><button onclick="adjustRoadCameraZoom(-.12)" class="rounded-lg bg-slate-700 px-3 py-1 font-black">−</button><button onclick="adjustRoadCameraZoom(.12)" class="rounded-lg bg-slate-700 px-3 py-1 font-black">＋</button><button onclick="setRoadCameraYaw(-.18)" class="rounded-lg bg-slate-700 px-3 py-1 font-black">↶ 회전</button><button onclick="setRoadCameraYaw(.18)" class="rounded-lg bg-slate-700 px-3 py-1 font-black">회전 ↷</button><button onclick="resetRoadCamera()" class="rounded-lg bg-slate-700 px-3 py-1 text-[10px] font-bold">초기화</button></div><canvas id="road-cockpit-canvas" class="w-full flex-1 min-h-[230px] rounded-2xl border border-sky-300/40 my-2" style="height:58vh;max-height:72vh;touch-action:none"></canvas><div id="cockpit-controls" class="grid grid-cols-3 gap-2 items-end pb-2"><div class="grid grid-cols-2 gap-1"><button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointerleave="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="rounded-full bg-slate-700 border-4 border-slate-500 aspect-square text-xl font-black">↶</button><button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointerleave="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="rounded-full bg-slate-700 border-4 border-slate-500 aspect-square text-xl font-black">↷</button><div class="col-span-2 text-center text-[10px] font-bold">스티어링</div></div><div class="grid grid-cols-2 gap-2"><button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="rounded-xl bg-slate-500 py-5 font-black">브레이크</button><button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="rounded-xl bg-emerald-600 py-5 font-black">가속 / 직진</button></div><div class="grid grid-cols-2 gap-1"><button onclick="practicalReverse()" class="col-span-2 rounded-xl bg-indigo-700 py-2 text-xs font-black">기어 D / R</button><button onclick="closeRoadCockpit()" class="col-span-2 rounded-xl bg-rose-700 py-2 text-xs font-black">주행 종료</button></div></div>`;
-      document.body.appendChild(panel);const roadCanvas=panel.querySelector('#road-cockpit-canvas');if(roadCanvas){roadCanvas.addEventListener('pointerdown',startRoadCameraPan);roadCanvas.addEventListener('pointermove',moveRoadCameraPan);roadCanvas.addEventListener('pointerup',endRoadCameraPan);roadCanvas.addEventListener('pointercancel',endRoadCameraPan);roadCanvas.addEventListener('pointerleave',endRoadCameraPan);}try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
+      closeRoadCockpit(false);
+      const panel=document.createElement('div');panel.id='road-cockpit-screen';
+      panel.style.cssText='position:fixed;inset:0;z-index:10000;background:#071321;color:white;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);overflow:hidden';
+      panel.innerHTML=`<header class="flex items-center justify-between py-2 shrink-0"><div><b>🚘 운전석</b><span class="ml-2 text-[10px] text-sky-200">2.5D 시점 · ${title}</span></div><button onclick="closeRoadCockpit()" class="rounded-xl bg-rose-600 px-3 py-2 text-xs font-black">나가기 ✕</button></header>
+      <div class="flex justify-between gap-1 text-[11px] sm:text-xs font-bold bg-slate-800 rounded-xl px-3 py-2 shrink-0"><span id="cockpit-speed">0 km/h</span><span id="cockpit-progress">진행 0%</span><span id="cockpit-score">안전 100점</span><span id="cockpit-stamina">체력 300</span></div>
+      <canvas id="road-cockpit-canvas" class="w-full flex-1 min-h-0 rounded-2xl border border-sky-300/40 my-2" style="height:55vh;touch-action:none"></canvas>
+      <div id="cockpit-controls" class="grid grid-cols-[1fr_1fr_1fr] gap-3 items-center pb-2 shrink-0">
+        <div class="flex flex-col items-center gap-1"><div id="cockpit-steering-wheel" onpointerdown="startRoadSteering(event)" onpointermove="moveRoadSteering(event)" onpointerup="endRoadSteering(event)" onpointercancel="endRoadSteering(event)" class="w-[min(27vw,112px)] h-[min(27vw,112px)] rounded-full border-[10px] border-slate-500 bg-slate-800 flex items-center justify-center text-5xl font-black select-none" style="touch-action:none;transition:transform .04s linear">✥</div><span class="text-[10px] font-bold text-sky-100">핸들 직접 조작</span></div>
+        <div class="flex flex-col gap-2"><button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="rounded-2xl bg-amber-500 active:bg-amber-600 py-4 font-black text-sm shadow-lg">■ 브레이크</button><button onclick="closeRoadCockpit()" class="rounded-xl bg-rose-700 py-2 text-xs font-black">주행 종료</button></div>
+        <div class="flex flex-col gap-2"><button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="rounded-2xl bg-emerald-600 active:bg-emerald-700 py-4 font-black text-sm shadow-lg">▲ 가속 페달</button><span class="text-center text-[10px] text-sky-100">누르는 동안 가속</span></div>
+      </div>`;
+      document.body.appendChild(panel);
+      const roadCanvas=panel.querySelector('#road-cockpit-canvas');
+      if(roadCanvas){roadCanvas.width=Math.max(320,Math.floor(roadCanvas.clientWidth||360));roadCanvas.height=Math.max(220,Math.floor(roadCanvas.clientHeight||300));}
+      try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
+    }
+    function startRoadSteering(event){
+      if(!practicalState.active)return;event.preventDefault();
+      try{event.currentTarget.setPointerCapture(event.pointerId);}catch(e){}
+      moveRoadSteering(event);
+    }
+    function moveRoadSteering(event){
+      if(!practicalState.active||!event.buttons)return;
+      const rect=event.currentTarget.getBoundingClientRect(),center=rect.left+rect.width/2;
+      practicalState.steerTarget=Math.max(-1,Math.min(1,(event.clientX-center)/(rect.width*.34)));
+    }
+    function endRoadSteering(event){
+      if(!practicalState.active)return;practicalState.steerTarget=0;
+      if(event&&event.currentTarget&&event.pointerId!=null){try{event.currentTarget.releasePointerCapture(event.pointerId);}catch(e){}}
     }
     function activateKartBoost(){if(!practicalState.active||practicalState.boostFrames>0)return;practicalState.boostFrames=45;practicalState.speed=Math.min(180,(practicalState.speed||0)+22);showToast('⚡ 카트 부스터 발동!','sky');const b=document.getElementById('kart-boost');if(b){b.disabled=true;b.textContent='부스터 충전 중';setTimeout(()=>{if(b.isConnected){b.disabled=false;b.textContent='⚡ 부스터';}},2250);}}
     function toggleRoadPedalLayout(){roadCockpitPedalsReversed=!roadCockpitPedalsReversed;const el=document.querySelector('#cockpit-controls > div:last-child');if(el)el.style.direction=roadCockpitPedalsReversed?'rtl':'ltr';}
     function toggleRoadDrift(){if(!practicalState.active)return;practicalState.drifting=!practicalState.drifting;const b=document.getElementById('cockpit-drift');if(b){b.textContent='드리프트 '+(practicalState.drifting?'ON':'OFF');b.className='rounded-lg px-3 py-2 text-[11px] '+(practicalState.drifting?'bg-fuchsia-500':'bg-fuchsia-700');}}
     function closeRoadCockpit(stop=true){const panel=document.getElementById('road-cockpit-screen');if(panel)panel.remove();if(stop&&practicalState.active){practicalState.active=false;clearActiveTimers();releaseDrivePedals();try{screen.orientation?.unlock?.()}catch(e){}if(typeof renderGarageSubContent==='function')renderGarageSubContent();}}
-    function updateRoadCockpitHud(st){const a=document.getElementById('cockpit-speed'),b=document.getElementById('cockpit-progress'),c=document.getElementById('cockpit-score'),d=document.getElementById('cockpit-stamina');if(a)a.textContent=Math.round(st.speed||0)+' km/h · '+(st.reverse?'R':'D');if(b)b.textContent='진행 '+Math.floor(st.progress||0)+'%';if(c)c.textContent='안전 '+Math.round(st.score||0)+'점';if(d)d.textContent='체력 '+(currentUser?.stamina??'—');}
+    function updateRoadCockpitHud(st){const a=document.getElementById('cockpit-speed'),b=document.getElementById('cockpit-progress'),c=document.getElementById('cockpit-score'),d=document.getElementById('cockpit-stamina'),w=document.getElementById('cockpit-steering-wheel');if(a)a.textContent=Math.round(st.speed||0)+' km/h';if(b)b.textContent='진행 '+Math.floor(st.progress||0)+'%';if(c)c.textContent='안전 '+Math.round(st.score||0)+'점';if(d)d.textContent='체력 '+(currentUser?.stamina??'—');if(w)w.style.transform='rotate('+((st.steer||0)*135)+'deg');}
     function startRoadPracticalTest(licenseClass='1종 보통') {
       if(practicalState.active)return;if(currentUser?.hospital?.hospitalized){showToast('입원 중에는 운전할 수 없습니다.','rose');return;}if(!consumeStamina(2,'운전 실기시험'))return;clearActiveTimers();
       practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,accelerating:false,braking:false,drifting:false,driftAngle:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:'route_coast',reverse:false,examClass:licenseClass,worldX:0,worldY:0,heading:0,cameraYaw:0,cameraZoom:1,cameraPanX:0,cameraPanY:0};
@@ -3779,8 +3823,8 @@ function practicalMoveLeft() {
       showToast('운전석 시점 실기 시작! 실제 차량에 탄 것처럼 도로를 주행하세요.','sky');
       const timer=setInterval(()=>{
         if(!practicalState.active)return;const st=practicalState;if(!st.lastStaminaTick||Date.now()-st.lastStaminaTick>=30000){st.lastStaminaTick=Date.now();if(!consumeStamina(1,'운전')){st.active=false;clearActiveTimers();closeRoadCockpit(false);showToast('체력이 부족해 운전을 종료합니다.','rose');return;}}
-        const target=st.reverse?0:(st.braking?0:(st.accelerating?100:Math.max(0,st.speed-.9)));
-        st.speed+=(target+(st.boostFrames>0?42:0)-st.speed)*.08;if(st.boostFrames>0)st.boostFrames--;st.steer+=(st.steerTarget-st.steer)*.12;st.heading=(st.heading||0)+st.steer*(.012+st.speed*.00045)*(st.reverse?-1:1);const move=(st.reverse?-1:1)*st.speed*.035;st.worldX=(st.worldX||0)+Math.sin(st.heading)*move;st.worldY=(st.worldY||0)-Math.cos(st.heading)*move;st.driftAngle=st.drifting?st.driftAngle*.82+st.steer*.18:st.driftAngle*.7;if(st.drifting)st.score=Math.max(0,st.score-.012);
+        const target=st.accelerating?100:0;
+        st.speed+=(target-st.speed)*(st.braking?.18:(st.accelerating?.05:.025));if(st.boostFrames>0)st.boostFrames--;st.steer+=(st.steerTarget-st.steer)*.12;st.heading=(st.heading||0)+st.steer*(.012+st.speed*.00045);const move=st.speed*.035;st.worldX=(st.worldX||0)+Math.sin(st.heading)*move;st.worldY=(st.worldY||0)-Math.cos(st.heading)*move;st.driftAngle=st.drifting?st.driftAngle*.82+st.steer*.18:st.driftAngle*.7;if(st.drifting)st.score=Math.max(0,st.score-.012);
         st.roadScroll+=st.speed*.018;st.progress=Math.min(100,st.progress+Math.max(.015,st.speed/120*.055));
         if(Math.random()<.014&&st.obstacles.length<4)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.8+Math.random()*.5,direction:'same'});
         st.obstacles.forEach(o=>o.y+=(1+st.speed/55)*o.speed);
@@ -3936,7 +3980,7 @@ function practicalMoveLeft() {
       clearActiveTimers();try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}const route=DRIVING_ROUTES.find(r=>r.id===currentUser.selectedRouteId)||DRIVING_ROUTES[0];document.getElementById('road-drive-box')?.classList.remove('hidden');
       practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,accelerating:false,braking:false,drifting:false,driftAngle:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:route.id,reverse:false,collisionCount:0,worldX:0,worldY:0,heading:0,cameraYaw:0,cameraZoom:1,cameraPanX:0,cameraPanY:0};
       createRoadCockpit(route.name+' · 운전석 시점 주행');const canvas=document.getElementById('road-cockpit-canvas');
-      const timer=setInterval(()=>{if(!practicalState.active)return;const st=practicalState;if(!st.lastStaminaTick||Date.now()-st.lastStaminaTick>=30000){st.lastStaminaTick=Date.now();if(!consumeStamina(1,'도로 운전')){st.active=false;clearActiveTimers();closeRoadCockpit(false);showToast('체력이 부족해 운전을 종료합니다.','rose');return;}}const target=st.reverse?0:(st.braking?0:(st.accelerating?110:Math.max(0,st.speed-.9)));st.speed+=(target+(st.boostFrames>0?45:0)-st.speed)*.07;if(st.boostFrames>0)st.boostFrames--;st.steer+=(st.steerTarget-st.steer)*.1;st.heading=(st.heading||0)+st.steer*(.012+st.speed*.00045)*(st.reverse?-1:1);const move=(st.reverse?-1:1)*st.speed*.035;st.worldX=(st.worldX||0)+Math.sin(st.heading)*move;st.worldY=(st.worldY||0)-Math.cos(st.heading)*move;st.driftAngle=st.drifting?st.driftAngle*.82+st.steer*.18:st.driftAngle*.7;if(st.drifting)st.score=Math.max(0,st.score-.01);st.roadScroll+=st.speed*.02;st.progress=Math.min(100,st.progress+Math.max(.005,st.speed/180*.035));if(Math.random()<.018&&st.obstacles.length<5)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.75+Math.random()*.65,direction:['same','cut-in','rear-end'][Math.floor(Math.random()*3)]});st.obstacles.forEach(o=>o.y+=(1+st.speed/65)*o.speed);st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.23){st.collisionCount++;processRoadAccident(o,care,route);return false;}return o.y<270;});const p=document.getElementById('road-progress-text'),score=document.getElementById('road-score-text');if(p)p.textContent=Math.round(st.speed)+' km/h · '+(st.reverse?'후진':'전진');if(score)score.textContent=st.score+'점 · 사고 '+st.collisionCount+'회';drawDrivingCanvas(canvas,st);updateRoadCockpitHud(st);if(st.score<=0){st.active=false;clearActiveTimers();closeRoadCockpit(false);care.fuel=Math.max(0,care.fuel-10);care.cleanliness=Math.max(0,care.cleanliness-20);saveCurrentUser();showToast('안전 점수가 0점입니다. 주행을 종료합니다.','rose');renderGarageSubContent();return;}if(st.progress>=100){st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}care.fuel=Math.max(0,care.fuel-15);care.condition=Math.max(0,care.condition-5);care.cleanliness=Math.max(0,care.cleanliness-10);const reward=Math.floor(currentUser.equippedCar.bonus*route.mult*(st.score/100));addGold(reward,route.icon+' '+route.name+' 도로 주행 완료');saveCurrentUser();showToast('도로 주행 완료! 안전 점수 '+st.score+'점','emerald');renderGarageSubContent();}},50);activeTimers.push(timer);
+      const timer=setInterval(()=>{if(!practicalState.active)return;const st=practicalState;if(!st.lastStaminaTick||Date.now()-st.lastStaminaTick>=30000){st.lastStaminaTick=Date.now();if(!consumeStamina(1,'도로 운전')){st.active=false;clearActiveTimers();closeRoadCockpit(false);showToast('체력이 부족해 운전을 종료합니다.','rose');return;}}const target=st.accelerating?110:0;const response=st.braking?.18:(st.accelerating?.045:.025);st.speed+=(target-st.speed)*response;if(st.boostFrames>0)st.boostFrames--;st.steer+=(st.steerTarget-st.steer)*.1;st.heading=(st.heading||0)+st.steer*(.012+st.speed*.00045);const move=st.speed*.035;st.worldX=(st.worldX||0)+Math.sin(st.heading)*move;st.worldY=(st.worldY||0)-Math.cos(st.heading)*move;st.driftAngle=st.drifting?st.driftAngle*.82+st.steer*.18:st.driftAngle*.7;if(st.drifting)st.score=Math.max(0,st.score-.01);st.roadScroll+=st.speed*.02;st.progress=Math.min(100,st.progress+Math.max(.005,st.speed/180*.035));if(Math.random()<.018&&st.obstacles.length<5)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.75+Math.random()*.65,direction:['same','cut-in','rear-end'][Math.floor(Math.random()*3)]});st.obstacles.forEach(o=>o.y+=(1+st.speed/65)*o.speed);st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.23){st.collisionCount++;processRoadAccident(o,care,route);return false;}return o.y<270;});const p=document.getElementById('road-progress-text'),score=document.getElementById('road-score-text');if(p)p.textContent=Math.round(st.speed)+' km/h · '+(st.reverse?'후진':'전진');if(score)score.textContent=st.score+'점 · 사고 '+st.collisionCount+'회';drawDrivingCanvas(canvas,st);updateRoadCockpitHud(st);if(st.score<=0){st.active=false;clearActiveTimers();closeRoadCockpit(false);care.fuel=Math.max(0,care.fuel-10);care.cleanliness=Math.max(0,care.cleanliness-20);saveCurrentUser();showToast('안전 점수가 0점입니다. 주행을 종료합니다.','rose');renderGarageSubContent();return;}if(st.progress>=100){st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}care.fuel=Math.max(0,care.fuel-15);care.condition=Math.max(0,care.condition-5);care.cleanliness=Math.max(0,care.cleanliness-10);const reward=Math.floor(currentUser.equippedCar.bonus*route.mult*(st.score/100));addGold(reward,route.icon+' '+route.name+' 도로 주행 완료');saveCurrentUser();showToast('도로 주행 완료! 안전 점수 '+st.score+'점','emerald');renderGarageSubContent();}},50);activeTimers.push(timer);
     }
 
     /*************************************************************************
@@ -5855,6 +5899,7 @@ function practicalMoveLeft() {
               <div class="flex flex-wrap gap-1">
                 ${[
                   { id: 'all', label: '전체' },
+                  { id: 'nickname_change', label: '🪪 닉네임 변경' },
                   { id: 'jackpot', label: '🎰 잭팟' },
                   { id: 'accident', label: '🚑 교통사고' },
                   { id: 'attendance_bonus', label: '🎁 50만 원 이상 출석' },
@@ -5966,7 +6011,7 @@ function practicalMoveLeft() {
     function resetRoadCamera(){if(!practicalState.active)return;practicalState.cameraPanX=0;practicalState.cameraPanY=0;practicalState.cameraZoom=1;practicalState.cameraYaw=0;}
     function drawDrivingCanvas(canvas,state){
       if(!canvas)return;
-      drawDrivingCanvas3D(canvas,state);
+      drawDrivingCanvasFallback(canvas,state);
     }
 
     Object.assign(window, {
