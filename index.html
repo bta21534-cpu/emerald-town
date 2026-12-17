@@ -4779,6 +4779,24 @@ async function buildRoad3D(canvas,st){
  const zone=((Math.floor((st.progress||0)/10)+(st.worldSector||0))%5+5)%5,seed=(st.routeId||'coast')+zone;let n=seed.split('').reduce((a,x)=>a+x.charCodeAt(0),0);const rand=()=>{n=(n*9301+49297)%233280;return n/233280;};
  if(zone===0||zone===3){const sea=new T.Mesh(new T.PlaneGeometry(220,520),water);sea.rotation.x=-Math.PI/2;sea.position.set(-130,-.12,-220);G.add(sea);const beach=new T.Mesh(new T.PlaneGeometry(28,520),mat('#cdbb91'));beach.rotation.x=-Math.PI/2;beach.position.set(-25,-.09,-220);G.add(beach);}
  for(const side of [-1,1])for(let i=0;i<24;i++){let z=-i*18-8;if((zone===0||zone===3)&&i%2){box(side*17,2.5,z,5,5,7,mat(i%3?'#e2ded2':'#c9bda7'));box(side*17,5.2,z,5.3,.3,7.3,mat('#a65d48'));}else if(zone===1||zone===4||rand()>.38){let ht=5+rand()*(zone===1||zone===4?27:9),x=side*(17+rand()*4),w=5+rand()*5;box(x,ht/2,z,w,ht,7,mat(['#aab9be','#c7c6bb','#8298a2'][Math.floor(rand()*3)]));for(let y=2;y<ht-1;y+=3)for(let k=-1;k<=1;k++)box(x+k*1.3,y,z+3.52,.65,1,.04,glass);}else{box(side*17,1.3,z,.4,2.6,.4,mat('#73543a'));const crown=new T.Mesh(new T.SphereGeometry(2.4,8,7),mat('#36734d'));crown.position.set(side*17,4,z);G.add(crown);}}
+
+ // Realistic Korean neighborhood facilities and accessible parking forecourts.
+ const facilityAsphalt=mat('#42484d'),paintWhite=mat('#f4f1e7'),concrete=mat('#b9b9b2'),roofDark=mat('#35434a'),shopGlass=new T.MeshStandardMaterial({color:'#9dcbd5',roughness:.18,metalness:.12});
+ const makeSign=(label,color)=>{const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,512,128);x.fillStyle='#fff';x.font='bold 62px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(label,256,66);const t=new T.CanvasTexture(c);return new T.MeshBasicMaterial({map:t,side:T.DoubleSide});};
+ const signFace=(label,color,x,y,z,w=8,h=1.8)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),makeSign(label,color));m.position.set(x,y,z);G.add(m);return m;};
+ const parkingLot=(x,z,w=19,d=24)=>{const pad=new T.Mesh(new T.PlaneGeometry(w,d),facilityAsphalt);pad.rotation.x=-Math.PI/2;pad.position.set(x,-.045,z);G.add(pad);for(let row=0;row<2;row++)for(let k=0;k<5;k++){const px=x-w/2+2.2+k*(w-4.4)/4;box(px,.018,z-d/2+3+row*(d-6),.12,.025,5.2,paintWhite);}box(x,.02,z+d/2-2,w*.72,.035,.14,paintWhite);};
+ const convenience=(x,z)=>{box(x,2.35,z,13,4.7,10,mat('#e8e7df'));box(x,1.65,z+5.06,11.8,2.8,.12,shopGlass);box(x,3.65,z+5.13,12,.32,.18,mat('#1685bd'));box(x,2.35,z+5.22,1.5,2.6,.16,mat('#d8e5e8'));box(x-4.2,4.1,z+5.3,3.5,.65,.18,mat('#1685bd'));signFace('편의점','#0879b8',x,4.15,z+5.42,8,1.25);box(x,4.85,z,13.6,.32,10.5,roofDark);parkingLot(x,z+20,19,22);box(x-9,.4,z+9,.3,.8,.3,concrete);box(x+9,.4,z+9,.3,.8,.3,concrete);};
+ const gasStation=(x,z)=>{box(x,2.1,z-10,15,4.2,9,mat('#e7e4da'));box(x,1.7,z-5.35,13,2.7,.1,shopGlass);signFace('주유소','#d52f35',x,4.2,z-5.15,9,1.35);for(const dx of [-7,7])for(const dz of [-7,7])box(x+dx,4.1,z+dz,.35,8.2,.35,concrete);box(x,8.3,z,20,.55,18,mat('#e7e7e2'));box(x,8.62,z,20,.12,18,mat('#c92732'));for(const dx of [-5,0,5]){box(x+dx,1.1,z+5,1.35,2.2,1.15,mat('#f0f0e8'));box(x+dx,2.28,z+5,.85,.22,.78,mat('#c83237'));box(x+dx,1.1,z+5.62,.75,.6,.08,roofDark);}parkingLot(x,z+22,22,19);signFace('셀프 주유','#c92732',x,10,z+1,8,1.4);};
+ const supermarket=(x,z)=>{box(x,3.5,z,23,7,17,mat('#dddcd5'));box(x,2.2,z+8.62,21,4.2,.14,shopGlass);box(x,7.1,z,23.6,.55,17.6,mat('#d2d2cc'));box(x,5.5,z+8.9,19,.65,.22,mat('#e33d36'));signFace('대형마트','#c52f36',x,5.55,z+9.05,13,1.7);parkingLot(x,z+25,29,25);for(const dx of [-11,11])box(x+dx,.65,z+11,.3,1.3,.3,concrete);};
+ const apartment=(x,z)=>{box(x,12,z,17,24,15,mat('#c7c9c4'));box(x,24.2,z,17.5,.5,15.5,mat('#65777e'));for(let floor=2;floor<23;floor+=2.7){for(const dx of [-5.5,0,5.5]){box(x+dx,floor,z+7.58,2.2,1.35,.12,shopGlass);box(x+dx,floor-.78,z+8.05,2.5,.12,1.0,mat('#a6aaa8'));box(x+dx,floor+.8,z+8.05,2.5,.12,1.0,mat('#a6aaa8'));}}box(x,1.4,z+9,10,2.8,3,mat('#a7b2b4'));signFace('아파트 정문','#4c6472',x,2.7,z+10.7,8,1.25);parkingLot(x,z+25,22,20);};
+ if(zone===0||zone===1||zone===4){
+   const side=zone===0?-1:1;
+   convenience(side*34,-68);
+   gasStation(-side*36,-178);
+   supermarket(side*38,-340);
+   apartment(-side*39,-355);
+   for(const [x,z] of [[side*29,-48],[-side*31,-160],[side*33,-310],[-side*34,-325]]){const drive=new T.Mesh(new T.PlaneGeometry(10,34),facilityAsphalt);drive.rotation.x=-Math.PI/2;drive.position.set(x,-.035,z);G.add(drive);for(let k=-1;k<=1;k+=2)box(x+k*4.7,.018,z,.12,.025,34,paintWhite);}
+ }
  if(zone===2||zone===3){for(const x of [-12,12]){box(x,9,-75,.7,18,.7,white);for(let z=-135;z<-20;z+=13){const cable=new T.Mesh(new T.CylinderGeometry(.04,.04,Math.hypot(18,Math.abs(z+75)),6),white);cable.position.set(x/2,7,(z-75)/2);G.add(cable);}}box(0,4.8,-75,34,.5,5,mat('#858e92'));}
  const activeCar=currentUser?.equippedCar||{},activeCarName=String(activeCar.name||'');
  const isBikeVehicle=/바이크|스쿠터/.test(String(activeCar.modelType||'')+' '+activeCarName);
@@ -4871,7 +4889,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
             <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#b45309;border:1px solid #fbbf24;border-radius:13px;padding:14px 3px;color:white;font-size:14px;font-weight:950">■ 브레이크</button>
             <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#047857;border:1px solid #34d399;border-radius:13px;padding:14px 3px;color:white;font-size:14px;font-weight:950">▲ 가속</button>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;max-width:420px;margin:7px auto 0">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;max-width:560px;margin:7px auto 0"><button id="cockpit-park" onclick="toggleRoadParking()" style="background:#334155;border:1px solid #94a3b8;border-radius:12px;padding:10px;color:white;font-size:11px;font-weight:900">🅿️ 주차하기</button>
             <button id="cockpit-drift" onclick="toggleRoadDrift()" style="background:#86198f;border:1px solid #e879f9;border-radius:12px;padding:10px;color:white;font-size:12px;font-weight:900">〰 드리프트</button>
             <button id="kart-boost" onclick="activateKartBoost()" style="background:#b45309;border:1px solid #fbbf24;border-radius:12px;padding:10px;color:white;font-size:12px;font-weight:900">⚡ 부스터</button>
           </div>
@@ -4899,6 +4917,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
     function activateKartBoost(){if(!practicalState.active||practicalState.boostFrames>0)return;practicalState.boostFrames=45;practicalState.speed=Math.min(180,(practicalState.speed||0)+22);showToast('⚡ 카트 부스터 발동!','sky');const b=document.getElementById('kart-boost');if(b){b.disabled=true;b.textContent='부스터 충전 중';setTimeout(()=>{if(b.isConnected){b.disabled=false;b.textContent='⚡ 부스터';}},2250);}}
     let roadCockpitPedalsReversed=false;
     function toggleRoadPedalLayout(){roadCockpitPedalsReversed=!roadCockpitPedalsReversed;const el=document.querySelector('#cockpit-controls > div:last-child');if(el)el.style.direction=roadCockpitPedalsReversed?'rtl':'ltr';}
+    function toggleRoadParking(){if(!practicalState.active)return;const st=practicalState;if(!st.parked){if((st.speed||0)>6){showToast('주차 전 속도를 6km/h 이하로 줄여 주세요.','amber');return;}if(Math.abs(st.worldX||0)<1.1){showToast('도로 가장자리 주차 구역으로 이동한 뒤 주차해 주세요.','amber');return;}st.parked=true;st.speed=0;st.accelerating=false;st.braking=false;const b=document.getElementById('cockpit-park');if(b)b.textContent='🚦 출발하기';showToast('🅿️ 주차 완료! 시설 주차 구역에 정차했습니다.','emerald');}else{st.parked=false;const b=document.getElementById('cockpit-park');if(b)b.textContent='🅿️ 주차하기';showToast('주차 해제 · 안전하게 출발하세요.','sky');}}
     function toggleRoadDrift(){if(!practicalState.active)return;practicalState.drifting=!practicalState.drifting;const b=document.getElementById('cockpit-drift');if(b){b.textContent='드리프트 '+(practicalState.drifting?'ON':'OFF');b.className='rounded-lg px-3 py-2 text-[11px] '+(practicalState.drifting?'bg-fuchsia-500':'bg-fuchsia-700');}}
     function toggleRoadCamera(){if(!practicalState.active)return;practicalState.cameraMode=practicalState.cameraMode==='driver'?'third':'driver';const b=document.getElementById('road-camera-toggle');if(b)b.textContent=practicalState.cameraMode==='driver'?'🚘 후방 시점':'🛞 운전석 시점';showToast(practicalState.cameraMode==='driver'?'운전석 시점으로 전환했습니다.':'차량 후방 시점으로 전환했습니다.','sky');}
     function closeRoadCockpit(stop=true){const panel=document.getElementById('road-cockpit-screen');if(panel)panel.remove();if(stop&&practicalState.active){practicalState.active=false;clearActiveTimers();releaseDrivePedals();try{screen.orientation?.unlock?.()}catch(e){}if(typeof renderGarageSubContent==='function')renderGarageSubContent();}}
@@ -4922,9 +4941,9 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       showToast('운전석 시점 실기 시작! 실제 차량에 탄 것처럼 도로를 주행하세요.','sky');
       const timer=setInterval(()=>{
         if(!practicalState.active)return;const st=practicalState;if(!st.lastStaminaTick||Date.now()-st.lastStaminaTick>=30000){st.lastStaminaTick=Date.now();if(!consumeStamina(1,'운전')){st.active=false;clearActiveTimers();closeRoadCockpit(false);showToast('체력이 부족해 운전을 종료합니다.','rose');return;}}
-        const target=st.accelerating?100:0;
+        const target=st.parked?0:(st.accelerating?100:0);
         st.speed+=(target-st.speed)*(st.braking?.18:(st.accelerating?.05:.025));if(st.boostFrames>0){st.speed=Math.min(vehicleProfile.maxSpeed+35,st.speed+vehicleProfile.accel*3.2);st.boostFrames--;}st.steer+=(st.steerTarget-st.steer)*.12;st.heading=(st.heading||0)+st.steer*vehicleProfile.handling*(.008+st.speed*.00032);const move=st.speed*.035;st.worldX=(st.worldX||0)+Math.sin(st.heading)*move;st.worldY=(st.worldY||0)-Math.cos(st.heading)*move;st.driftAngle=st.drifting?st.driftAngle*.82+st.steer*.18:st.driftAngle*.7;if(st.drifting)st.score=Math.max(0,st.score-.012);
-        st.roadScroll+=st.speed*.018;st.progress=Math.min(100,st.progress+Math.max(.015,st.speed/120*.055));
+        if(!st.parked){st.roadScroll+=st.speed*.018;st.progress=Math.min(100,st.progress+Math.max(.015,st.speed/120*.055));}
         if(Math.random()<.014&&st.obstacles.length<4)st.obstacles.push({lane:Math.floor(Math.random()*3),y:65,speed:.8+Math.random()*.5,direction:'same'});
         st.obstacles.forEach(o=>o.y+=(1+st.speed/55)*o.speed);
         st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.24){st.score=Math.max(0,st.score-38);showToast('실기 감점: NPC 차량 접촉 사고 · -38점','rose');return false;}return o.y<270;});
@@ -7222,6 +7241,7 @@ const STUDENT_QUIZ_BANK=[
       practicalAccelerate,
       practicalBrake,
       selectRoadTurn,
+      toggleRoadParking,
       toggleRoadCamera,
       practicalCenterSteering,
       releaseDrivePedals,
