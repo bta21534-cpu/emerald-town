@@ -312,7 +312,6 @@
     let allServerUsersMap = {};
     let publicDirectoryMap = {};
     let publicBoards = { store: [], game: [] };
-    let lastRpsResult = null;
     let unsubscribeDirectoryListener = null;
     let unsubscribeBoardsListener = null;
     let adminUsersSyncStatus = 'loading';
@@ -5954,13 +5953,11 @@ function practicalMoveLeft() {
       }
       const storeRanking = Array.isArray(publicBoards.store) ? publicBoards.store : [];
       const gameRanking = Array.isArray(publicBoards.game) ? publicBoards.game : [];
-      const otherMembers = directoryMembers.filter(m => m.nickname !== u.nickname);
       const filteredFeed = townLiveFeed.filter(ev => mainFeedFilter === 'all' || ev.type === mainFeedFilter);
       const winRate = m => Number(m.gamesPlayed) > 0 ? Math.round((Number(m.gamesWon)||0)/Number(m.gamesPlayed)*100) : 0;
       const avatar = m => m.profilePhoto
         ? '<img src="' + escapeProfileText(m.profilePhoto) + '" alt="' + escapeProfileText(m.nickname) + '" class="w-11 h-11 rounded-2xl object-cover border border-sky-100 bg-white" />'
         : '<div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-100 to-emerald-100 flex items-center justify-center text-lg font-black text-sky-700">' + escapeProfileText(String(m.nickname||'?').slice(0,1)) + '</div>';
-      const targetOptions = otherMembers.map(m => '<option value="' + escapeProfileText(m.nickname) + '">' + escapeProfileText(m.nickname) + '</option>').join('');
       container.innerHTML = `
         <div class="space-y-5">
           <section class="glass-card rounded-3xl p-5 bg-gradient-to-r from-sky-700 via-teal-600 to-emerald-600 text-white shadow-lg">
@@ -6010,18 +6007,6 @@ function practicalMoveLeft() {
             </section>
           </div>
 
-          <section class="glass-card rounded-3xl p-5 space-y-3 border-2 border-amber-200 bg-gradient-to-br from-amber-50 to-white">
-            <div><h3 class="text-lg font-black text-amber-950">✊ 돈 빼앗기 · 자동 가위바위보</h3><p class="text-xs text-slate-600 mt-1">다른 회원을 선택하면 서버가 가위바위보 3판을 자동 진행합니다. 2선승자가 패자에게서 게임머니 10,000원을 가져갑니다.</p></div>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <select id="rps-target-member" class="flex-1 rounded-xl border border-amber-200 bg-white px-3 py-3 text-sm font-bold" ${otherMembers.length?'':'disabled'}>
-                ${targetOptions || '<option value="">대결할 회원이 없습니다.</option>'}
-              </select>
-              <button id="rps-play-button" type="button" onclick="playRpsSteal()" ${otherMembers.length?'':'disabled'} class="rounded-xl bg-amber-500 px-5 py-3 text-sm font-black text-amber-950 disabled:opacity-40">🎲 자동 대결 시작</button>
-            </div>
-            <div id="rps-result" class="rounded-2xl bg-white/80 border border-amber-100 p-3 text-xs text-slate-700">
-              ${lastRpsResult ? escapeProfileText(lastRpsResult.message || '') : '대결 금액: 10,000원 · 두 회원 모두 최소 10,000원 이상 보유해야 합니다.'}
-            </div>
-          </section>
 
           <section class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200">
             <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-base font-black text-sky-950">📢 타운 실시간 소식</h3>
@@ -6030,47 +6015,6 @@ function practicalMoveLeft() {
             <div class="space-y-2 max-h-60 overflow-y-auto">${filteredFeed.length?filteredFeed.slice(0,30).map(ev=>`<div class="rounded-xl bg-white border border-sky-100 p-3 text-xs flex justify-between gap-3"><span>${ev.icon||'✨'} ${ev.message}</span><span class="text-[10px] text-slate-400 whitespace-nowrap">${escapeProfileText(ev.time||'')}</span></div>`).join(''):'<div class="p-5 text-center text-xs text-slate-400">아직 등록된 소식이 없습니다.</div>'}</div>
           </section>
         </div>`;
-    }
-
-    async function playRpsSteal() {
-      const targetNickname = document.getElementById('rps-target-member')?.value;
-      const button = document.getElementById('rps-play-button');
-      if (!currentUser || !targetNickname || targetNickname === currentUser.nickname) {
-        showToast('대결할 회원을 선택해 주세요.', 'amber');
-        return;
-      }
-      if (!fbUser || typeof fbUser.getIdToken !== 'function') {
-        showToast('Firebase 로그인이 확인되지 않습니다.', 'rose');
-        return;
-      }
-      if (button) { button.disabled = true; button.textContent = '가위바위보 진행 중…'; }
-      try {
-        const token = await fbUser.getIdToken();
-        const response = await fetch('/api/rps-settle', {
-          method:'POST',
-          headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-          body:JSON.stringify({callerNickname:currentUser.nickname,targetNickname,requestId:'rps_'+Date.now()+'_'+Math.random().toString(36).slice(2,10)})
-        });
-        const result = await response.json().catch(()=>({}));
-        if (!response.ok) throw new Error(result.error || '대결 처리에 실패했습니다.');
-        if (typeof result.callerGold === 'number') currentUser.gold = result.callerGold;
-        if (result.callerStats) currentUser.stats = result.callerStats;
-        allServerUsersMap[currentUser.nickname] = currentUser;
-        saveLocalUsers(allServerUsersMap);
-        const rounds = (result.rounds || []).map((r,i)=>(i+1)+'판: 나 '+r.caller+' / 상대 '+r.target+' → '+r.winner).join(' · ');
-        lastRpsResult = { message: rounds+' | 승자: '+result.winnerNickname+' | '+(result.winnerNickname===currentUser.nickname?'10,000원을 획득했습니다.':'10,000원을 잃었습니다.') };
-        await saveCurrentUser();
-        showToast(result.winnerNickname===currentUser.nickname?'가위바위보 승리! 10,000원 획득':'가위바위보 패배… 10,000원 차감', result.winnerNickname===currentUser.nickname?'emerald':'amber');
-        renderRankingView();
-      } catch (err) {
-        lastRpsResult = { message:err.message || '대결 처리 중 오류가 발생했습니다.' };
-        const resultBox = document.getElementById('rps-result');
-        if (resultBox) resultBox.textContent = lastRpsResult.message;
-        showToast(lastRpsResult.message,'rose');
-      } finally {
-        const currentButton = document.getElementById('rps-play-button');
-        if (currentButton) { currentButton.disabled = false; currentButton.textContent = '🎲 자동 대결 시작'; }
-      }
     }
 
     /*************************************************************************
@@ -6100,7 +6044,6 @@ function practicalMoveLeft() {
       renderAdminView,
       adminSelectMember,
       adminCloseMemberDetail,
-      playRpsSteal,
       adminGrantLicense,
       adminRestoreUserStamina,
       adminDeleteUser,
