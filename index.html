@@ -1425,6 +1425,40 @@
       '곡물/면/빵': 5000, '유제품/알': 7000, '양념/베이킹': 3500, '향신료/글로벌': 9000, '프리미엄/디저트': 32000
     };
 
+    function getIngredientIconByName(name, category) {
+      if (/한우|소고기|차돌|갈비|양지|사태|토시살|우삼겹/.test(name)) return '🥩';
+      if (/돼지고기|삼겹|목살|항정살|베이컨|햄|소시지|살라미|프로슈토|판체타/.test(name)) return '🥓';
+      if (/닭|치킨|오리|칠면조/.test(name)) return '🍗';
+      if (/새우|대하/.test(name)) return '🦐';
+      if (/연어|참치|광어|우럭|고등어|갈치|대구|도미|장어|생선|명태|조기|농어|가자미/.test(name)) return '🐟';
+      if (/오징어|문어|낙지|쭈꾸미/.test(name)) return '🦑';
+      if (/게|크랩|랍스터/.test(name)) return '🦀';
+      if (/조개|홍합|가리비|굴|전복|소라|꼬막|바지락/.test(name)) return '🦪';
+      if (/쌀|밥|찹쌀|현미|흑미|보리밥|귀리밥/.test(name)) return '🍚';
+      if (/면|국수|스파게티|파스타|라자냐|우동/.test(name)) return '🍜';
+      if (/빵|식빵|바게트|베이글|크루아상|난/.test(name)) return '🍞';
+      if (/치즈|버터|우유|크림|요거트|연유/.test(name)) return '🧀';
+      if (/사과|배|복숭아|망고|바나나|딸기|블루베리|포도|오렌지|레몬|라임|수박|멜론|체리|키위|파인애플|귤|자몽/.test(name)) return '🍎';
+      if (/양파|파|대파|쪽파/.test(name)) return '🧅';
+      if (/마늘/.test(name)) return '🧄';
+      if (/고추|페퍼|칠리/.test(name)) return '🌶️';
+      if (/버섯|트러플/.test(name)) return '🍄';
+      if (/토마토/.test(name)) return '🍅';
+      if (/당근/.test(name)) return '🥕';
+      if (/감자/.test(name)) return '🥔';
+      if (/고구마/.test(name)) return '🍠';
+      if (/상추|양배추|배추|시금치|케일|루꼴라|브로콜리|청경채|깻잎/.test(name)) return '🥬';
+      if (/오이|애호박|주키니/.test(name)) return '🥒';
+      if (/당|설탕|꿀|시럽/.test(name)) return '🍯';
+      if (/소금/.test(name)) return '🧂';
+      if (/후추|큐민|강황|시나몬|넛맥|정향|팔각|파프리카가루|가람마살라/.test(name)) return '🌶️';
+      if (/오일|기름|올리브/.test(name)) return '🫒';
+      if (/간장|식초|맛술|청주|소스|고추장|된장|쌈장|굴소스|케첩|마요네즈|머스타드/.test(name)) return '🥣';
+      if (/달걀|계란|메추리알/.test(name)) return '🥚';
+      if (/콩|두부|팥|땅콩|아몬드|호두|캐슈넛|피스타치오/.test(name)) return '🥜';
+      return CAT_ICONS[category] || '🍽️';
+    }
+
     const seenIngredientNames = new Set();
     Object.entries(INGREDIENT_CATEGORIES).forEach(([cat, items]) => {
       items.forEach((name, idx) => {
@@ -1433,7 +1467,7 @@
         ALL_INGREDIENTS.push({
           name,
           category: cat,
-          icon: INGREDIENT_ICON_MAP[name] || CAT_ICONS[cat],
+          icon: INGREDIENT_ICON_MAP[name] || getIngredientIconByName(name, cat),
           price: CAT_PRICES[cat] + (idx % 5) * 1500
         });
       });
