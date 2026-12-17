@@ -279,7 +279,7 @@
   <!-- JAVASCRIPT APPLICATION LOGIC -->
   <script>
     // Firebase is optional: the game and local login must still start if its CDN is unreachable.
-    let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut;
+    let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence;
     let getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection;
     let firebaseModulesReady = false;
     let firebaseInitPromise = null;
@@ -533,34 +533,41 @@
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
         ]);
         const { initializeApp, getApp, getApps } = appSdk;
-        ({ getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } = authSdk);
+        ({ getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } = authSdk);
         ({ getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, runTransaction } = storeSdk);
         const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
+        // Persist Firebase email/password authentication across browser and app restarts.
+        await setPersistence(auth, browserLocalPersistence);
         firebaseModulesReady = true;
-        // Resolve the current auth state once; do not create a separate anonymous identity.
-        await new Promise((resolve, reject) => {
-          let unsubscribe = null;
-          let settled = false;
-          const finish = (user) => {
-            if (settled) return;
-            settled = true;
-            fbUser = user || null;
-            if (unsubscribe) unsubscribe();
-            resolve(fbUser);
-          };
-          try {
-            unsubscribe = onAuthStateChanged(auth, finish, (error) => {
+        // Wait until Firebase has restored the persisted identity before restoring the game session.
+        if (typeof auth.authStateReady === 'function') {
+          await auth.authStateReady();
+          fbUser = auth.currentUser || null;
+        } else {
+          await new Promise((resolve, reject) => {
+            let unsubscribe = null;
+            let settled = false;
+            const finish = (user) => {
               if (settled) return;
               settled = true;
+              fbUser = user || null;
               if (unsubscribe) unsubscribe();
+              resolve(fbUser);
+            };
+            try {
+              unsubscribe = onAuthStateChanged(auth, finish, (error) => {
+                if (settled) return;
+                settled = true;
+                if (unsubscribe) unsubscribe();
+                reject(error);
+              });
+            } catch (error) {
               reject(error);
-            });
-          } catch (error) {
-            reject(error);
-          }
-        });
+            }
+          });
+        }
         return true;
       } catch (err) {
         db = null;
@@ -1026,9 +1033,18 @@
             }
           } catch (signInErr) {
             if (signInErr?.code !== 'auth/user-not-found' && signInErr?.code !== 'auth/invalid-credential') throw signInErr;
-            const credential = await createUserWithEmailAndPassword(auth, email, authPassword);
-            fbUser = credential.user;
-            currentUser = createDefaultUser(nickname, password);
+            try {
+              const credential = await createUserWithEmailAndPassword(auth, email, authPassword);
+              fbUser = credential.user;
+              currentUser = createDefaultUser(nickname, password);
+            } catch (createErr) {
+              // Firebase may mask unknown-user and wrong-password as invalid-credential.
+              // If the email already exists, report credentials instead of a misleading signup error.
+              if (createErr?.code === 'auth/email-already-in-use' && signInErr?.code === 'auth/invalid-credential') {
+                throw signInErr;
+              }
+              throw createErr;
+            }
           }
         }
 
@@ -1095,13 +1111,18 @@
       showToast(welcomeMsg, 'emerald');
     }
 
-    function logoutUser() {
+    async function logoutUser() {
       clearActiveTimers();
+      if (presenceHeartbeatTimer) { clearInterval(presenceHeartbeatTimer); presenceHeartbeatTimer = null; }
       try { localStorage.removeItem(LOGIN_SESSION_KEY); } catch (storageError) {}
       currentUser = null;
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-screen').classList.remove('hidden');
       document.getElementById('auth-password').value = '';
+      if (auth && signOut) {
+        try { await signOut(auth); } catch (error) { console.warn('Firebase sign-out warning:', error); }
+      }
+      fbUser = null;
     }
 
     function switchMainTab(tabName) {
@@ -6173,12 +6194,16 @@ function practicalMoveLeft() {
     Object.assign(window,{closeRoadCockpit,toggleRoadPedalLayout,toggleRoadDrift});
 
     async function restoreRememberedLogin() {
-      // A remembered local nickname is not proof of identity. Require a Firebase
-      // email/password session before restoring a cross-device account session.
+      // Restore only when both the local nickname marker and Firebase email identity match.
       if (!fbUser?.email) return;
       let rememberedNickname = '';
       try { rememberedNickname = localStorage.getItem(LOGIN_SESSION_KEY) || ''; } catch (e) {}
       if (!rememberedNickname) return;
+      const expectedEmail = nicknameAuthEmail(rememberedNickname);
+      if (String(fbUser.email).toLowerCase() !== String(expectedEmail).toLowerCase()) {
+        try { localStorage.removeItem(LOGIN_SESSION_KEY); } catch (e) {}
+        return;
+      }
       try {
         const localUsers = loadLocalUsers();
         allServerUsersMap = { ...allServerUsersMap, ...localUsers };
