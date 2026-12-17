@@ -319,6 +319,8 @@
     let adminUsersLastSyncAt = 0;
     let selectedAdminMemberNickname = '';
     let selectedAdminMemberData = null;
+    let adminMemberStatusFilter = 'all';
+    let adminMemberSearch = '';
     if (!firebaseConfig?.apiKey) { adminUsersSyncStatus='error'; adminUsersSyncError='Firebase 프로젝트 설정이 연결되지 않았습니다. 다른 기기의 회원 정보를 공유할 수 없습니다.'; }
     let townLiveFeed = [];
     let unsubscribeUsersListener = null;
@@ -1543,6 +1545,15 @@
       '</div></section>';
     }
 
+    function adminSetMemberStatusFilter(value) {
+      adminMemberStatusFilter = ['all','online','offline'].includes(value) ? value : 'all';
+      renderAdminView();
+    }
+    function adminSetMemberSearch(value) {
+      adminMemberSearch = String(value || '').trim().slice(0, 40);
+      renderAdminView();
+    }
+
     function renderAdminView() {
       const container = document.getElementById('view-admin');
       if (!container) return;
@@ -1554,6 +1565,14 @@
         .filter(member => member && member.nickname)
         .sort((a, b) => a.nickname.localeCompare(b.nickname, 'ko-KR'));
       const serverMembers = members.filter(m => m.ownerUid && m.authEmail);
+      const isMemberOnline = m => Boolean(m.lastSeenAt && Date.now() - Number(m.lastSeenAt) < 65000);
+      const onlineMembers = members.filter(isMemberOnline);
+      const offlineMembers = members.filter(m => !isMemberOnline(m));
+      const filteredMembers = members.filter(m => {
+        const statusMatch = adminMemberStatusFilter === 'all' || (adminMemberStatusFilter === 'online' ? isMemberOnline(m) : !isMemberOnline(m));
+        const searchMatch = !adminMemberSearch || String(m.nickname || '').toLocaleLowerCase('ko-KR').includes(adminMemberSearch.toLocaleLowerCase('ko-KR'));
+        return statusMatch && searchMatch;
+      });
       const gameMembers = serverMembers.filter(m => Number(m.stats?.gamesPlayed) > 0 || Number(m.stats?.gamesWon) > 0 || getUserGameScore(m) > 0);
       const storeMembers = serverMembers.filter(m => m.store?.openedDate || m.store?.isOpen || Number(m.store?.sales) > 0);
       const unpaidMembers = serverMembers.filter(m => !m.welcomeBonus5000000At);
@@ -1575,8 +1594,9 @@
                 <div class="mt-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-[11px] leading-5 text-slate-700"><b>Firebase 관리자 인증 진단</b><br>로그인 이메일: ${escapeProfileText(signedInEmail)}<br>인증 UID: <span class="font-mono break-all">${escapeProfileText(signedInUid)}</span><br>Firestore 관리자 이메일 일치: <b class="${adminEmailMatches ? 'text-emerald-700' : 'text-rose-700'}">${adminEmailMatches ? '일치' : '불일치'}</b><br>Firebase 프로젝트: ${escapeProfileText(firebaseConfig?.projectId || '확인 불가')}</div>
               </div>
               <div class="rounded-2xl bg-white border border-amber-200 px-5 py-3 text-center">
-                <div class="text-[11px] font-bold text-amber-800">가입 회원</div>
+                <div class="text-[11px] font-bold text-amber-800">전체 가입 회원</div>
                 <div class="text-2xl font-black text-sky-950">${members.length}명</div>
+                <div class="mt-1 text-[10px] text-slate-500">온라인 ${onlineMembers.length}명 · 오프라인 ${offlineMembers.length}명</div>
               </div>
             </div>
           </section>
@@ -1592,12 +1612,22 @@
               <h3 class="font-black text-sky-950">👥 전체 회원 목록 · 게임 및 가게 활동</h3><p class="text-[11px] text-slate-500">회원별 상세 보기에서 자금, 차량, 면허, 직업, 가게, 주거 및 게임 진행을 확인할 수 있습니다.</p>
               <button onclick="renderAdminView()" class="px-3 py-2 rounded-xl bg-sky-100 text-sky-800 text-xs font-bold">새로고침</button>
             </div>
-            ${renderAdminMemberDetailPanel(selectedAdminMember)}
+            <div class="flex flex-wrap gap-2 items-center rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <input id="admin-member-search" type="search" value="\${escapeProfileText(adminMemberSearch)}" placeholder="닉네임 검색" class="min-w-[180px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs" />
+              <button type="button" onclick="adminSetMemberSearch(document.getElementById('admin-member-search').value)" class="rounded-lg bg-sky-700 text-white px-3 py-2 text-xs font-bold">검색</button>
+              <select aria-label="접속 상태 필터" onchange="adminSetMemberStatusFilter(this.value)" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold">
+                <option value="all" \${adminMemberStatusFilter==='all'?'selected':''}>전체 회원 (\${members.length})</option>
+                <option value="online" \${adminMemberStatusFilter==='online'?'selected':''}>온라인 (\${onlineMembers.length})</option>
+                <option value="offline" \${adminMemberStatusFilter==='offline'?'selected':''}>오프라인 (\${offlineMembers.length})</option>
+              </select>
+              <span class="text-[11px] text-slate-500">표시 \${filteredMembers.length}명 · 접속 여부와 관계없이 서버 가입 계정 조회</span>
+            </div>
+            \${renderAdminMemberDetailPanel(selectedAdminMember)}
             <div class="overflow-x-auto rounded-2xl border border-sky-100 bg-white">
               <table class="w-full min-w-[680px] text-left text-xs">
                 <thead class="bg-amber-100 text-amber-950">
                   <tr>
-                    <th class="p-3">회원 닉네임</th><th class="p-3">상세 정보</th><th class="p-3">접속 상태</th><th class="p-3">병원</th><th class="p-3">보유 골드</th>
+                    <th class="p-3">회원 닉네임</th><th class="p-3">접속 상태</th><th class="p-3">병원</th><th class="p-3">상세 정보</th><th class="p-3">보유 골드</th>
                     <th class="p-3">체력</th>
                     <th class="p-3">직업 / 면허</th><th class="p-3">게임 활동</th><th class="p-3">가게 활동</th>
                     <th class="p-3">골드 관리</th>
@@ -1605,7 +1635,7 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                  ${members.map((member, index) => {
+                  ${filteredMembers.map((member, index) => {
                     const nickArg = JSON.stringify(member.nickname);
                     const stamina = Number.isFinite(member.stamina) ? member.stamina : 300;
                     const maxStamina = Number.isFinite(member.maxStamina) ? member.maxStamina : 300;
