@@ -3371,6 +3371,7 @@
 
     function changeStoreCategory(catName) {
       currentUser.store.category = catName;
+      currentUser.store.npcOrder = null;
       currentUser.store.name = `${currentUser.nickname}의 50F ${catName}`;
       saveCurrentUser();
       showToast(`가게 업종이 [${catName}](으)로 변경되었습니다!`, 'emerald');
