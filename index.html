@@ -3688,7 +3688,7 @@
       selectedStoreDecorItem={type,id};showToast((getStoreDecorItem(type,id)?.name||'소품')+' 선택됨 · 배치할 위치를 누르세요.','sky');renderStoreView();
     }
     function selectStoreFloor(floor){selectedStoreFloor=Math.max(1,Math.min(getStoreFloorCount(currentUser.store.level||1),Number(floor)||1));renderStoreView();}
-    function setStoreFloorStyle(type,id){const d=ensureStoreDecor(),it=getStoreDecorItem(type,id);if(!it)return;if((currentUser.gold||0)<it.price){showToast('골드가 부족합니다.','rose');return;}currentUser.gold-=it.price;d.floorStyles[String(selectedStoreFloor)]=d.floorStyles[String(selectedStoreFloor)]||{};d.floorStyles[String(selectedStoreFloor)][type]=id;saveCurrentUser();showToast(selectedStoreFloor+'층 '+it.name+' 적용 완료','emerald');renderStoreView();}
+    function setStoreFloorStyle(type,id){const d=ensureStoreDecor(),it=getStoreDecorItem(type,id);if(!it)return;d.floorStyles[String(selectedStoreFloor)]=d.floorStyles[String(selectedStoreFloor)]||{};if((d.floorStyles[String(selectedStoreFloor)][type]||d[type])===id){showToast('이미 적용 중인 디자인입니다.','amber');return;}if((currentUser.gold||0)<it.price){showToast('골드가 부족합니다.','rose');return;}currentUser.gold-=it.price;d.floorStyles[String(selectedStoreFloor)]=d.floorStyles[String(selectedStoreFloor)]||{};d.floorStyles[String(selectedStoreFloor)][type]=id;saveCurrentUser();showToast(selectedStoreFloor+'층 '+it.name+' 적용 완료','emerald');renderStoreView();}
     let storeDecorDrag=null;
     function storeDecorPoint(e){const c=document.getElementById('store-free-placement');if(!c)return null;const r=c.getBoundingClientRect();return{x:Math.max(2,Math.min(98,(e.clientX-r.left)/r.width*100)),y:Math.max(3,Math.min(97,(e.clientY-r.top)/r.height*100))};}
     function finishStoreDecorPlacement(e){if(storeDecorDrag){endStoreDecorDrag(e);return;}if(!selectedStoreDecorItem)return;const p=storeDecorPoint(e);if(!p)return;const d=ensureStoreDecor(),layout=d.floorLayouts[String(selectedStoreFloor)]||(d.floorLayouts[String(selectedStoreFloor)]={}),{type,id}=selectedStoreDecorItem,owned=type==='furniture'?d.furniture:d.lighting;if(!owned.includes(id))return;layout['item_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)]={type,id,x:p.x,y:p.y};selectedStoreDecorItem=null;saveCurrentUser();showToast('원하는 위치에 배치했습니다.','emerald');renderStoreView();}
@@ -7335,6 +7335,11 @@ function practicalMoveLeft() {
       sendQuickGiftFromMain,
       openExternalPublishGuide,
       buyStoreDecoration,
+      finishStoreDecorPlacement,
+      startStoreDecorDrag,
+      moveStoreDecorDrag,
+      endStoreDecorDrag,
+      removeStoreDecorItem,
       openStoreBranch,
       updateStoreLevel
     });
