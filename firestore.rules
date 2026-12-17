@@ -7,6 +7,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return signedIn()
+        && request.auth.uid == 'aSwHAZ5yqYWWU6FfWLaPXyGWhrX2'
         && request.auth.token.email == 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
     }
 
@@ -39,7 +40,13 @@ service cloud.firestore {
     }
 
     match /artifacts/{appId}/public/data/town_feed/{feedId} {
-      allow read, create: if signedIn();
+      allow read: if signedIn();
+      // Only the verified administrator may publish a gold-grant announcement.
+      // Other ordinary town activities remain available to signed-in members.
+      allow create: if signedIn()
+        && (isAdmin()
+          || !('type' in request.resource.data)
+          || request.resource.data.type != 'gold_grant');
       allow update, delete: if false;
     }
   }
