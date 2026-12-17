@@ -2994,6 +2994,7 @@
           { id: 'rest_4', name: '해산물 짬뽕 파스타', icon: '🍝', defaultPrice: 26000 }
         ]
       },
+      '바': { icon: '🍸', items: [{ id: 'bar_1', name: '시그니처 모히토', icon: '🍃', defaultPrice: 16000 }, { id: 'bar_2', name: '블루 라군', icon: '🌊', defaultPrice: 18000 }, { id: 'bar_3', name: '클래식 진토닉', icon: '🍸', defaultPrice: 17000 }, { id: 'bar_4', name: '에메랄드 선셋', icon: '🌅', defaultPrice: 20000 }] },
       '반려동물샵': {
         icon: '🐾',
         items: [
@@ -3097,8 +3098,8 @@
 
           <!-- Store Category Selector -->
           <div class="glass-card rounded-3xl p-4 space-y-2.5">
-            <div class="text-xs font-extrabold text-sky-900">1단계: 가게 업종 선택 (카페 · 식당 · 반려동물샵 · 다이소 · 마트 · 이케아 · 슈퍼)</div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+            <div class="text-xs font-extrabold text-sky-900">1단계: 가게 업종 선택 (카페 · 식당 · 바 · 반려동물샵 · 다이소 · 마트 · 이케아 · 슈퍼)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
               ${Object.entries(STORE_CATEGORIES).map(([catName, info]) => `
                 <button onclick="changeStoreCategory('${catName}')"
                   class="p-3 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-1 ${currentCat === catName ? 'bg-gradient-to-tr from-sky-500 to-emerald-500 text-white border-transparent shadow-md' : 'bg-white border-sky-100 hover:bg-sky-50 text-slate-700'}">
