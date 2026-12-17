@@ -2750,7 +2750,8 @@
         cookingMixTray.forEach(ing => {
           if (currentUser.ingredients[ing] > 0) currentUser.ingredients[ing] -= 1;
         });
-        const isNewDiscovery = !(currentUser.discoveredRecipes || []).includes(matched.id);
+        if (!Array.isArray(currentUser.discoveredRecipes)) currentUser.discoveredRecipes = [];
+        const isNewDiscovery = !currentUser.discoveredRecipes.includes(matched.id);
         if (isNewDiscovery) {
           currentUser.discoveredRecipes.push(matched.id);
         }
