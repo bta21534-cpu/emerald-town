@@ -1250,7 +1250,9 @@
                 }
               }
             }
-          } else if (!fbUser || String(fbUser.email || '').toLowerCase() !== String(email).toLowerCase()) {
+          } else {
+            // Always validate the credentials entered on this login attempt. A persisted
+            // Firebase user with the same email is not proof that the supplied password is valid.
             const credential = await signInWithEmailAndPassword(auth, email, authPassword);
             fbUser = credential.user;
           }
@@ -1374,7 +1376,8 @@
               : err?.code === 'auth/too-many-requests'
                 ? '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.'
                 : (err?.message || '로그인 처리 중 문제가 발생했습니다.');
-        showToast(message, 'rose');
+        const diagnosticCode = err?.code ? ` (오류 코드: ${err.code})` : '';
+        showToast(message + diagnosticCode, 'rose');
       } finally {
         if (submitButton) { submitButton.disabled = false; submitButton.innerHTML = submitButton.dataset.originalText || '50층 게임 센터 입장하기'; }
       }
