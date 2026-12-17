@@ -743,6 +743,10 @@
       if (!user.store.customPrices) user.store.customPrices = {};
       if (!user.store.soldCounts) user.store.soldCounts = {};
       if (!user.store.listedCrafted) user.store.listedCrafted = [];
+      if (!Number.isFinite(user.store.vaultBalance)) user.store.vaultBalance = 0;
+      if (!user.store.npcOrder) user.store.npcOrder = null;
+      if (!Array.isArray(user.specialFoodStock)) user.specialFoodStock = {};
+      if (!Array.isArray(user.specialDishes)) user.specialDishes = [];
       if (!user.bank) user.bank = { balance: 0, lastInterestTime: Date.now(), totalEarnedInterest: 0 };
       if (!user.hospital) user.hospital = { hospitalized: false, reason: '', admittedAt: null };
       if (!user.stats) user.stats = { gamesWon: 0, gameScore: 0, gamesPlayed: 0 };
@@ -2400,6 +2404,7 @@
     let ingSearchQuery = '';
     let cookingMixTray = [];
     let cocktailCategory = '전체';
+    let specialIngredientCategory = '전체';
     let cocktailMixTray = [];
 
     const COCKTAIL_INGREDIENTS = [
@@ -2411,11 +2416,49 @@
     ];
     const COCKTAIL_CATEGORIES=['전체','기주','리큐르','주스·시럽','탄산·믹서','가니시·기타'];
     const COCKTAIL_RECIPES=[{name:'클래식 모히토',icon:'🍃',ingredients:['화이트럼','라임 주스','설탕 시럽','탄산수','민트','얼음'],price:42000},{name:'진토닉',icon:'🍸',ingredients:['진','토닉워터','라임','얼음'],price:38000},{name:'블루 라군',icon:'🌊',ingredients:['보드카','블루 큐라소','레몬 주스','얼음'],price:45000},{name:'마가리타',icon:'🍹',ingredients:['데킬라','트리플섹','라임 주스','얼음'],price:48000},{name:'스크루드라이버',icon:'🍊',ingredients:['보드카','오렌지 주스','얼음'],price:36000},{name:'위스키 사워',icon:'🥃',ingredients:['위스키','레몬 주스','설탕 시럽','얼음'],price:47000}];
+    function setSpecialIngredientCategory(cat){specialIngredientCategory=cat;renderCookingSubContent();}
     function setCocktailCategory(cat){cocktailCategory=cat;renderCookingSubContent();}
     function buyCocktailIngredient(name){const x=COCKTAIL_INGREDIENTS.find(i=>i.name===name);if(!x)return;if(!spendGold(x.price,'칵테일 재료 구매: '+name))return;currentUser.cocktailStock[name]=(currentUser.cocktailStock[name]||0)+1;saveCurrentUser();renderCookingSubContent();}
     function addCocktailIngredient(name){const stock=currentUser.cocktailStock[name]||0;if(cocktailMixTray.filter(x=>x===name).length>=stock){showToast('재료 재고가 부족합니다.','amber');return;}if(cocktailMixTray.length<8){cocktailMixTray.push(name);renderCookingSubContent();}}
     function removeCocktailIngredient(i){cocktailMixTray.splice(i,1);renderCookingSubContent();}
     function makeCocktail(){if(!cocktailMixTray.length){showToast('재료를 선택해 주세요.','amber');return;}const chosen=[...new Set(cocktailMixTray)];for(const n of cocktailMixTray){if(!(currentUser.cocktailStock[n]>0)){showToast('재료 부족: '+n,'rose');return;}}const r=COCKTAIL_RECIPES.find(x=>x.ingredients.length===chosen.length&&x.ingredients.every(n=>chosen.includes(n)));cocktailMixTray.forEach(n=>currentUser.cocktailStock[n]--);currentUser.cocktails=currentUser.cocktails||[];currentUser.cocktails.push({name:r?r.name:'하우스 믹스 '+chosen.slice(0,2).join('·'),icon:r?r.icon:'🍹',sellPrice:r?r.price:28000+chosen.length*6000,ingredients:chosen});cocktailMixTray=[];saveCurrentUser();showToast('칵테일 완성!','emerald');renderCookingView();}
+
+    const SPECIAL_FOOD_RECIPES = {
+      pizza: [
+        {id:'pizza_pepperoni',name:'페퍼로니 피자',icon:'🍕',price:22000,ingredients:{'피자 도우':1,'토마토 소스':1,'모차렐라 치즈':2,'페퍼로니':1}},
+        {id:'pizza_cheese',name:'치즈 피자',icon:'🧀',price:19000,ingredients:{'피자 도우':1,'토마토 소스':1,'모차렐라 치즈':3}},
+        {id:'pizza_bulgogi',name:'불고기 피자',icon:'🥩',price:26000,ingredients:{'피자 도우':1,'토마토 소스':1,'모차렐라 치즈':2,'불고기 토핑':1,'양파':1}},
+        {id:'pizza_sweetpotato',name:'고구마 피자',icon:'🍠',price:24000,ingredients:{'피자 도우':1,'모차렐라 치즈':2,'고구마 무스':1,'옥수수':1}}
+      ],
+      chicken: [
+        {id:'chicken_original',name:'바삭 후라이드 치킨',icon:'🍗',price:21000,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1}},
+        {id:'chicken_sauce',name:'달콤 양념 치킨',icon:'🍗',price:23000,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1,'양념 소스':1}},
+        {id:'chicken_soy',name:'간장 마늘 치킨',icon:'🧄',price:23000,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1,'간장 소스':1,'마늘':1}},
+        {id:'chicken_honey',name:'허니갈릭 치킨',icon:'🍯',price:25000,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1,'꿀':1,'마늘':1}}
+      ]
+    };
+    const SPECIAL_FOOD_INGREDIENTS = [
+      {name:'피자 도우',icon:'🫓',price:3500,category:'피자 재료'},{name:'토마토 소스',icon:'🍅',price:1800,category:'피자 재료'},{name:'모차렐라 치즈',icon:'🧀',price:3000,category:'피자 재료'},{name:'페퍼로니',icon:'🥓',price:2500,category:'피자 재료'},{name:'불고기 토핑',icon:'🥩',price:4500,category:'피자 재료'},{name:'고구마 무스',icon:'🍠',price:2200,category:'피자 재료'},{name:'옥수수',icon:'🌽',price:1200,category:'피자 재료'},{name:'양파',icon:'🧅',price:900,category:'공통 재료'},
+      {name:'생닭',icon:'🐔',price:7500,category:'치킨 재료'},{name:'치킨 튀김가루',icon:'🌾',price:2200,category:'치킨 재료'},{name:'식용유',icon:'🫒',price:2800,category:'치킨 재료'},{name:'양념 소스',icon:'🌶️',price:1800,category:'치킨 재료'},{name:'간장 소스',icon:'🥣',price:1600,category:'치킨 재료'},{name:'마늘',icon:'🧄',price:1200,category:'공통 재료'},{name:'꿀',icon:'🍯',price:2400,category:'공통 재료'}
+    ];
+    function buySpecialFoodIngredient(name,qty=1){const item=SPECIAL_FOOD_INGREDIENTS.find(x=>x.name===name);if(!item)return;if(!spendGold(item.price*qty,'재료 구매: '+name))return;currentUser.specialFoodStock[name]=(currentUser.specialFoodStock[name]||0)+qty;saveCurrentUser();renderCookingSubContent();}
+    function cookSpecialFood(type,id,quick=false){
+      const recipe=(SPECIAL_FOOD_RECIPES[type]||[]).find(x=>x.id===id);if(!recipe)return;
+      const missing=Object.entries(recipe.ingredients).filter(([n,q])=>(currentUser.specialFoodStock[n]||0)<q);
+      if(quick&&missing.length){const cost=missing.reduce((sum,[n,q])=>sum+((SPECIAL_FOOD_INGREDIENTS.find(x=>x.name===n)?.price||0)*q),0);if(!spendGold(cost,'주문용 재료 간편 준비'))return;missing.forEach(([n,q])=>currentUser.specialFoodStock[n]=(currentUser.specialFoodStock[n]||0)+q);}
+      else if(missing.length){showToast('재료가 부족합니다: '+missing.map(x=>x[0]).join(', '),'amber');return;}
+      Object.entries(recipe.ingredients).forEach(([n,q])=>currentUser.specialFoodStock[n]-=q);
+      currentUser.specialDishes=currentUser.specialDishes||[];currentUser.specialDishes.push({id:'sf_'+Date.now(),recipeId:recipe.id,type,name:recipe.name,icon:recipe.icon,sellPrice:recipe.price,ingredients:recipe.ingredients,madeAt:Date.now()});
+      saveCurrentUser();if(!quick){showToast(recipe.icon+' '+recipe.name+' 완성!','emerald');renderCookingSubContent();}
+      return currentUser.specialDishes[currentUser.specialDishes.length-1];
+    }
+    function sellSpecialFoodInStore(idx){
+      if(!ensureStoreIsOpen())return;const dish=(currentUser.specialDishes||[])[idx];if(!dish)return;
+      const allowed=dish.type==='pizza'?'피자 가게':'치킨 가게';if(currentUser.store.category!==allowed){showToast(allowed+'에서만 판매할 수 있습니다.','amber');return;}
+      const price=Math.max(1000,Math.floor(Number(document.getElementById('special-food-price-'+idx)?.value)||dish.sellPrice));
+      currentUser.specialDishes.splice(idx,1);recordStoreRevenue(price,dish.name+' 판매');renderStoreView();
+    }
+
     function renderCookingView() {
       const container = document.getElementById('view-cooking');
       const u = currentUser;
@@ -2436,6 +2479,8 @@
               <button onclick="setCookingSubTab('ingredients')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'ingredients' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">
                 🥬 재료함/즉시구매 (${totalIngCount})
               </button>
+              <button onclick="setCookingSubTab('pizza')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'pizza' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🍕 피자 만들기</button>
+              <button onclick="setCookingSubTab('chicken')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'chicken' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🍗 치킨 만들기</button>
               <button onclick="setCookingSubTab('cocktails')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'cocktails' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🍸 칵테일 만들기</button>
               <button onclick="setCookingSubTab('dishes')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'dishes' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">
                 🍽️ 완성 요리 (${u.cookedDishes.length})
@@ -2767,6 +2812,13 @@
           '<div class="glass-card rounded-3xl p-4 space-y-3"><b>믹싱 스테이션 ('+cocktailMixTray.length+'/8)</b><div class="flex flex-wrap gap-2">'+cocktailMixTray.map((n,i)=>'<button onclick="removeCocktailIngredient('+i+')" class="px-3 py-2 rounded-lg bg-violet-50 text-xs">'+n+' ✕</button>').join('')+'</div><button onclick="makeCocktail()" class="btn-gradient px-5 py-2 rounded-xl text-xs font-bold">🍹 칵테일 완성</button></div>' +
           '<div class="glass-card rounded-3xl p-4 space-y-3"><b>재료 종류 · 누르면 바로 전환</b><div class="flex flex-wrap gap-2">'+COCKTAIL_CATEGORIES.map(c=>'<button onclick="setCocktailCategory(\''+c+'\')" class="px-3 py-2 rounded-xl text-xs font-bold '+(cocktailCategory===c?'bg-violet-700 text-white':'bg-violet-50 text-violet-800')+'">'+c+'</button>').join('')+'</div>' +
           '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">'+visible.map(x=>'<div class="p-3 rounded-xl border bg-white"><div class="flex justify-between"><b>'+x.icon+' '+x.name+'</b><span class="text-[10px]">보유 '+(stock[x.name]||0)+'</span></div><div class="text-[10px] text-slate-500">'+x.category+' · '+formatKRW(x.price)+'</div><div class="flex gap-1 mt-2"><button onclick="buyCocktailIngredient(\''+x.name+'\')" class="bg-violet-600 text-white rounded px-2 py-1 text-[10px]">구매</button><button onclick="addCocktailIngredient(\''+x.name+'\')" class="bg-emerald-600 text-white rounded px-2 py-1 text-[10px]">추가</button></div></div>').join('')+'</div></div></div>';
+      } else if (cookingSubTab === 'pizza' || cookingSubTab === 'chicken') {
+        const type=cookingSubTab, recipes=SPECIAL_FOOD_RECIPES[type], stock=u.specialFoodStock||{};
+        const visible=recipes.flatMap(r=>Object.keys(r.ingredients)).filter((n,i,a)=>a.indexOf(n)===i).map(n=>SPECIAL_FOOD_INGREDIENTS.find(x=>x.name===n)).filter(Boolean);
+        box.innerHTML='<div class="space-y-4"><div class="glass-card rounded-3xl p-5 bg-gradient-to-r '+(type==='pizza'?'from-orange-500 to-rose-500':'from-amber-500 to-orange-600')+' text-white"><h3 class="text-xl font-black">'+(type==='pizza'?'🍕 피자 전문 조리실':'🍗 치킨 전문 조리실')+'</h3><p class="text-xs">재료를 구매하고 버튼 한 번으로 메뉴를 완성하세요.</p></div>'+
+          '<div class="glass-card rounded-3xl p-4"><b>재료 분류</b><div class="flex flex-wrap gap-2 mt-2">'+['전체','피자 재료','치킨 재료','공통 재료'].map(c=>'<button onclick="setSpecialIngredientCategory(\\''+c+'\\')" class="px-3 py-2 rounded-xl text-xs font-bold '+(specialIngredientCategory===c?'bg-orange-600 text-white':'bg-orange-50 text-orange-800')+'">'+c+'</button>').join('')+'</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">'+visible.filter(x=>specialIngredientCategory==='전체'||x.category===specialIngredientCategory).map(x=>'<div class="p-3 rounded-xl border bg-white"><b class="text-xs">'+x.icon+' '+x.name+'</b><div class="text-[10px] text-slate-500">보유 '+(stock[x.name]||0)+'개 · '+formatKRW(x.price)+'</div><button onclick="buySpecialFoodIngredient(\\''+x.name+'\\',1)" class="mt-2 w-full rounded-lg bg-emerald-600 text-white py-1.5 text-xs font-bold">재료 구매</button></div>').join('')+'</div></div>'+
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'+recipes.map(r=>'<div class="glass-card rounded-2xl p-4 space-y-2"><div class="text-3xl">'+r.icon+'</div><b>'+r.name+'</b><div class="text-[10px] text-slate-500">'+Object.entries(r.ingredients).map(([n,q])=>n+' × '+q).join(' · ')+'</div><div class="text-xs font-black text-emerald-700">판매 기준가 '+formatKRW(r.price)+'</div><button onclick="cookSpecialFood(\\''+type+'\\',\\''+r.id+'\\')" class="btn-gradient w-full py-2 rounded-xl text-xs font-bold">👨‍🍳 직접 만들기</button></div>').join('')+'</div>'+
+          '<div class="glass-card rounded-3xl p-4"><b>완성된 '+(type==='pizza'?'피자':'치킨')+' · '+(u.specialDishes||[]).filter(x=>x.type===type).length+'개</b><div class="space-y-2 mt-2">'+(u.specialDishes||[]).map((d,i)=>({d,i})).filter(x=>x.d.type===type).map(x=>'<div class="p-3 bg-white rounded-xl border flex justify-between"><span class="text-xs font-bold">'+x.d.icon+' '+x.d.name+'</span><span class="text-xs">'+formatKRW(x.d.sellPrice)+'</span></div>').join('')+'</div></div></div>';
       } else if (cookingSubTab === 'ingredients') {
         const categories = ['전체', ...Object.keys(INGREDIENT_CATEGORIES)];
         const filteredIngs = ALL_INGREDIENTS
@@ -3020,6 +3072,8 @@
           { id: 'rest_4', name: '해산물 짬뽕 파스타', icon: '🍝', defaultPrice: 26000 }
         ]
       },
+      '피자 가게': { icon: '🍕', items: [{id:'pizza_shop_1',name:'페퍼로니 피자',icon:'🍕',defaultPrice:22000},{id:'pizza_shop_2',name:'치즈 피자',icon:'🧀',defaultPrice:19000},{id:'pizza_shop_3',name:'불고기 피자',icon:'🥩',defaultPrice:26000},{id:'pizza_shop_4',name:'고구마 피자',icon:'🍠',defaultPrice:24000}] },
+      '치킨 가게': { icon: '🍗', items: [{id:'chicken_shop_1',name:'후라이드 치킨',icon:'🍗',defaultPrice:21000},{id:'chicken_shop_2',name:'양념 치킨',icon:'🍗',defaultPrice:23000},{id:'chicken_shop_3',name:'간장 치킨',icon:'🍗',defaultPrice:23000},{id:'chicken_shop_4',name:'허니갈릭 치킨',icon:'🍯',defaultPrice:25000}] },
       '바': { icon: '🍸', items: [{ id: 'bar_1', name: '시그니처 모히토', icon: '🍃', defaultPrice: 16000 }, { id: 'bar_2', name: '블루 라군', icon: '🌊', defaultPrice: 18000 }, { id: 'bar_3', name: '클래식 진토닉', icon: '🍸', defaultPrice: 17000 }, { id: 'bar_4', name: '에메랄드 선셋', icon: '🌅', defaultPrice: 20000 }] },
       '반려동물샵': {
         icon: '🐾',
@@ -3124,8 +3178,8 @@
 
           <!-- Store Category Selector -->
           <div class="glass-card rounded-3xl p-4 space-y-2.5">
-            <div class="text-xs font-extrabold text-sky-900">1단계: 가게 업종 선택 (카페 · 식당 · 바 · 반려동물샵 · 다이소 · 마트 · 이케아 · 슈퍼)</div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
+            <div class="text-xs font-extrabold text-sky-900">1단계: 가게 업종 선택 (카페 · 식당 · 바 · 피자 가게 · 치킨 가게 · 반려동물샵 · 다이소 · 마트 · 이케아 · 슈퍼)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-10 gap-2">
               ${Object.entries(STORE_CATEGORIES).map(([catName, info]) => `
                 <button onclick="changeStoreCategory('${catName}')"
                   class="p-3 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-1 ${currentCat === catName ? 'bg-gradient-to-tr from-sky-500 to-emerald-500 text-white border-transparent shadow-md' : 'bg-white border-sky-100 hover:bg-sky-50 text-slate-700'}">
@@ -6475,6 +6529,10 @@ function practicalMoveLeft() {
       setCookingSubTab,
       sellCocktailInBar,
       setCocktailCategory,
+      setSpecialIngredientCategory,
+      buySpecialFoodIngredient,
+      cookSpecialFood,
+      sellSpecialFoodInStore,
       buyCocktailIngredient,
       addCocktailIngredient,
       removeCocktailIngredient,
