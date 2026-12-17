@@ -3630,9 +3630,63 @@
       showToast('가게 금고 전액 '+formatKRW(amount)+' 출금 완료','emerald');renderStoreView();
     }
 
-    const STORE_DECOR_ITEMS={wallpaper:[{id:'wall_white',name:'클라우드 화이트 벽지',icon:'⬜',price:0,color:'#f8fafc'},{id:'wall_emerald',name:'에메랄드 벽지',icon:'🟩',price:45000,color:'#a7f3d0'},{id:'wall_sky',name:'스카이 블루 벽지',icon:'🟦',price:45000,color:'#bae6fd'},{id:'wall_cream',name:'크림 베이지 벽지',icon:'🟨',price:60000,color:'#fef3c7'}],flooring:[{id:'floor_wood',name:'내추럴 원목 바닥',icon:'🪵',price:0,color:'#c4a484'},{id:'floor_marble',name:'화이트 대리석 바닥',icon:'⬜',price:90000,color:'#e2e8f0'},{id:'floor_dark',name:'다크 우드 바닥',icon:'🟫',price:70000,color:'#795548'},{id:'floor_mint',name:'민트 타일 바닥',icon:'🟩',price:65000,color:'#99f6e4'}],window:[{id:'window_basic',name:'기본 통창',icon:'🪟',price:0},{id:'window_panorama',name:'파노라마 통유리',icon:'🌆',price:120000},{id:'window_arch',name:'아치형 고급 창문',icon:'🏛️',price:160000}],furniture:[{id:'furn_table',name:'원목 테이블',icon:'🪑',price:55000},{id:'furn_sofa',name:'라운지 소파',icon:'🛋️',price:95000},{id:'furn_counter',name:'고급 카운터',icon:'🧾',price:110000},{id:'furn_plant',name:'실내 관엽식물',icon:'🪴',price:25000},{id:'furn_light',name:'펜던트 조명',icon:'💡',price:40000},{id:'furn_shelf',name:'진열 선반',icon:'🗄️',price:70000}]};
+    const STORE_DECOR_ITEMS={wallpaper:[{id:'wall_white',name:'클라우드 화이트 벽지',icon:'⬜',price:0,color:'#f8fafc'},{id:'wall_emerald',name:'에메랄드 벽지',icon:'🟩',price:45000,color:'#a7f3d0'},{id:'wall_sky',name:'스카이 블루 벽지',icon:'🟦',price:45000,color:'#bae6fd'},{id:'wall_cream',name:'크림 베이지 벽지',icon:'🟨',price:60000,color:'#fef3c7'}],flooring:[{id:'floor_wood',name:'내추럴 원목 바닥',icon:'🪵',price:0,color:'#c4a484'},{id:'floor_marble',name:'화이트 대리석 바닥',icon:'⬜',price:90000,color:'#e2e8f0'},{id:'floor_dark',name:'다크 우드 바닥',icon:'🟫',price:70000,color:'#795548'},{id:'floor_mint',name:'민트 타일 바닥',icon:'🟩',price:65000,color:'#99f6e4'}],window:[{id:'window_basic',name:'기본 통창',icon:'🪟',price:0},{id:'window_panorama',name:'파노라마 통유리',icon:'🌆',price:120000},{id:'window_arch',name:'아치형 고급 창문',icon:'🏛️',price:160000}],furniture:[{id:'furn_table',name:'원목 테이블',icon:'🪑',price:55000},{id:'furn_sofa',name:'라운지 소파',icon:'🛋️',price:95000},{id:'furn_counter',name:'고급 카운터',icon:'🧾',price:110000},{id:'furn_plant',name:'실내 관엽식물',icon:'🪴',price:25000},{id:'furn_light',name:'펜던트 조명',icon:'💡',price:40000},{id:'furn_shelf',name:'진열 선반',icon:'🗄️',price:70000}],exterior:[{id:'ext_emerald',name:'에메랄드 클래식 외벽',icon:'🏢',price:80000,color:'#0f766e',trim:'#a7f3d0'},{id:'ext_modern',name:'모던 글라스 외벽',icon:'🏙️',price:150000,color:'#64748b',trim:'#bae6fd'},{id:'ext_brick',name:'따뜻한 브릭 외벽',icon:'🧱',price:110000,color:'#b4533c',trim:'#fed7aa'},{id:'ext_luxury',name:'럭셔리 스톤 외벽',icon:'🏛️',price:220000,color:'#d6d3d1',trim:'#fef3c7'},{id:'ext_garden',name:'가든 테라스 외벽',icon:'🌿',price:180000,color:'#4d7c0f',trim:'#d9f99d'}]};
+    let selectedStoreFurnitureId = '';
+    function ensureStoreDecor(){
+      const s=currentUser.store;s.decor=s.decor&&typeof s.decor==='object'?s.decor:{};
+      if(!s.decor.wallpaper)s.decor.wallpaper='wall_white';
+      if(!s.decor.flooring)s.decor.flooring='floor_wood';
+      if(!s.decor.window)s.decor.window='window_basic';
+      if(!Array.isArray(s.decor.furniture))s.decor.furniture=[];
+      if(!s.decor.furnitureLayout||typeof s.decor.furnitureLayout!=='object')s.decor.furnitureLayout={};
+      if(!Array.isArray(s.decor.exteriorItems))s.decor.exteriorItems=[];
+      if(!s.decor.exterior)s.decor.exterior='ext_emerald';
+      return s.decor;
+    }
+    function getStoreDecorItem(type,id){return (STORE_DECOR_ITEMS[type]||[]).find(x=>x.id===id)||null;}
+    function buyStoreDecoration(type,id){
+      const item=getStoreDecorItem(type,id);if(!item)return;
+      const decor=ensureStoreDecor();
+      if(type==='furniture'&&decor.furniture.includes(id)){selectedStoreFurnitureId=id;showToast(item.name+' 선택됨 · 아래 배치 칸을 눌러 놓으세요.','sky');renderStoreView();return;}
+      if(type==='exterior'&&decor.exteriorItems.includes(id)){decor.exterior=id;saveCurrentUser();showToast(item.name+' 외관 적용 완료!','emerald');renderStoreView();return;}
+      if(type!=='furniture'&&type!=='exterior'&&decor[type]===id){showToast('이미 적용 중입니다.','amber');return;}
+      if((currentUser.gold||0)<item.price){showToast('골드가 부족합니다.','rose');return;}
+      currentUser.gold-=item.price;
+      if(type==='furniture'){decor.furniture.push(id);selectedStoreFurnitureId=id;}
+      else if(type==='exterior'){decor.exteriorItems.push(id);decor.exterior=id;}
+      else decor[type]=id;
+      saveCurrentUser();showToast(item.name+' 구매 및 적용 완료!','emerald');renderStoreView();
+    }
+    function placeStoreFurniture(slot){
+      const decor=ensureStoreDecor(),key=String(slot);
+      if(selectedStoreFurnitureId){
+        if(!decor.furniture.includes(selectedStoreFurnitureId)){selectedStoreFurnitureId='';return;}
+        decor.furnitureLayout[key]=selectedStoreFurnitureId;
+        selectedStoreFurnitureId='';
+        saveCurrentUser();showToast('가구를 원하는 위치에 배치했습니다.','emerald');renderStoreView();return;
+      }
+      if(decor.furnitureLayout[key]){
+        const removed=decor.furnitureLayout[key];delete decor.furnitureLayout[key];
+        saveCurrentUser();showToast((getStoreDecorItem('furniture',removed)?.name||'가구')+'를 배치 칸에서 치웠습니다.','sky');renderStoreView();return;
+      }
+      showToast('먼저 보유 가구를 선택한 뒤 배치할 칸을 눌러 주세요.','amber');
+    }
+    function selectStoreFurniture(id){
+      const decor=ensureStoreDecor();if(!decor.furniture.includes(id))return;
+      selectedStoreFurnitureId=id;showToast((getStoreDecorItem('furniture',id)?.name||'가구')+' 선택됨 · 배치할 칸을 누르세요.','sky');renderStoreView();
+    }
+    function renderStoreDecoratorEditor(u){
+      const d=ensureStoreDecor(),wall=getStoreDecorItem('wallpaper',d.wallpaper)||STORE_DECOR_ITEMS.wallpaper[0],floor=getStoreDecorItem('flooring',d.flooring)||STORE_DECOR_ITEMS.flooring[0],win=getStoreDecorItem('window',d.window)||STORE_DECOR_ITEMS.window[0],ext=getStoreDecorItem('exterior',d.exterior)||STORE_DECOR_ITEMS.exterior[0];
+      const slots=Array.from({length:12},(_,i)=>{const id=d.furnitureLayout[String(i)],item=getStoreDecorItem('furniture',id);return '<button type="button" onclick="placeStoreFurniture('+i+')" class="min-h-[66px] rounded-xl border-2 border-dashed '+(item?'border-emerald-400 bg-white shadow-sm':'border-slate-300 bg-white/50')+' flex flex-col items-center justify-center gap-1 text-center"><span class="text-2xl">'+(item?item.icon:'＋')+'</span><span class="text-[10px] font-bold">'+(item?item.name:'배치 칸 '+(i+1))+'</span></button>';}).join('');
+      const exteriorIcons=d.exteriorItems.map(id=>getStoreDecorItem('exterior',id)?.icon||'').join(' ');
+      return '<section class="rounded-3xl border-2 border-violet-200 bg-white p-4 space-y-4"><div><h3 class="font-black text-violet-950 text-lg">🎨 내 가게 직접 꾸미기</h3><p class="text-xs text-slate-500">실내와 건물 외관을 미리 보며 직접 편집할 수 있습니다. 변경 사항은 자동 저장됩니다.</p></div>'+
+      '<div class="grid grid-cols-1 lg:grid-cols-2 gap-3"><div class="rounded-2xl border overflow-hidden"><div class="bg-slate-900 text-white px-3 py-2 text-xs font-black">🏠 실내 미리보기</div><div class="p-3 min-h-[185px] flex flex-col justify-between" style="background:'+wall.color+'"><div class="flex justify-between items-start"><span class="text-xs font-black text-slate-700">WALL · '+wall.name+'</span><span>'+win.icon+'</span></div><div class="grid grid-cols-4 gap-2 p-2 rounded-xl" style="background:'+floor.color+'">'+slots+'</div><div class="text-[10px] text-slate-700 font-bold">바닥 · '+floor.name+'</div></div></div>'+
+      '<div class="rounded-2xl border overflow-hidden"><div class="bg-slate-900 text-white px-3 py-2 text-xs font-black">🏬 건물 외관 미리보기</div><div class="p-4 min-h-[185px] flex flex-col items-center justify-center gap-2" style="background:linear-gradient(180deg,#bae6fd 0%,#e0f2fe 65%,#86efac 65%,#4ade80 100%)"><div class="text-3xl">'+(u.store.level>=3?'🏢':u.store.level>=2?'🏬':'🏪')+'</div><div class="w-4/5 max-w-[240px] rounded-t-xl border-4 text-center p-2 shadow-lg" style="background:'+ext.color+';border-color:'+ext.trim+'"><div class="text-[10px] font-black mb-2" style="color:'+ext.trim+'">'+escapeProfileText(u.store.name||'MY STORE')+'</div><div class="flex justify-center gap-2"><span class="rounded border-2 px-3 py-2 text-xl" style="background:#bae6fd;border-color:'+ext.trim+'">'+win.icon+'</span><span class="rounded border-2 px-3 py-2 text-xl" style="background:#92400e;border-color:'+ext.trim+'">🚪</span><span class="rounded border-2 px-3 py-2 text-xl" style="background:#bae6fd;border-color:'+ext.trim+'">'+win.icon+'</span></div><div class="mt-2 text-xl">'+exteriorIcons+'</div></div><div class="text-[10px] font-black text-emerald-950">'+ext.name+'</div></div></div></div>'+
+      '<div class="rounded-2xl bg-violet-50 p-3 space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-sm text-violet-950">🪑 가구 직접 배치</b><span class="text-[10px] text-violet-700">'+(selectedStoreFurnitureId?'선택됨: '+(getStoreDecorItem('furniture',selectedStoreFurnitureId)?.name||'가구'):'가구를 선택한 뒤 빈 칸을 누르세요')+'</span></div><div class="grid grid-cols-3 sm:grid-cols-6 gap-2">'+d.furniture.map(id=>{const it=getStoreDecorItem('furniture',id);return it?'<button type="button" onclick="selectStoreFurniture(\''+id+'\')" class="rounded-xl border p-2 text-xs font-bold '+(selectedStoreFurnitureId===id?'border-violet-600 bg-violet-200':'bg-white')+'">'+it.icon+'<br>'+it.name+'</button>':'';}).join('')+'</div><p class="text-[10px] text-slate-600">배치된 가구 칸을 다시 누르면 치울 수 있습니다. 다른 위치로 옮기려면 가구를 선택하고 새 칸을 누르세요.</p></div>'+
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'+[['wallpaper','벽지'],['flooring','바닥재'],['window','창문'],['exterior','건물 외관']].map(([type,label])=>'<div class="rounded-2xl border p-3"><b class="text-xs">'+label+'</b><div class="grid grid-cols-2 gap-2 mt-2">'+STORE_DECOR_ITEMS[type].map(it=>'<button type="button" onclick="buyStoreDecoration(\''+type+'\',\''+it.id+'\')" class="rounded-xl border p-2 text-left text-[11px] bg-white hover:bg-violet-50"><b>'+it.icon+' '+it.name+'</b><span class="block mt-1 text-[10px]">'+(type==='exterior'&&d.exteriorItems.includes(it.id)?'보유 · 무료 적용':(it.price?formatKRW(it.price):'무료'))+'</span></button>').join('')+'</div></div>').join('')+'</div>'+
+      '<div class="rounded-xl bg-slate-50 p-3"><b class="text-xs">🪑 가구 상점</b><div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">'+STORE_DECOR_ITEMS.furniture.map(it=>'<button type="button" onclick="buyStoreDecoration(\'furniture\',\''+it.id+'\')" class="rounded-xl border bg-white p-2 text-left text-xs"><b>'+it.icon+' '+it.name+'</b><span class="block text-[10px] mt-1">'+(d.furniture.includes(it.id)?'보유 · 선택 가능':formatKRW(it.price))+'</span></button>').join('')+'</div></div></section>';
+    }
     function updateStoreLevel(){const s=currentUser.store;const sales=Number(s.sales)||0,customers=Number(s.servedCustomers)||0;const next=sales>=5000000&&customers>=150?3:sales>=500000&&customers>=25?2:1;if(next>(s.level||1)){s.level=next;showToast('🎉 가게가 '+next+'단계로 성장했습니다!','emerald');}}
-    function buyStoreDecoration(type,id){const item=(STORE_DECOR_ITEMS[type]||[]).find(x=>x.id===id);if(!item)return;const s=currentUser.store;s.decor=s.decor||{wallpaper:'wall_white',flooring:'floor_wood',window:'window_basic',furniture:[]};if(type==='furniture'&&s.decor.furniture.includes(id)){showToast('이미 구매한 가구입니다.','amber');return;}if(type!=='furniture'&&s.decor[type]===id){showToast('이미 적용 중입니다.','amber');return;}if((currentUser.gold||0)<item.price){showToast('골드가 부족합니다.','rose');return;}currentUser.gold-=item.price;if(type==='furniture')s.decor.furniture.push(id);else s.decor[type]=id;saveCurrentUser();showToast(item.name+' 구매 및 적용 완료!','emerald');renderStoreView();}
     function openStoreBranch(){const s=currentUser.store;if((s.level||1)<2){showToast('2단계 달성 후 분점을 열 수 있습니다.','amber');return;}if(s.branches.length>=3){showToast('분점은 최대 3개까지 운영할 수 있습니다.','amber');return;}const cost=250000;if((currentUser.gold||0)<cost){showToast('분점 개설 비용 250,000원이 필요합니다.','rose');return;}currentUser.gold-=cost;s.branches.push({id:'branch_'+Date.now(),name:s.name+' '+(s.branches.length+2)+'호점',sales:0,openedAt:Date.now()});saveCurrentUser();showToast('분점 개설 완료!','emerald');renderStoreView();}
     function renderStoreView() {
       const container = document.getElementById('view-store');
@@ -3666,8 +3720,7 @@
             <h3 class="font-black text-violet-950">🏬 가게 성장 · ${u.store.level||1}단계</h3>
             <div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-violet-50 p-3"><b>${u.store.level||1}/3</b><div class="text-[10px]">단계</div></div><div class="rounded-xl bg-sky-50 p-3"><b>${formatKRW(u.store.sales||0)}</b><div class="text-[10px]">누적 매출</div></div><div class="rounded-xl bg-emerald-50 p-3"><b>${u.store.servedCustomers||0}명</b><div class="text-[10px]">응대한 손님</div></div></div>
             <p class="text-xs">2단계: 매출 500,000원 + 손님 25명 → 2층 매장 · 3단계: 매출 5,000,000원 + 손님 150명 → 건물 전체 사용</p>
-            <div class="rounded-xl border p-4 text-center" style="background:${(STORE_DECOR_ITEMS.wallpaper.find(x=>x.id===u.store.decor?.wallpaper)||STORE_DECOR_ITEMS.wallpaper[0]).color}"><div class="text-4xl">${(u.store.level||1)===1?'🏪':(u.store.level||1)===2?'🏬':'🏢'}</div><b>${(u.store.level||1)===1?'1층 단층 매장':(u.store.level||1)===2?'2층 복층 매장':'건물 전체 단독 사용'}</b><div class="mt-2 rounded-lg p-2" style="background:${(STORE_DECOR_ITEMS.flooring.find(x=>x.id===u.store.decor?.flooring)||STORE_DECOR_ITEMS.flooring[0]).color}">${(u.store.decor?.furniture||[]).map(id=>(STORE_DECOR_ITEMS.furniture.find(x=>x.id===id)||{}).icon||'').join(' ')||'매장 내부'}</div><div>${(STORE_DECOR_ITEMS.window.find(x=>x.id===u.store.decor?.window)||STORE_DECOR_ITEMS.window[0]).icon}</div></div>
-            ${[['wallpaper','벽지'],['flooring','바닥재'],['window','창문'],['furniture','가구']].map(([type,label])=>'<div class="rounded-xl border p-3"><b class="text-xs">'+label+'</b><div class="grid grid-cols-2 gap-2 mt-2">'+STORE_DECOR_ITEMS[type].map(it=>'<button onclick="buyStoreDecoration(\''+type+'\',\''+it.id+'\')" class="rounded-lg border p-2 text-left text-xs"><b>'+it.icon+' '+it.name+'</b><span class="block text-[10px]">'+(it.price?formatKRW(it.price):'무료')+'</span></button>').join('')+'</div></div>').join('')}
+            ${renderStoreDecoratorEditor(u)}
             <div class="rounded-xl bg-amber-50 p-3"><b>🏬 분점</b><p class="text-xs">2단계부터 개설 가능 · 1개당 250,000원 · 최대 3개</p><button onclick="openStoreBranch()" ${(u.store.level||1)<2||(u.store.branches||[]).length>=3?'disabled':''} class="mt-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-black disabled:opacity-40">분점 개설하기</button><div class="text-xs mt-2">${(u.store.branches||[]).map(b=>'🏪 '+escapeProfileText(b.name)).join(' · ')||'개설된 분점 없음'}</div></div>
           </section>
           ${!isStoreOpen ? `
