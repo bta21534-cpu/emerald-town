@@ -747,9 +747,6 @@
       if (!user.store.npcOrder || typeof user.store.npcOrder !== 'object') user.store.npcOrder = null;
       if (!user.specialFoodStock || typeof user.specialFoodStock !== 'object' || Array.isArray(user.specialFoodStock)) user.specialFoodStock = {};
       if (!Array.isArray(user.specialDishes)) user.specialDishes = [];
-      if (!Number.isFinite(user.store.vaultBalance)) user.store.vaultBalance = 0;
-      if (!user.store.npcOrder) user.store.npcOrder = null;
-      if (!Array.isArray(user.specialDishes)) user.specialDishes = [];
       if (!user.bank) user.bank = { balance: 0, lastInterestTime: Date.now(), totalEarnedInterest: 0 };
       if (!user.hospital) user.hospital = { hospitalized: false, reason: '', admittedAt: null };
       if (!user.stats) user.stats = { gamesWon: 0, gameScore: 0, gamesPlayed: 0 };
@@ -2817,7 +2814,7 @@
           '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">'+visible.map(x=>'<div class="p-3 rounded-xl border bg-white"><div class="flex justify-between"><b>'+x.icon+' '+x.name+'</b><span class="text-[10px]">보유 '+(stock[x.name]||0)+'</span></div><div class="text-[10px] text-slate-500">'+x.category+' · '+formatKRW(x.price)+'</div><div class="flex gap-1 mt-2"><button onclick="buyCocktailIngredient(\''+x.name+'\')" class="bg-violet-600 text-white rounded px-2 py-1 text-[10px]">구매</button><button onclick="addCocktailIngredient(\''+x.name+'\')" class="bg-emerald-600 text-white rounded px-2 py-1 text-[10px]">추가</button></div></div>').join('')+'</div></div></div>';
       } else if (cookingSubTab === 'pizza' || cookingSubTab === 'chicken') {
         const type=cookingSubTab, recipes=SPECIAL_FOOD_RECIPES[type], stock=u.specialFoodStock||{};
-        const visible=recipes.flatMap(r=>Object.keys(r.ingredients)).filter((n,i,a)=>a.indexOf(n)===i).map(n=>SPECIAL_FOOD_INGREDIENTS.find(x=>x.name===n)).filter(Boolean);
+        const visible=SPECIAL_FOOD_INGREDIENTS;
         box.innerHTML='<div class="space-y-4"><div class="glass-card rounded-3xl p-5 bg-gradient-to-r '+(type==='pizza'?'from-orange-500 to-rose-500':'from-amber-500 to-orange-600')+' text-white"><h3 class="text-xl font-black">'+(type==='pizza'?'🍕 피자 전문 조리실':'🍗 치킨 전문 조리실')+'</h3><p class="text-xs">재료를 구매하고 버튼 한 번으로 메뉴를 완성하세요.</p></div>'+
           '<div class="glass-card rounded-3xl p-4"><b>재료 분류</b><div class="flex flex-wrap gap-2 mt-2">'+['전체','피자 재료','치킨 재료','공통 재료'].map(c=>'<button onclick="setSpecialIngredientCategory(\''+c+'\')" class="px-3 py-2 rounded-xl text-xs font-bold '+(specialIngredientCategory===c?'bg-orange-600 text-white':'bg-orange-50 text-orange-800')+'">'+c+'</button>').join('')+'</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">'+visible.filter(x=>specialIngredientCategory==='전체'||x.category===specialIngredientCategory).map(x=>'<div class="p-3 rounded-xl border bg-white"><b class="text-xs">'+x.icon+' '+x.name+'</b><div class="text-[10px] text-slate-500">보유 '+(stock[x.name]||0)+'개 · '+formatKRW(x.price)+'</div><button onclick="buySpecialFoodIngredient(\''+x.name+'\',1)" class="mt-2 w-full rounded-lg bg-emerald-600 text-white py-1.5 text-xs font-bold">재료 구매</button></div>').join('')+'</div></div>'+
           '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'+recipes.map(r=>'<div class="glass-card rounded-2xl p-4 space-y-2"><div class="text-3xl">'+r.icon+'</div><b>'+r.name+'</b><div class="text-[10px] text-slate-500">'+Object.entries(r.ingredients).map(([n,q])=>n+' × '+q).join(' · ')+'</div><div class="text-xs font-black text-emerald-700">판매 기준가 '+formatKRW(r.price)+'</div><button onclick="cookSpecialFood(\''+type+'\',\''+r.id+'\')" class="btn-gradient w-full py-2 rounded-xl text-xs font-bold">👨‍🍳 직접 만들기</button></div>').join('')+'</div>'+
@@ -3128,12 +3125,20 @@
     function ensureNpcStoreOrder(){
       if(!currentUser?.store?.isOpen||currentUser.store.npcOrder)return;
       const cat=currentUser.store.category||'카페',catalog=STORE_CATEGORIES[cat]?.items||STORE_CATEGORIES['카페'].items;
+      const customer=NPC_CUSTOMER_NAMES[Math.floor(Math.random()*NPC_CUSTOMER_NAMES.length)];
       if(cat==='피자 가게'||cat==='치킨 가게'){
         const type=cat==='피자 가게'?'pizza':'chicken',recipes=SPECIAL_FOOD_RECIPES[type],r=recipes[Math.floor(Math.random()*recipes.length)];
-        currentUser.store.npcOrder={kind:'special',type,recipeId:r.id,itemName:r.name,icon:r.icon,price:r.price,customer:NPC_CUSTOMER_NAMES[Math.floor(Math.random()*NPC_CUSTOMER_NAMES.length)]};
+        currentUser.store.npcOrder={kind:'special',type,recipeId:r.id,itemName:r.name,icon:r.icon,price:r.price,customer};
       }else{
-        const item=catalog[Math.floor(Math.random()*catalog.length)];
-        currentUser.store.npcOrder={kind:'catalog',itemId:item.id,itemName:item.name,icon:item.icon,price:currentUser.store.customPrices[item.id]||item.defaultPrice,customer:NPC_CUSTOMER_NAMES[Math.floor(Math.random()*NPC_CUSTOMER_NAMES.length)]};
+        const choices=catalog.map(item=>({kind:'catalog',itemId:item.id,itemName:item.name,icon:item.icon,price:currentUser.store.customPrices[item.id]||item.defaultPrice}));
+        if((cat==='카페'||cat==='식당')&&(currentUser.cookedDishes||[]).length){
+          currentUser.cookedDishes.forEach(d=>choices.push({kind:'dish',dishId:d.id,itemName:d.name,icon:d.icon,price:d.sellPrice}));
+        }
+        if(cat==='바'&&(currentUser.cocktails||[]).length){
+          currentUser.cocktails.forEach((d,i)=>choices.push({kind:'cocktail',cocktailIndex:i,itemName:d.name,icon:d.icon,price:d.sellPrice}));
+        }
+        const picked=choices[Math.floor(Math.random()*choices.length)];
+        currentUser.store.npcOrder={...picked,customer};
       }
       saveCurrentUser();
     }
@@ -3146,6 +3151,8 @@
     function serveNpcStoreOrder(){
       if(!ensureStoreIsOpen())return;ensureNpcStoreOrder();const order=currentUser.store.npcOrder;if(!order)return;
       if(order.kind==='special'){const dish=cookSpecialFood(order.type,order.recipeId,true);if(!dish)return;currentUser.specialDishes.pop();}
+      else if(order.kind==='dish'){const idx=(currentUser.cookedDishes||[]).findIndex(d=>d.id===order.dishId||d.name===order.itemName);if(idx<0){currentUser.store.npcOrder=null;saveCurrentUser();showToast('주문한 요리가 이미 판매되었습니다.','amber');renderStoreView();return;}currentUser.cookedDishes.splice(idx,1);}
+      else if(order.kind==='cocktail'){const idx=Number.isInteger(order.cocktailIndex)?order.cocktailIndex:-1;if(idx<0||!currentUser.cocktails?.[idx]){currentUser.store.npcOrder=null;saveCurrentUser();renderStoreView();return;}currentUser.cocktails.splice(idx,1);}
       else currentUser.store.soldCounts[order.itemId]=(currentUser.store.soldCounts[order.itemId]||0)+1;
       currentUser.store.npcOrder=null;recordStoreRevenue(order.price,'🧑‍🤝‍🧑 NPC '+order.customer+' 주문 판매');renderStoreView();
     }
