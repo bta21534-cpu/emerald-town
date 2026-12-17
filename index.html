@@ -3802,6 +3802,7 @@ function practicalMoveLeft() {
       currentUser.cars.push(car);
       currentUser.equippedCar = car;
       saveCurrentUser();
+      pushTownActivity('car_purchase', '🚗', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 ${car.icon || '🚘'} <strong>${escapeProfileText(car.name)}</strong> 차량을 <strong>${formatKRW(car.price)}</strong>에 구매했습니다!`);
       renderGarageSubContent();
     }
 
@@ -5363,9 +5364,9 @@ function practicalMoveLeft() {
 
       if (reward >= 500000) {
         await pushTownActivity(
-          'jackpot',
-          '📣',
-          `[로비 출석 대박 광고] <strong>${currentUser.nickname}</strong>님이 오늘 자정 출석 체크에서 무려 <strong>${formatKRW(reward)}</strong> 행운 지원금에 당첨되었습니다!`
+          'attendance_bonus',
+          '🎁',
+          `[고액 출석 보상] <strong>${escapeProfileText(currentUser.nickname)}</strong>님이 출석 보상 <strong>${formatKRW(reward)}</strong>에 당첨되었습니다!`
         );
         showModal(
           '📣 메인 전광판 광고 축하 · 출석 체크 대박!',
@@ -5813,7 +5814,7 @@ function practicalMoveLeft() {
             <div>
               <span class="px-3 py-0.5 rounded-full bg-white/20 text-xs font-extrabold">EMERALD TOWN 50F MAIN PLAZA</span>
               <h2 class="text-xl sm:text-2xl font-black mt-1">🏙️ 50층 메인 광장 · 실시간 소식통 & 통합 랭킹</h2>
-              <p class="text-xs text-sky-100 mt-0.5">가입 회원 전용 가게 순위 · 게임 순위 · 잭팟 · 요리 선물 · 병원 입원 소식을 한눈에 확인하세요!</p>
+              <p class="text-xs text-sky-100 mt-0.5">가입 회원의 가게 순위 · 게임 순위 · 사고 · 잭팟 · 고액 출석 보상 · 자동차 구매 소식을 실시간으로 확인하세요!</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="sendQuickGiftFromMain()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow">
@@ -5850,13 +5851,16 @@ function practicalMoveLeft() {
           <!-- Real-Time 50F Town Live Activity Feed -->
           <div class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-base font-black text-sky-950">📢 50층 타운 실시간 소식통 (잭팟 · 요리 선물 · 병원 입원 · 순위 상승)</h3>
+              <h3 class="text-base font-black text-sky-950">📢 50층 타운 실시간 소식통 (전체 회원 사고 · 잭팟 · 고액 출석 보상 · 자동차 구매)</h3>
               <div class="flex flex-wrap gap-1">
                 ${[
                   { id: 'all', label: '전체' },
-                  { id: 'jackpot', label: '🎰 잭팟/광고' },
+                  { id: 'jackpot', label: '🎰 잭팟' },
+                  { id: 'accident', label: '🚑 교통사고' },
+                  { id: 'attendance_bonus', label: '🎁 50만 원 이상 출석' },
+                  { id: 'car_purchase', label: '🚗 자동차 구매' },
                   { id: 'gift', label: '🎁 요리 선물' },
-                  { id: 'hospital', label: '🚑 병원 입원' },
+                  { id: 'hospital', label: '🏥 병원 입원' },
                   { id: 'rankup', label: '📈 순위 향상' },
                   { id: 'gameplay', label: '🎮 게임 참여' },
                   { id: 'store_open', label: '🏪 가게 오픈' },
@@ -5873,7 +5877,7 @@ function practicalMoveLeft() {
             <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
               ${filteredFeed.length === 0 ? `
                 <div class="p-6 text-center text-xs text-slate-400 bg-sky-50/40 rounded-2xl">
-                  아직 등록된 실시간 타운 소식이 없습니다. 카지노 잭팟, 미니게임 승리, 요리 선물, 출석 체크에 참여해 보세요!
+                  아직 등록된 실시간 타운 소식이 없습니다. 회원들의 사고, 잭팟, 50만 원 이상 출석 보상, 자동차 구매 소식이 여기에 표시됩니다.
                 </div>
               ` : filteredFeed.map(ev => `
                 <div class="p-3 rounded-2xl bg-white border border-sky-100 flex items-center justify-between gap-3 text-xs">
