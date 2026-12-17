@@ -279,7 +279,7 @@
   <!-- JAVASCRIPT APPLICATION LOGIC -->
   <script>
     // Firebase is optional: the game and local login must still start if its CDN is unreachable.
-    let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence;
+    let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence;
     let getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection;
     let firebaseModulesReady = false;
     let firebaseInitPromise = null;
@@ -533,13 +533,24 @@
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
         ]);
         const { initializeApp, getApp, getApps } = appSdk;
-        ({ getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } = authSdk);
+        ({ getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence } = authSdk);
         ({ getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, runTransaction } = storeSdk);
         const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
-        // Persist Firebase email/password authentication across browser and app restarts.
-        await setPersistence(auth, browserLocalPersistence);
+        // Prefer durable local persistence, but do not block login on mobile browsers
+        // that restrict IndexedDB/storage. Fall back to session, then in-memory auth.
+        try {
+          await setPersistence(auth, browserLocalPersistence);
+        } catch (localPersistenceError) {
+          console.warn('Firebase local persistence unavailable; trying session persistence:', localPersistenceError);
+          try {
+            await setPersistence(auth, browserSessionPersistence);
+          } catch (sessionPersistenceError) {
+            console.warn('Firebase session persistence unavailable; using in-memory auth:', sessionPersistenceError);
+            await setPersistence(auth, inMemoryPersistence);
+          }
+        }
         firebaseModulesReady = true;
         // Wait until Firebase has restored the persisted identity before restoring the game session.
         if (typeof auth.authStateReady === 'function') {
@@ -1053,11 +1064,16 @@
         currentUser.ownerUid = fbUser.uid;
         try { localStorage.setItem(LOGIN_SESSION_KEY, currentUser.nickname); } catch (storageError) {}
         const midnightRefilled = checkMidnightStaminaReset(currentUser, false);
-        await saveCurrentUser();
-        startRealtimeListeners();
+        // Cache the authenticated profile locally and show the game immediately.
+        allServerUsersMap[currentUser.nickname] = currentUser;
+        saveLocalUsers(allServerUsersMap);
         enterGameCenter(midnightRefilled
           ? `🌙 자정이 지나 체력 ${currentUser.maxStamina} 완충! 환영합니다, ${nickname}님!`
           : (existingUser ? `다시 오신 것을 환영합니다, ${nickname}님!` : '🎉 신규 가입 완료! ₩ 5,000,000 + 기본 차량 1대가 지급되었습니다!'));
+        // Cloud sync and realtime listeners must never prevent entry to the main screen.
+        saveCurrentUser().catch(err => console.warn('Post-login cloud sync warning:', err));
+        try { startRealtimeListeners(); }
+        catch (listenerError) { console.warn('Realtime listeners could not start:', listenerError); }
       } catch (err) {
         console.error('Firebase login flow error:', err);
         currentUser = null;
@@ -1107,7 +1123,7 @@
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
       updateTopHeader();
-      switchMainTab('profile');
+      switchMainTab('ranking');
       showToast(welcomeMsg, 'emerald');
     }
 
@@ -6218,9 +6234,12 @@ function practicalMoveLeft() {
         }
         currentUser = migrateUserSchema({ ...savedUser });
         checkMidnightStaminaReset(currentUser, false);
-        await saveCurrentUser();
-        startRealtimeListeners();
+        allServerUsersMap[currentUser.nickname] = currentUser;
+        saveLocalUsers(allServerUsersMap);
         enterGameCenter(`다시 오신 것을 환영합니다, ${currentUser.nickname}님!`);
+        saveCurrentUser().catch(err => console.warn('Restored-session cloud sync warning:', err));
+        try { startRealtimeListeners(); }
+        catch (listenerError) { console.warn('Restored-session realtime listener warning:', listenerError); }
       } catch (err) {
         console.warn('Remembered login restore failed:', err);
         // Keep the remembered session so a temporary network failure does not sign the player out.
