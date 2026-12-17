@@ -3176,6 +3176,12 @@
             </div>
           </div>
 
+          ${currentCat === '바' ? `
+            <div class="glass-card rounded-3xl p-5 border-2 border-violet-200 space-y-3">
+              <div class="flex items-center justify-between"><h3 class="font-black text-violet-950">🍸 직접 만든 칵테일 판매 (${(u.cocktails||[]).length}잔)</h3><button onclick="switchMainTab('cooking')" class="text-xs font-bold text-violet-700">칵테일 만들기 →</button></div>
+              ${(u.cocktails||[]).length===0 ? '<p class="text-xs text-slate-500">요리 탭의 칵테일 만들기에서 먼저 제조하세요.</p>' : (u.cocktails||[]).map((d,i)=>`<div class="p-3 rounded-xl bg-violet-50 border flex items-center justify-between gap-2"><div><b class="text-xs">${d.icon} ${d.name}</b><div class="text-[10px]">판매가 ${formatKRW(d.sellPrice)}</div><input id="cocktail-price-${i}" type="number" value="${d.sellPrice}" class="mt-1 w-28 px-2 py-1 rounded border text-xs"></div><button onclick="sellCocktailInBar(${i})" class="btn-gradient px-3 py-2 rounded-lg text-xs">판매</button></div>`).join('')}
+            </div>
+          ` : ''}
           <!-- Sell Self-Cooked Dishes in Cafe/Restaurant -->
           ${isFoodStore ? `
             <div class="glass-card rounded-3xl p-5 border-2 border-emerald-200 space-y-3">
@@ -3336,6 +3342,15 @@
       renderStoreView();
     }
 
+    function sellCocktailInBar(idx) {
+      if (currentUser.store.category !== '바') { showToast('바 업종에서만 칵테일을 판매할 수 있습니다.','amber'); return; }
+      if (!ensureStoreIsOpen()) return;
+      const drink = (currentUser.cocktails || [])[idx]; if (!drink) return;
+      const input = document.getElementById('cocktail-price-' + idx);
+      const price = Math.max(1000, Math.floor(Number(input ? input.value : drink.sellPrice) || drink.sellPrice));
+      currentUser.cocktails.splice(idx, 1); currentUser.store.sales = (currentUser.store.sales || 0) + price; currentUser.store.reputation = (currentUser.store.reputation || 100) + 5;
+      addGold(price, '🍸 [' + drink.name + '] 칵테일 판매 완료'); renderStoreView();
+    }
     function sellCraftedFurnitureInStore(idx) {
       if (!ensureStoreIsOpen()) return;
       const cf = currentUser.home.craftedFurniture[idx];
@@ -6458,6 +6473,7 @@ function practicalMoveLeft() {
       buyCraftingTool,
       craftHandmadeFurniture,
       setCookingSubTab,
+      sellCocktailInBar,
       setCocktailCategory,
       buyCocktailIngredient,
       addCocktailIngredient,
