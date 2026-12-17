@@ -224,7 +224,6 @@
       <div id="view-store" class="tab-view hidden"></div>
       <div id="view-garage" class="tab-view hidden"></div>
       <div id="view-minigames" class="tab-view hidden"></div>
-      <div id="view-growth-rpg" class="tab-view hidden"></div>
       <div id="view-casino" class="tab-view hidden"></div>
       <div id="view-jobs" class="tab-view hidden"></div>
       <div id="view-lobby" class="tab-view hidden"></div>
@@ -1609,7 +1608,6 @@
         store: renderStoreView,
         garage: renderGarageView,
         minigames: renderMinigamesView,
-        'growth-rpg': renderGrowthRpgPage,
         casino: renderCasinoView,
         jobs: renderJobsView,
         lobby: renderLobbyView,
@@ -3009,6 +3007,9 @@
      * 7. COOKING SYSTEM (RECIPE DISCOVERY + 가나다순 INGREDIENTS & INSTANT BUY)
      *************************************************************************/
     let cookingSubTab = 'cook';
+    function getCookingLevel(){return Math.min(5,Math.floor((Number(currentUser?.cookingExp)||0)/100)+1);}
+    function addCookingExperience(){currentUser.cookingExp=(Number(currentUser.cookingExp)||0)+10;return getCookingLevel();}
+    function cookingLevelBadge(){const level=getCookingLevel(),exp=Math.max(0,Number(currentUser?.cookingExp)||0);return '<div class="mb-1 inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2 py-1 text-[10px] font-black text-amber-800">👨‍🍳 요리 Lv.'+level+' · '+(level>=5?'MAX':(exp%100)+'/100 XP')+'</div>'; }
     let worldCuisineFilter = '전체';
     let selectedToolId = 'pan_grill';
     let selectedIngCategory = '전체';
@@ -3033,7 +3034,7 @@
     function buyCocktailIngredient(name){const x=COCKTAIL_INGREDIENTS.find(i=>i.name===name);if(!x)return;if(!spendGold(x.price,'칵테일 재료 구매: '+name))return;currentUser.cocktailStock[name]=(currentUser.cocktailStock[name]||0)+1;saveCurrentUser();renderCookingSubContent();}
     function addCocktailIngredient(name){const stock=currentUser.cocktailStock[name]||0;if(cocktailMixTray.filter(x=>x===name).length>=stock){showToast('재료 재고가 부족합니다.','amber');return;}if(cocktailMixTray.length<8){cocktailMixTray.push(name);renderCookingSubContent();}}
     function removeCocktailIngredient(i){cocktailMixTray.splice(i,1);renderCookingSubContent();}
-    function makeCocktail(){if(!cocktailMixTray.length){showToast('재료를 선택해 주세요.','amber');return;}const chosen=[...new Set(cocktailMixTray)];for(const n of cocktailMixTray){if(!(currentUser.cocktailStock[n]>0)){showToast('재료 부족: '+n,'rose');return;}}const r=COCKTAIL_RECIPES.find(x=>x.ingredients.length===chosen.length&&x.ingredients.every(n=>chosen.includes(n)));cocktailMixTray.forEach(n=>currentUser.cocktailStock[n]--);currentUser.cocktails=currentUser.cocktails||[];currentUser.cocktails.push({name:r?r.name:'하우스 믹스 '+chosen.slice(0,2).join('·'),icon:r?r.icon:'🍹',sellPrice:r?r.price:28000+chosen.length*6000,ingredients:chosen});cocktailMixTray=[];saveCurrentUser();showToast('칵테일 완성!','emerald');renderCookingView();}
+    function makeCocktail(){if(!cocktailMixTray.length){showToast('재료를 선택해 주세요.','amber');return;}const chosen=[...new Set(cocktailMixTray)];for(const n of cocktailMixTray){if(!(currentUser.cocktailStock[n]>0)){showToast('재료 부족: '+n,'rose');return;}}const r=COCKTAIL_RECIPES.find(x=>x.ingredients.length===chosen.length&&x.ingredients.every(n=>chosen.includes(n)));cocktailMixTray.forEach(n=>currentUser.cocktailStock[n]--);currentUser.cocktails=currentUser.cocktails||[];const cookingLevel=addCookingExperience();currentUser.cocktails.push({name:r?r.name:'하우스 믹스 '+chosen.slice(0,2).join('·'),icon:r?r.icon:'🍹',sellPrice:r?r.price:28000+chosen.length*6000,ingredients:chosen,quality:cookingLevel>=5?'perfect':'normal',qualityLabel:cookingLevel>=5?'완벽':'일반'});cocktailMixTray=[];saveCurrentUser();showToast('칵테일 완성!','emerald');renderCookingView();}
 
     const SPECIAL_FOOD_RECIPES = {
       pizza: [
@@ -3082,6 +3083,8 @@
       Object.entries(recipe.ingredients).forEach(([n,q])=>stock[n]=(Number(stock[n])||0)-q);
       currentUser.specialDishes=Array.isArray(currentUser.specialDishes)?currentUser.specialDishes:[];
       const dish={id:'sf_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),recipeId:recipe.id,type,name:recipe.name,icon:recipe.icon,sellPrice:recipe.price,ingredients:{...recipe.ingredients},madeAt:Date.now()};
+      const cookingLevel=addCookingExperience();
+      dish.quality=cookingLevel>=5?'perfect':'normal';dish.qualityLabel=cookingLevel>=5?'완벽':'일반';
       currentUser.specialDishes.push(dish);
       saveCurrentUser();
       if(!quick){showToast(recipe.icon+' '+recipe.name+' 완성!','emerald');renderCookingSubContent();}
@@ -3231,14 +3234,17 @@
         if (isNewDiscovery) {
           currentUser.discoveredRecipes.push(matched.id);
         }
+        const cookingLevel=addCookingExperience();
+        const perfectCooking=cookingLevel>=5;
         currentUser.cookedDishes.push({
           id: matched.id,
           name: matched.name,
           icon: matched.icon,
           sellPrice: matched.sellPrice,
+          quality: perfectCooking?'perfect':'normal',
+          qualityLabel: perfectCooking?'완벽':'일반',
           cookedAt: new Date().toLocaleTimeString('ko-KR')
         });
-        currentUser.cookingExp = (currentUser.cookingExp || 0) + (isNewDiscovery ? 50 : 20);
         cookingMixTray = [];
         saveCurrentUser();
 
@@ -3254,14 +3260,17 @@
         const mainIng = uniqueTray[0];
         const customName = `수제 ${mainIng} ${toolObj.action} 특선`;
         const customPrice = 24000 + uniqueTray.length * 9000;
+        const cookingLevel=addCookingExperience();
+        const perfectCooking=cookingLevel>=5;
         currentUser.cookedDishes.push({
           id: 'custom_' + Date.now(),
           name: customName,
           icon: toolObj.icon,
           sellPrice: customPrice,
+          quality: perfectCooking?'perfect':'normal',
+          qualityLabel: perfectCooking?'완벽':'일반',
           cookedAt: new Date().toLocaleTimeString('ko-KR')
         });
-        currentUser.cookingExp = (currentUser.cookingExp || 0) + 15;
         cookingMixTray = [];
         saveCurrentUser();
         showToast(`✨ 창작 요리 [${customName}] 완성! (힌트 재료 조합 시 정식 레시피 발견!)`, 'sky');
@@ -3373,7 +3382,7 @@
               <!-- Quick 가나다순 Ingredient Selector & Instant Buy -->
               <div class="space-y-2">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <span class="text-xs font-extrabold text-sky-900">📋 전체 재료 목록 (가나다순 · 클릭 시 조리대 투입 / +구입 버튼으로 즉시 구매)</span>
+                  <div class="flex flex-col gap-1">${cookingLevelBadge()}<span class="text-xs font-extrabold text-sky-900">📋 전체 재료 목록 (가나다순 · 클릭 시 조리대 투입 / +구입 버튼으로 즉시 구매)</span></div>
                   <input type="text" value="${ingSearchQuery}" oninput="onIngSearch(this.value)" placeholder="재료 이름 검색 (가나다순)..."
                     class="px-3 py-1.5 rounded-xl border border-sky-200 text-xs font-semibold outline-none focus:border-emerald-500" />
                 </div>
@@ -3597,10 +3606,11 @@
         }
       }
       for (const ing of rec.ingredients) currentUser.ingredients[ing] -= 1;
-      const dish = { id: rec.id, name: rec.name, icon: rec.icon, sellPrice: rec.sellPrice, cookedAt: new Date().toLocaleTimeString('ko-KR') };
+      const cookingLevel=addCookingExperience();
+      const perfectCooking=cookingLevel>=5;
+      const dish = { id: rec.id, name: rec.name, icon: rec.icon, sellPrice: rec.sellPrice, quality:perfectCooking?'perfect':'normal', qualityLabel:perfectCooking?'완벽':'일반', cookedAt: new Date().toLocaleTimeString('ko-KR') };
       currentUser.cookedDishes.push(dish);
       townAudio.sound('cook');
-      currentUser.cookingExp = (currentUser.cookingExp || 0) + 25;
       cookingMixTray = [];
       saveCurrentUser();
       showToast(`🍳 [${rec.name}] 요리 완성!`, 'emerald');
@@ -5323,7 +5333,6 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         { id: 'sudoku', name: '스도쿠', icon: '🔢', cost: 20 },
         { id: 'shooting', name: '사격', icon: '🎯', cost: 15 },
         { id: 'soccer', name: '축구', icon: '⚽', cost: 20 },
-        { id: 'growth', name: '육성 게임', icon: '🌱', cost: null }
       ];
 
       container.innerHTML = `
@@ -5393,7 +5402,6 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     function selectMiniGame(id) {
       clearActiveTimers();
       activeMiniGame = id;
-      if(id==='growth'){townAudio.setScene('ambient');switchMainTab('growth-rpg');return;}
       townAudio.setScene(id); townAudio.sound('success');
       currentUser.stats = currentUser.stats || { gamesWon: 0, gameScore: 0, gamesPlayed: 0 };
       currentUser.stats.gamesPlayed = (Number(currentUser.stats.gamesPlayed) || 0) + 1;
