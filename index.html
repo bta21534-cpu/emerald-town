@@ -2522,14 +2522,30 @@
     ];
     function buySpecialFoodIngredient(name,qty=1){const item=SPECIAL_FOOD_INGREDIENTS.find(x=>x.name===name);if(!item)return;if(!spendGold(item.price*qty,'재료 구매: '+name))return;currentUser.specialFoodStock[name]=(currentUser.specialFoodStock[name]||0)+qty;saveCurrentUser();renderCookingSubContent();}
     function cookSpecialFood(type,id,quick=false){
-      const recipe=(SPECIAL_FOOD_RECIPES[type]||[]).find(x=>x.id===id);if(!recipe)return;
-      const missing=Object.entries(recipe.ingredients).filter(([n,q])=>(currentUser.specialFoodStock[n]||0)<q);
-      if(quick&&missing.length){const cost=missing.reduce((sum,[n,q])=>sum+((SPECIAL_FOOD_INGREDIENTS.find(x=>x.name===n)?.price||0)*q),0);if(!spendGold(cost,'주문용 재료 간편 준비'))return;missing.forEach(([n,q])=>currentUser.specialFoodStock[n]=(currentUser.specialFoodStock[n]||0)+q);}
-      else if(missing.length){showToast('재료가 부족합니다: '+missing.map(x=>x[0]).join(', '),'amber');return;}
-      Object.entries(recipe.ingredients).forEach(([n,q])=>currentUser.specialFoodStock[n]-=q);
-      currentUser.specialDishes=currentUser.specialDishes||[];currentUser.specialDishes.push({id:'sf_'+Date.now(),recipeId:recipe.id,type,name:recipe.name,icon:recipe.icon,sellPrice:recipe.price,ingredients:recipe.ingredients,madeAt:Date.now()});
-      saveCurrentUser();if(!quick){showToast(recipe.icon+' '+recipe.name+' 완성!','emerald');renderCookingSubContent();}
-      return currentUser.specialDishes[currentUser.specialDishes.length-1];
+      if(!currentUser){showToast('로그인 후 이용해 주세요.','rose');return null;}
+      const recipe=(SPECIAL_FOOD_RECIPES[type]||[]).find(x=>x.id===id);
+      if(!recipe){showToast('레시피를 찾을 수 없습니다. 화면을 새로고침해 주세요.','rose');return null;}
+      if(!currentUser.specialFoodStock||typeof currentUser.specialFoodStock!=='object')currentUser.specialFoodStock={};
+      const stock=currentUser.specialFoodStock;
+      const missing=Object.entries(recipe.ingredients).filter(([n,q])=>(Number(stock[n])||0)<q);
+      if(missing.length){
+        if(!quick){
+          showToast('재료가 부족합니다: '+missing.map(([n,q])=>n+' '+Math.max(0,q-(Number(stock[n])||0))+'개').join(', '),'amber');
+          return null;
+        }
+        const cost=missing.reduce((sum,[n,q])=>sum+((SPECIAL_FOOD_INGREDIENTS.find(x=>x.name===n)?.price||0)*(q-(Number(stock[n])||0))),0);
+        if(!Number.isFinite(cost)||cost<=0||!spendGold(cost,'주문용 재료 간편 준비'))return null;
+        missing.forEach(([n,q])=>stock[n]=(Number(stock[n])||0)+(q-(Number(stock[n])||0)));
+      }
+      const stillMissing=Object.entries(recipe.ingredients).filter(([n,q])=>(Number(stock[n])||0)<q);
+      if(stillMissing.length){showToast('재료 수량을 다시 확인해 주세요: '+stillMissing.map(([n])=>n).join(', '),'rose');return null;}
+      Object.entries(recipe.ingredients).forEach(([n,q])=>stock[n]=(Number(stock[n])||0)-q);
+      currentUser.specialDishes=Array.isArray(currentUser.specialDishes)?currentUser.specialDishes:[];
+      const dish={id:'sf_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),recipeId:recipe.id,type,name:recipe.name,icon:recipe.icon,sellPrice:recipe.price,ingredients:{...recipe.ingredients},madeAt:Date.now()};
+      currentUser.specialDishes.push(dish);
+      saveCurrentUser();
+      if(!quick){showToast(recipe.icon+' '+recipe.name+' 완성!','emerald');renderCookingSubContent();}
+      return dish;
     }
     function sellSpecialFoodInStore(idx){
       if(!ensureStoreIsOpen())return;const dish=(currentUser.specialDishes||[])[idx];if(!dish)return;
@@ -2838,19 +2854,31 @@
           </div>
         `;
       } else if (cookingSubTab === 'cocktails') {
-        const stock=u.cocktailStock||{};
+        if(!u.cocktailStock||typeof u.cocktailStock!=='object')u.cocktailStock={};
+        const stock=u.cocktailStock;
         const visible=COCKTAIL_INGREDIENTS.filter(x=>cocktailCategory==='전체'||x.category===cocktailCategory);
-        box.innerHTML = '<div class="space-y-4"><div class="glass-card rounded-3xl p-5 bg-gradient-to-r from-violet-700 to-fuchsia-600 text-white"><h3 class="text-xl font-black">🍸 칵테일 만들기</h3><p class="text-xs">여러 종류의 술과 재료를 조합하세요.</p></div>' +
-          '<div class="glass-card rounded-3xl p-4 space-y-3"><b>믹싱 스테이션 ('+cocktailMixTray.length+'/8)</b><div class="flex flex-wrap gap-2">'+cocktailMixTray.map((n,i)=>'<button onclick="removeCocktailIngredient('+i+')" class="px-3 py-2 rounded-lg bg-violet-50 text-xs">'+n+' ✕</button>').join('')+'</div><button onclick="makeCocktail()" class="btn-gradient px-5 py-2 rounded-xl text-xs font-bold">🍹 칵테일 완성</button></div>' +
-          '<div class="glass-card rounded-3xl p-4 space-y-3"><b>재료 종류 · 누르면 바로 전환</b><div class="flex flex-wrap gap-2">'+COCKTAIL_CATEGORIES.map(c=>'<button onclick="setCocktailCategory(\''+c+'\')" class="px-3 py-2 rounded-xl text-xs font-bold '+(cocktailCategory===c?'bg-violet-700 text-white':'bg-violet-50 text-violet-800')+'">'+c+'</button>').join('')+'</div>' +
-          '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">'+visible.map(x=>'<div class="p-3 rounded-xl border bg-white"><div class="flex justify-between"><b>'+x.icon+' '+x.name+'</b><span class="text-[10px]">보유 '+(stock[x.name]||0)+'</span></div><div class="text-[10px] text-slate-500">'+x.category+' · '+formatKRW(x.price)+'</div><div class="flex gap-1 mt-2"><button onclick="buyCocktailIngredient(\''+x.name+'\')" class="bg-violet-600 text-white rounded px-2 py-1 text-[10px]">구매</button><button onclick="addCocktailIngredient(\''+x.name+'\')" class="bg-emerald-600 text-white rounded px-2 py-1 text-[10px]">추가</button></div></div>').join('')+'</div></div></div>';
+        const selectedCounts=cocktailMixTray.reduce((a,n)=>(a[n]=(a[n]||0)+1,a),{});
+        const cocktailInventory=COCKTAIL_INGREDIENTS.filter(x=>(stock[x.name]||0)>0);
+        box.innerHTML = '<div class="space-y-4"><div class="glass-card rounded-3xl p-5 bg-gradient-to-r from-violet-700 to-fuchsia-600 text-white"><h3 class="text-xl font-black">🍸 칵테일 만들기</h3><p class="text-xs">재료를 구매해 믹싱 스테이션에 넣고 칵테일을 완성하세요.</p></div>' +
+          '<div class="glass-card rounded-3xl p-4 space-y-3"><div class="flex items-center justify-between gap-2"><b>믹싱 스테이션 ('+cocktailMixTray.length+'/8)</b><button onclick="cocktailMixTray=[];renderCookingSubContent()" class="text-xs rounded-lg bg-slate-100 px-3 py-1.5">비우기</button></div><div class="rounded-xl border border-violet-200 bg-violet-50 p-3 min-h-14 flex flex-wrap gap-2">'+(cocktailMixTray.length?cocktailMixTray.map((n,i)=>'<button onclick="removeCocktailIngredient('+i+')" class="px-3 py-2 rounded-lg bg-white border border-violet-200 text-xs font-bold">'+n+' ✕</button>').join(''):'<span class="text-xs text-slate-500">아직 넣은 재료가 없습니다. 아래 재료에서 추가해 주세요.</span>')+'</div><button onclick="makeCocktail()" class="btn-gradient w-full px-5 py-3 rounded-xl text-sm font-black">🍹 선택한 재료로 칵테일 완성</button></div>' +
+          '<div class="glass-card rounded-3xl p-4 space-y-3"><b>재료 종류</b><div class="flex flex-wrap gap-2">'+COCKTAIL_CATEGORIES.map(c=>'<button onclick="setCocktailCategory(\''+c+'\')" class="px-3 py-2 rounded-xl text-xs font-bold '+(cocktailCategory===c?'bg-violet-700 text-white':'bg-violet-50 text-violet-800')+'">'+c+'</button>').join('')+'</div>' +
+          '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">'+visible.map(x=>'<div class="p-3 rounded-xl border '+((stock[x.name]||0)>0?'border-emerald-300 bg-emerald-50':'bg-white')+'"><div class="font-bold text-xs">'+x.icon+' '+x.name+'</div><div class="text-[10px] text-slate-600 mt-1">'+x.category+' · '+formatKRW(x.price)+'</div><div class="text-[11px] font-black mt-1">보유 '+(stock[x.name]||0)+'개</div><div class="flex gap-1 mt-2"><button onclick="buyCocktailIngredient(\''+x.name+'\')" class="flex-1 bg-violet-600 text-white rounded px-2 py-2 text-[10px] font-bold">구매</button><button onclick="addCocktailIngredient(\''+x.name+'\')" class="flex-1 bg-emerald-600 text-white rounded px-2 py-2 text-[10px] font-bold">추가</button></div></div>').join('')+'</div></div>' +
+          '<div class="glass-card rounded-3xl p-4 space-y-2"><b>완성된 칵테일 · '+(u.cocktails||[]).length+'개</b>'+((u.cocktails||[]).length?(u.cocktails||[]).slice().reverse().map(d=>'<div class="p-3 rounded-xl border bg-white"><div class="flex justify-between gap-2"><b class="text-xs">'+(d.icon||'🍹')+' '+d.name+'</b><b class="text-xs text-emerald-700">'+formatKRW(d.sellPrice)+'</b></div><div class="text-[10px] text-slate-500 mt-1">사용 재료: '+(d.ingredients||[]).join(' · ')+'</div></div>').join(''):'<p class="text-xs text-slate-500">아직 완성된 칵테일이 없습니다.</p>')+'</div></div>';
       } else if (cookingSubTab === 'pizza' || cookingSubTab === 'chicken' || cookingSubTab === 'burger') {
-        const type=cookingSubTab, recipes=SPECIAL_FOOD_RECIPES[type], stock=u.specialFoodStock||{};
-        const visible=SPECIAL_FOOD_INGREDIENTS;
-        box.innerHTML='<div class="space-y-4"><div class="glass-card rounded-3xl p-5 bg-gradient-to-r '+(type==='pizza'?'from-orange-500 to-rose-500':type==='chicken'?'from-amber-500 to-orange-600':'from-yellow-500 to-orange-500')+' text-white"><h3 class="text-xl font-black">'+(type==='pizza'?'🍕 피자 전문 조리실':type==='chicken'?'🍗 치킨 전문 조리실':'🍔 햄버거 전문 조리실')+'</h3><p class="text-xs">재료를 구매하고 버튼 한 번으로 메뉴를 완성하세요.</p></div>'+
-          '<div class="glass-card rounded-3xl p-4"><b>재료 분류</b><div class="flex flex-wrap gap-2 mt-2">'+['전체','피자 재료','치킨 재료','햄버거 재료','공통 재료'].map(c=>'<button onclick="setSpecialIngredientCategory(\''+c+'\')" class="px-3 py-2 rounded-xl text-xs font-bold '+(specialIngredientCategory===c?'bg-orange-600 text-white':'bg-orange-50 text-orange-800')+'">'+c+'</button>').join('')+'</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">'+SPECIAL_FOOD_INGREDIENTS.filter(x=>specialIngredientCategory==='전체'||x.category===specialIngredientCategory).map(x=>'<div class="p-3 rounded-xl border bg-white"><b class="text-xs">'+x.icon+' '+x.name+'</b><div class="text-[10px] text-slate-500">보유 '+(stock[x.name]||0)+'개 · '+formatKRW(x.price)+'</div><button onclick="buySpecialFoodIngredient(\''+x.name+'\',1)" class="mt-2 w-full rounded-lg bg-emerald-600 text-white py-1.5 text-xs font-bold">재료 구매</button></div>').join('')+'</div></div>'+
-          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'+recipes.map(r=>'<div class="glass-card rounded-2xl p-4 space-y-2"><div class="text-3xl">'+r.icon+'</div><b>'+r.name+'</b><div class="text-[10px] text-slate-500">'+Object.entries(r.ingredients).map(([n,q])=>n+' × '+q).join(' · ')+'</div><div class="text-xs font-black text-emerald-700">판매 기준가 '+formatKRW(r.price)+'</div><button onclick="cookSpecialFood(\''+type+'\',\''+r.id+'\')" class="btn-gradient w-full py-2 rounded-xl text-xs font-bold">👨‍🍳 직접 만들기</button></div>').join('')+'</div>'+
-          '<div class="glass-card rounded-3xl p-4"><b>완성된 '+(type==='pizza'?'피자':type==='chicken'?'치킨':'햄버거')+' · '+(u.specialDishes||[]).filter(x=>x.type===type).length+'개</b><div class="space-y-2 mt-2">'+(u.specialDishes||[]).map((d,i)=>({d,i})).filter(x=>x.d.type===type).map(x=>'<div class="p-3 bg-white rounded-xl border flex justify-between"><span class="text-xs font-bold">'+x.d.icon+' '+x.d.name+'</span><span class="text-xs">'+formatKRW(x.d.sellPrice)+'</span></div>').join('')+'</div></div></div>';
+        if(!u.specialFoodStock||typeof u.specialFoodStock!=='object')u.specialFoodStock={};
+        const type=cookingSubTab, recipes=SPECIAL_FOOD_RECIPES[type]||[], stock=u.specialFoodStock;
+        const category=type==='pizza'?'피자 재료':type==='chicken'?'치킨 재료':'햄버거 재료';
+        const visible=SPECIAL_FOOD_INGREDIENTS.filter(x=>x.category===category||x.category==='공통 재료');
+        const title=type==='pizza'?'🍕 피자 전문 조리실':type==='chicken'?'🍗 치킨 전문 조리실':'🍔 햄버거 전문 조리실';
+        const completed=(u.specialDishes||[]).filter(x=>x.type===type);
+        box.innerHTML='<div class="space-y-4"><div class="glass-card rounded-3xl p-5 bg-gradient-to-r '+(type==='pizza'?'from-orange-500 to-rose-500':type==='chicken'?'from-amber-500 to-orange-600':'from-yellow-500 to-orange-500')+' text-white"><h3 class="text-xl font-black">'+title+'</h3><p class="text-xs">레시피별 필요 수량과 보유 수량을 확인하고 직접 만들어 보세요.</p></div>'+
+          '<div class="glass-card rounded-3xl p-4"><b>재료 구매 및 보유량</b><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">'+visible.map(x=>'<div class="p-3 rounded-xl border '+((stock[x.name]||0)>0?'border-emerald-300 bg-emerald-50':'bg-white')+'"><b class="text-xs">'+x.icon+' '+x.name+'</b><div class="text-[10px] text-slate-600 mt-1">보유 '+(stock[x.name]||0)+'개 · '+formatKRW(x.price)+'</div><button onclick="buySpecialFoodIngredient(\''+x.name+'\',1)" class="mt-2 w-full rounded-lg bg-emerald-600 text-white py-2 text-xs font-bold">재료 구매</button></div>').join('')+'</div></div>'+
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'+recipes.map(r=>{
+            const lines=Object.entries(r.ingredients).map(([n,q])=>{const have=Number(stock[n])||0;return '<div class="flex justify-between gap-2 text-[11px] py-1 border-b border-slate-100"><span>'+n+' × '+q+'</span><b class="'+(have>=q?'text-emerald-700':'text-rose-600')+'">보유 '+have+' / '+q+'</b></div>';}).join('');
+            const ready=Object.entries(r.ingredients).every(([n,q])=>(Number(stock[n])||0)>=q);
+            return '<div class="glass-card rounded-2xl p-4 space-y-2"><div class="flex items-center gap-2"><span class="text-3xl">'+r.icon+'</span><b>'+r.name+'</b></div><div class="rounded-xl bg-slate-50 p-2">'+lines+'</div><div class="flex justify-between text-xs"><span class="font-black text-emerald-700">판매 기준가 '+formatKRW(r.price)+'</span><span class="font-bold '+(ready?'text-emerald-700':'text-rose-600')+'">'+(ready?'재료 준비 완료':'재료 부족')+'</span></div><button '+(ready?'':'disabled title="필요한 재료를 먼저 구매해 주세요."')+' onclick="cookSpecialFood(\''+type+'\',\''+r.id+'\')" class="w-full py-2.5 rounded-xl text-xs font-black '+(ready?'btn-gradient':'bg-slate-200 text-slate-500 cursor-not-allowed')+'">👨‍🍳 '+(ready?'직접 만들기':'재료를 준비해 주세요')+'</button></div>';
+          }).join('')+'</div>'+
+          '<div class="glass-card rounded-3xl p-4"><b>완성된 '+(type==='pizza'?'피자':type==='chicken'?'치킨':'햄버거')+' · '+completed.length+'개</b><div class="space-y-2 mt-2">'+(completed.length?completed.slice().reverse().map(d=>'<div class="p-3 bg-white rounded-xl border"><div class="flex justify-between gap-2"><span class="text-xs font-bold">'+d.icon+' '+d.name+'</span><span class="text-xs">'+formatKRW(d.sellPrice)+'</span></div><div class="text-[10px] text-slate-500 mt-1">사용 재료: '+Object.entries(d.ingredients||{}).map(([n,q])=>n+' × '+q).join(' · ')+'</div></div>').join(''):'<p class="text-xs text-slate-500">아직 완성된 메뉴가 없습니다.</p>')+'</div></div></div>';
       } else if (cookingSubTab === 'ingredients') {
         const categories = ['전체', ...Object.keys(INGREDIENT_CATEGORIES)];
         const filteredIngs = ALL_INGREDIENTS
