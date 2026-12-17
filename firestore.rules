@@ -16,7 +16,11 @@ service cloud.firestore {
 
     match /artifacts/{appId}/public/data/players/{playerId} {
       // A member can read only their own player document. Admin can read any member.
-      allow get: if signedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      // Allow an authenticated player to check whether their own profile document exists.
+      // Existing documents remain readable only by their owner or the administrator.
+      allow get: if signedIn() && (isAdmin()
+        || !exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/players/$(playerId))
+        || resource.data.ownerUid == request.auth.uid);
       // Collection-wide member list is restricted to the authenticated admin.
       allow list: if isAdmin();
 
