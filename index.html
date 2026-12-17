@@ -1053,13 +1053,10 @@
               // protected by Firestore rules and are never overwritten by this fallback.
               console.warn('Cloud profile read was denied; attempting safe profile creation:', profileReadError);
               currentUser = createDefaultUser(nickname, password);
-              try {
-                await setDoc(getPlayerDocRef(nickname), cloudSafeUser(currentUser, fbUser.uid));
-                cloudProfileWriteBlocked = false;
-              } catch (profileCreateError) {
-                cloudProfileWriteBlocked = true;
-                console.warn('Cloud profile is not writable; keeping login local without overwriting server data:', profileCreateError);
-              }
+              // Do not write after a denied read: the document may exist but be hidden
+              // by its ownership rule. Wait for the rule fix rather than risk replacing data.
+              cloudProfileWriteBlocked = true;
+              console.warn('Cloud profile read is denied; login will continue locally and cloud writes are paused to protect existing data.');
             }
           } catch (signInErr) {
             if (signInErr?.code !== 'auth/user-not-found' && signInErr?.code !== 'auth/invalid-credential') throw signInErr;
