@@ -94,14 +94,23 @@ module.exports = async function handler(req, res) {
       const callerWon = game.callerWins > game.targetWins;
       const callerGold = callerGoldBefore + (callerWon ? STAKE : -STAKE);
       const targetGold = targetGoldBefore + (callerWon ? -STAKE : STAKE);
-      const oldStats = caller.stats || {};
+      const callerOldStats = caller.stats || {};
+      const targetOldStats = target.stats || {};
       const callerStats = {
-        ...oldStats,
-        gamesPlayed: (Number(oldStats.gamesPlayed) || 0) + 1,
-        gamesWon: (Number(oldStats.gamesWon) || 0) + (callerWon ? 1 : 0),
-        gameScore: (Number(oldStats.gameScore) || 0) + (callerWon ? 100 : 0),
-        rpsGamesPlayed: (Number(oldStats.rpsGamesPlayed) || 0) + 1,
-        rpsGamesWon: (Number(oldStats.rpsGamesWon) || 0) + (callerWon ? 1 : 0)
+        ...callerOldStats,
+        gamesPlayed: (Number(callerOldStats.gamesPlayed) || 0) + 1,
+        gamesWon: (Number(callerOldStats.gamesWon) || 0) + (callerWon ? 1 : 0),
+        gameScore: (Number(callerOldStats.gameScore) || 0) + (callerWon ? 100 : 0),
+        rpsGamesPlayed: (Number(callerOldStats.rpsGamesPlayed) || 0) + 1,
+        rpsGamesWon: (Number(callerOldStats.rpsGamesWon) || 0) + (callerWon ? 1 : 0)
+      };
+      const targetStats = {
+        ...targetOldStats,
+        gamesPlayed: (Number(targetOldStats.gamesPlayed) || 0) + 1,
+        gamesWon: (Number(targetOldStats.gamesWon) || 0) + (callerWon ? 0 : 1),
+        gameScore: (Number(targetOldStats.gameScore) || 0) + (callerWon ? 0 : 100),
+        rpsGamesPlayed: (Number(targetOldStats.rpsGamesPlayed) || 0) + 1,
+        rpsGamesWon: (Number(targetOldStats.rpsGamesWon) || 0) + (callerWon ? 0 : 1)
       };
       const winnerNickname = callerWon ? caller.nickname : target.nickname;
       const loserNickname = callerWon ? target.nickname : caller.nickname;
@@ -117,11 +126,21 @@ module.exports = async function handler(req, res) {
         callerGold,
         targetGold,
         callerStats,
+        targetStats,
         settledAt: Date.now()
       };
 
       transaction.update(callerRef, { gold: callerGold, stats: callerStats });
-      transaction.update(targetRef, { gold: targetGold });
+      transaction.update(targetRef, { gold: targetGold, stats: targetStats });
+      const directoryTargetRef = root.collection('member_directory').doc(encodeURIComponent(target.nickname));
+      transaction.set(directoryTargetRef, {
+        ownerUid: target.ownerUid,
+        nickname: target.nickname,
+        profilePhoto: typeof target.profilePhoto === 'string' ? target.profilePhoto : '',
+        gamesPlayed: targetStats.gamesPlayed,
+        gamesWon: targetStats.gamesWon,
+        updatedAt: Date.now()
+      }, { merge: true });
       transaction.set(directoryCallerRef, {
         ownerUid: decoded.uid,
         nickname: caller.nickname,
@@ -133,6 +152,17 @@ module.exports = async function handler(req, res) {
       transaction.create(matchRef, { result: payload, createdAt: Date.now() });
       return payload;
     });
+
+    // Rebuild the public game board from server-side player records; private balances are never published.
+    const allPlayers = await root.collection('players').get();
+    const ranked = allPlayers.docs.map(d => d.data()).filter(p => p && p.nickname)
+      .sort((a,b) => (Number(b.stats?.gameScore)||0) - (Number(a.stats?.gameScore)||0))
+      .map((p,i) => ({
+        rank:i+1,
+        nickname:p.nickname,
+        winRate:Number(p.stats?.gamesPlayed)>0 ? Math.round((Number(p.stats?.gamesWon)||0)/Number(p.stats.gamesPlayed)*100) : 0
+      }));
+    await root.collection('public_boards').doc('game').set({ items:ranked, updatedAt:Date.now() });
 
     return res.status(200).json(result);
   } catch (error) {
