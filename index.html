@@ -1591,6 +1591,17 @@
     function renderAdminView() {
       const container = document.getElementById('view-admin');
       if (!container) return;
+      // Preserve administrator edits when Firestore snapshots refresh the member list.
+      const preservedInputs = {};
+      container.querySelectorAll('input, textarea, select').forEach((el) => {
+        if (el.id) preservedInputs[el.id] = { value: el.value, selectionStart: el.selectionStart, selectionEnd: el.selectionEnd };
+      });
+      const preservedStatuses = {};
+      container.querySelectorAll('[id^="admin-gold-status-"]').forEach((el) => {
+        if (el.id) preservedStatuses[el.id] = { text: el.textContent, className: el.className };
+      });
+      const activeElementId = container.contains(document.activeElement) ? document.activeElement.id : '';
+      const scrollTop = container.scrollTop;
       if (!isAdminUser(currentUser?.nickname)) {
         container.innerHTML = '<div class="p-6 text-center text-sm font-bold text-rose-600">관리자 권한이 없습니다.</div>';
         return;
@@ -1701,6 +1712,23 @@
           </section>
         </div>
       `;
+      Object.entries(preservedInputs).forEach(([id, saved]) => {
+        const el = document.getElementById(id);
+        if (!el || !container.contains(el)) return;
+        el.value = saved.value;
+        if (typeof saved.selectionStart === 'number' && typeof el.setSelectionRange === 'function') {
+          try { el.setSelectionRange(saved.selectionStart, saved.selectionEnd); } catch (_) {}
+        }
+      });
+      Object.entries(preservedStatuses).forEach(([id, saved]) => {
+        const el = document.getElementById(id);
+        if (el && container.contains(el)) { el.textContent = saved.text; el.className = saved.className; }
+      });
+      if (activeElementId) {
+        const active = document.getElementById(activeElementId);
+        if (active && container.contains(active)) active.focus({ preventScroll: true });
+      }
+      container.scrollTop = scrollTop;
     }
 
     function renderProfileView() {
@@ -1928,8 +1956,8 @@
         saveLocalFeed(townLiveFeed);
         updateTopHeader();
         if (activeTab === 'ranking') renderRankingView();
-        if (activeTab === 'admin') renderAdminView();
         setAdminGoldStatus(statusId, '지급 완료 · ' + formatKRW(amount) + ' 골드 · 소식통 등록 완료', 'success');
+        // Do not force a full admin-table rebuild here; the live snapshot refresh is enough.
         showToast('[' + targetNick + '] 골드 ' + formatKRW(amount) + ' 지급 및 소식통 등록 완료', 'emerald');
       } catch (err) {
         console.error('Admin gold grant failed:', err);
