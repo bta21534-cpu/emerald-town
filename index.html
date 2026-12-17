@@ -5262,15 +5262,22 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
               `).join('')}
             </div>
           </div>
+          <button onclick="selectMiniGame(&quot;growth&quot;)" class="mb-3 w-full rounded-2xl bg-emerald-50 p-3 text-left font-black text-emerald-900">🌈 통합 육성 월드 <span class="text-xs font-medium">캐릭터 · 펫 · 농장 · 수족관 · 카페 · 가족</span></button>
           <div id="minigame-stage" class="glass-card rounded-3xl p-5"></div>
         </div>
       `;
       renderActiveMiniGame();
     }
 
+    
+function ensureGrowthWorld(){currentUser.growthWorld=currentUser.growthWorld||{level:1,xp:0,characters:[],pets:[],crops:0,fish:0,cafeLevel:1,cafeSales:0,familyLevel:1};return currentUser.growthWorld;}
+function growthWorldAction(a){const w=ensureGrowthWorld(),c={character:50000,pet:35000,farm:0,aquarium:18000,cafe:45000,family:30000},cost=c[a]||0;if(cost&&!spendGold(cost,'육성 월드 활동'))return;if(a==='character'){if(w.characters.length>=12)return showToast('캐릭터는 최대 12명입니다.','amber');w.characters.push({name:['하늘','보리','초롱','루루','별이','모모','단비','라온','구름','초코','나래','해솔'][w.characters.length],level:1});}if(a==='pet'){if(w.pets.length>=12)return showToast('펫은 최대 12마리입니다.','amber');const p=[['구름 강아지','🐶'],['딸기 고양이','🐱'],['꼬마 토끼','🐰'],['아기 판다','🐼']][w.pets.length%4];w.pets.push({name:p[0],icon:p[1],level:1,affection:20});}if(a==='farm'){w.crops+=3;w.xp+=12;addGold(9000,'농장 수확 판매');}if(a==='aquarium'){w.fish++;w.xp+=10;}if(a==='cafe'){w.cafeSales++;w.cafeLevel=Math.min(20,1+Math.floor(w.cafeSales/5));w.xp+=15;addGold(14000,'카페 영업 수익');}if(a==='family'){w.familyLevel=Math.min(20,(w.familyLevel||1)+1);w.xp+=20;}w.level=Math.max(w.level||1,Math.floor(w.xp/100)+1);saveCurrentUser();showToast('육성 월드 활동 완료!','emerald');renderMinigamesView();}
+function renderGrowthWorld(stage){const w=ensureGrowthWorld();const tile=(e,t,d,a,b,c,n)=>'<div class="rounded-2xl bg-white p-4 shadow"><div class="text-3xl">'+e+'</div><b>'+t+'</b><p class="text-xs text-slate-500">'+d+'</p><p class="text-xs text-emerald-700">'+n+'</p><button onclick="growthWorldAction(&quot;'+a+'&quot;)" class="mt-2 w-full rounded-xl bg-emerald-600 p-2 text-xs font-bold text-white">'+b+' '+c+'</button></div>';stage.innerHTML='<div class="space-y-4"><div class="rounded-3xl bg-gradient-to-br from-sky-300 to-emerald-200 p-4"><h2 class="text-xl font-black">🌈 에메랄드 라이프 월드 · Lv.'+w.level+'</h2><p class="text-xs">귀여운 꼬마 마을을 키워보세요 · '+w.xp+' XP</p><div class="mt-3 flex h-28 items-end justify-around rounded-2xl bg-gradient-to-b from-sky-100 to-green-200 text-5xl">🏡 🌳 🏬 🌷 🏡</div></div><div class="grid grid-cols-1 gap-3 sm:grid-cols-2">'+tile('🧑‍🤝‍🧑','캐릭터 하우스','캐릭터 영입과 성장','character','캐릭터 영입','₩50,000','현재 '+w.characters.length+'명')+tile('🐾','펫 파크','펫을 만나고 수집해요','pet','새 펫 만나기','₩35,000','현재 '+w.pets.length+'마리')+tile('🌻','농장','작물을 수확하고 판매해요','farm','수확','무료','수확 '+w.crops+'개')+tile('🐠','수족관','물고기 도감을 채워요','aquarium','물고기 발견','₩18,000','도감 '+w.fish+'종')+tile('☕','카페 경영','카페를 운영하고 성장시켜요','cafe','영업하기','₩45,000','카페 Lv.'+w.cafeLevel)+tile('🏡','가족 생활','가족과 시간을 보내요','family','함께하기','₩30,000','가족 Lv.'+(w.familyLevel||1))+'</div></div>';}
+
     function selectMiniGame(id) {
       clearActiveTimers();
       activeMiniGame = id;
+      if(id==='growth'){townAudio.setScene('ambient');renderMinigamesView();return;}
       townAudio.setScene(id); townAudio.sound('success');
       currentUser.stats = currentUser.stats || { gamesWon: 0, gameScore: 0, gamesPlayed: 0 };
       currentUser.stats.gamesPlayed = (Number(currentUser.stats.gamesPlayed) || 0) + 1;
@@ -5285,7 +5292,8 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
     function renderActiveMiniGame() {
       const stage = document.getElementById('minigame-stage');
       if (!stage) return;
-      if (activeMiniGame === 'apple') initAppleGame(stage);
+      if (activeMiniGame === 'growth') renderGrowthWorld(stage);
+      else if (activeMiniGame === 'apple') initAppleGame(stage);
       else if (activeMiniGame === 'gomoku') initGomokuGame(stage);
       else if (activeMiniGame === 'chess') initChessGame(stage);
       else if (activeMiniGame === 'sudoku') initSudokuGame(stage);
