@@ -3654,6 +3654,7 @@
       if(!s.decor.exterior)s.decor.exterior='ext_emerald';
       if(!s.decor.floorLayouts||typeof s.decor.floorLayouts!=='object')s.decor.floorLayouts={'1':s.decor.furnitureLayout};
       if(!s.decor.floorLayouts['1'])s.decor.floorLayouts['1']=s.decor.furnitureLayout;
+      Object.keys(s.decor.floorLayouts).forEach(fk=>{const layout=s.decor.floorLayouts[fk];if(layout&&typeof layout==='object')Object.keys(layout).forEach(k=>{if(typeof layout[k]==='string')layout[k]={type:'furniture',id:layout[k]};});});
       if(!s.decor.floorStyles||typeof s.decor.floorStyles!=='object')s.decor.floorStyles={};
       return s.decor;
     }
