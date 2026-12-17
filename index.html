@@ -1856,24 +1856,22 @@
     }
 
     async function adminAdjustUserGold(targetNick, amount, inputId = null, reasonInputId = null) {
-      if (!isAdminUser(currentUser?.nickname)) {
-        showToast('관리자 계정만 이용할 수 있습니다.', 'rose');
+      const adminEmail = 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
+      const adminUid = 'aSwHAZ5yqYWWU6FfWLaPXyGWhrX2';
+      const signedInEmail = String(fbUser?.email || '').trim().toLowerCase();
+      if (!isAdminUser(currentUser?.nickname) || !fbUser ||
+          fbUser.uid !== adminUid || signedInEmail !== adminEmail.toLowerCase()) {
+        showToast('관리자 Firebase 계정 인증을 확인할 수 없습니다. 관리자 계정으로 다시 로그인해 주세요.', 'rose');
         return;
       }
-      // Require the verified Firebase administrator identity and a synchronized server roster.
-      const adminEmail = 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
-      const signedInEmail = String(fbUser?.email || '').trim().toLowerCase();
-      if (!db || !fbUser || signedInEmail !== adminEmail.toLowerCase() || cloudProfileWriteBlocked ||
-          adminUsersSyncStatus !== 'synced' || typeof runTransaction !== 'function') {
-        showToast('골드를 지급할 수 없습니다. 관리자 Firebase 계정 로그인, 회원 목록 동기화 및 서버 연결 상태를 확인해 주세요. 지급은 처리되지 않았습니다.', 'rose');
+      if (!db || typeof runTransaction !== 'function') {
+        showToast('Firebase 데이터베이스 연결이 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.', 'rose');
         return;
       }
 
       targetNick = String(targetNick || '').trim();
-      const cachedTarget = allServerUsersMap[targetNick] ||
-        (currentUser.nickname === targetNick ? currentUser : null);
-      if (!targetNick || !cachedTarget?.ownerUid || !cachedTarget?.authEmail) {
-        showToast('서버에서 회원 소유 정보를 확인할 수 없습니다. 회원 목록을 새로고침한 뒤 다시 시도해 주세요.', 'rose');
+      if (!targetNick) {
+        showToast('골드를 지급할 회원을 확인할 수 없습니다.', 'rose');
         return;
       }
       if (inputId) {
@@ -1922,12 +1920,10 @@
           const playerRef = getPlayerDocRef(targetNick);
           const feedRef = doc(getTownFeedCollectionRef(), grantId);
           const snap = await transaction.get(playerRef);
-          if (!snap.exists()) throw new Error('서버 회원 문서가 존재하지 않습니다.');
+          if (!snap.exists()) throw new Error('서버 회원 문서가 존재하지 않습니다. 회원 닉네임을 확인해 주세요.');
           const live = snap.data();
-          if (!live.ownerUid || !live.authEmail ||
-              live.ownerUid !== cachedTarget.ownerUid ||
-              String(live.authEmail).trim().toLowerCase() !== String(cachedTarget.authEmail).trim().toLowerCase()) {
-            throw new Error('회원 소유 정보가 일치하지 않습니다. 회원 목록을 다시 동기화해 주세요.');
+          if (!live.ownerUid || !live.authEmail) {
+            throw new Error('회원의 Firebase 소유 정보가 비어 있습니다. 해당 회원의 계정 동기화가 필요합니다.');
           }
           const currentGold = Math.max(0, Math.floor(Number(live.gold) || 0));
           if (!Number.isSafeInteger(currentGold) || currentGold + amount > Number.MAX_SAFE_INTEGER) {
@@ -1940,27 +1936,28 @@
             gold: nextGold,
             goldGrantHistory: history.slice(0, 100)
           });
-          // The gold change and public town-feed post succeed or fail together.
           transaction.set(feedRef, feedEntry);
           return { ...live, gold: nextGold, goldGrantHistory: history.slice(0, 100) };
         });
       } catch (err) {
         console.error('Admin gold grant transaction failed:', err);
-        const detail = err?.code || err?.message || '알 수 없는 오류';
-        showToast('골드 지급 및 소식통 저장이 취소되었습니다: ' + detail, 'rose');
+        const code = err?.code ? String(err.code) : '';
+        const message = err?.message ? String(err.message) : '알 수 없는 오류';
+        const permissionHint = code.includes('permission-denied')
+          ? ' Firebase Firestore 보안 규칙이 아직 게시되지 않았거나 관리자 UID/이메일이 일치하지 않습니다.'
+          : '';
+        showToast('골드 지급 실패 (' + (code || '오류') + '): ' + message + permissionHint, 'rose');
         return;
       }
 
-      // Refresh local state only after Firestore confirms both writes.
       allServerUsersMap[targetNick] = migrateUserSchema({ ...committedUser, nickname: targetNick });
       if (targetNick === currentUser.nickname) currentUser = allServerUsersMap[targetNick];
-      const localSaved = saveLocalUsers(allServerUsersMap);
+      saveLocalUsers(allServerUsersMap);
       townLiveFeed = [ { ...feedEntry, syncStatus: 'synced' }, ...townLiveFeed.filter(ev => ev?.id !== grantId) ]
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
         .slice(0, 60);
       saveLocalFeed(townLiveFeed);
       updateTopHeader();
-      if (!localSaved) console.warn('Gold was committed to Firestore, but local cache refresh failed.');
       if (activeTab === 'ranking') renderRankingView();
       if (activeTab === 'admin') renderAdminView();
       showToast(`[ ${targetNick} ] 골드 ${formatKRW(amount)} 지급 및 소식통 등록 완료`, 'emerald');
