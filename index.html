@@ -3383,6 +3383,14 @@
       { id: 'sp_dump', tier: '특수차량', name: '대형 덤프트럭 25톤', price: 33500000, bonus: 640000, speed: '90 km/h', icon: '🚛', licenseType: 'special' },
       { id: 'sp_roller', tier: '특수차량', name: '도로 포장 롤러', price: 21000000, bonus: 420000, speed: '저속 작업형', icon: '🚜', licenseType: 'special' }
     ];
+    // 기존 일반/고가/초고가/특수 차량도 기준 가격의 정확히 50%로 판매합니다.
+    // 기본 지급 차량은 무료로 유지하고, 실제 차종 목록은 아래 시장가 기준 계산을 사용합니다.
+    CARS_CATALOG.forEach(car => {
+      if (car.id === 'car_starter' || car.priceBasis === 'market-price-50-percent') return;
+      car.marketPrice = Number(car.price) || 0;
+      car.price = Math.round(car.marketPrice * 0.5);
+      car.priceBasis = 'market-price-50-percent';
+    });
     REAL_CAR_GROUPS.push({ tier: '중저가', cars: [
       ['hyundai_venue_2026','현대 베뉴 2026','소형 SUV',23500000,190,'🚙'],['kia_k4','기아 K4','준중형 세단',28500000,205,'🚘'],['toyota_corolla','토요타 코롤라','준중형 세단',32000000,200,'🚘'],['honda_civic','혼다 시빅','준중형 세단',34500000,215,'🚘'],['volkswagen_golf','폭스바겐 골프','해치백',39000000,225,'🚗'],['mini_cooper','미니 쿠퍼','프리미엄 소형차',42000000,220,'🚗']
     ]});
@@ -3394,7 +3402,7 @@
     ]});
 
     REAL_CAR_GROUPS.forEach(group => group.cars.forEach(([id,name,modelType,marketPrice,maxSpeed,icon]) => {
-      const price = Math.round((marketPrice * 0.5) / 10000) * 10000;
+      const price = Math.round(marketPrice * 0.5);
       CARS_CATALOG.push({ id: 'real_' + id, tier: group.tier, name, modelType, marketPrice, price, bonus: Math.max(25000, Math.round(price * 0.018 / 1000) * 1000), speed: maxSpeed + ' km/h', icon, vehicleType: group.tier === '중고차' ? 'used' : 'new', priceBasis: 'market-price-50-percent' });
     }));
 
@@ -3810,7 +3818,7 @@
             <section class="glass-card rounded-3xl p-4">
               <h3 class="text-lg font-black text-sky-950">🛒 에메랄드 자동차 매매센터</h3>
               <p class="text-xs text-slate-600 mt-1">중고차, 신차, 중저가 차량, 초고가 차량을 구분해 구매할 수 있습니다.</p>
-              <p class="text-[11px] text-slate-500 mt-2">차량별 실제 게임 구매 금액만 표시합니다.</p>
+              <p class="text-[11px] text-slate-500 mt-2">차량 구매가는 실제 기준 금액의 50%로 적용됩니다.</p>
             </section>
             <section class="glass-card rounded-3xl p-4 space-y-3">
               <div class="flex flex-wrap gap-2">
