@@ -1169,6 +1169,16 @@
       return safe;
     }
 
+    function withLoginTimeout(promise, ms, message) {
+      let timer;
+      return Promise.race([
+        Promise.resolve(promise),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error(message)), ms);
+        })
+      ]).finally(() => clearTimeout(timer));
+    }
+
     async function handleAuthSubmit(e) {
       e.preventDefault();
       const form = document.getElementById('login-form');
@@ -1184,14 +1194,14 @@
         cloudProfileWriteBlocked = false;
         if (!firebaseInitPromise) firebaseInitPromise = initFirebaseBackend();
         try {
-          await firebaseInitPromise;
+          await withLoginTimeout(firebaseInitPromise, 18000, 'Firebase 로그인 서버 응답이 지연되고 있습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.');
         } catch (initError) {
           firebaseInitPromise = null;
           throw initError;
         }
         if (!auth || !firebaseModulesReady) throw new Error('로그인 서버가 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.');
         // Re-assert durable sign-in before every credential operation (including legacy account migration).
-        await configurePersistentAuth();
+        await withLoginTimeout(configurePersistentAuth(), 10000, '로그인 저장소 초기화가 지연되고 있습니다. 브라우저 사이트 데이터 설정을 확인해 주세요.');
 
         const localUsers = loadLocalUsers();
         allServerUsersMap = { ...allServerUsersMap, ...localUsers };
@@ -1231,7 +1241,7 @@
           // password must not block a valid current Firebase password after a password change.
           if (existingUser.password) {
             try {
-              const credential = await signInWithEmailAndPassword(auth, email, authPassword);
+              const credential = await withLoginTimeout(signInWithEmailAndPassword(auth, email, authPassword), 18000, '로그인 인증 서버 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.');
               fbUser = credential.user;
             } catch (signInErr) {
               const canMigrateLegacy = ['auth/user-not-found','auth/invalid-credential','auth/wrong-password','auth/invalid-login-credentials'].includes(signInErr?.code);
@@ -1239,7 +1249,7 @@
               if (existingUser.password !== password) throw signInErr;
               // Only create the Firebase identity when the saved legacy password is verified.
               try {
-                const credential = await createUserWithEmailAndPassword(auth, email, authPassword);
+                const credential = await withLoginTimeout(createUserWithEmailAndPassword(auth, email, authPassword), 18000, '계정 생성 서버 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.');
                 fbUser = credential.user;
               } catch (createErr) {
                 if (createErr?.code === 'auth/email-already-in-use') {
@@ -1263,7 +1273,7 @@
             const credential = await signInWithEmailAndPassword(auth, email, authPassword);
             fbUser = credential.user;
             try {
-              const snap = await getDoc(getPlayerDocRef(nickname));
+              const snap = await withLoginTimeout(getDoc(getPlayerDocRef(nickname)), 12000, '회원 정보를 불러오는 데 시간이 오래 걸립니다. Firestore 연결을 확인해 주세요.');
               if (snap.exists()) {
                 existingUser = snap.data();
                 currentUser = migrateUserSchema({ ...existingUser, nickname });
@@ -1376,7 +1386,7 @@
               : err?.code === 'auth/too-many-requests'
                 ? '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.'
                 : (err?.message || '로그인 처리 중 문제가 발생했습니다.');
-        const diagnosticCode = err?.code ? ` (오류 코드: ${err.code})` : '';
+        const diagnosticCode = err?.code ? ` (오류 코드: ${err.code})` : (err?.message?.includes('응답이 지연') || err?.message?.includes('시간이 오래') || err?.message?.includes('초기화가 지연') ? ' (시간 초과)' : '');
         showToast(message + diagnosticCode, 'rose');
       } finally {
         if (submitButton) { submitButton.disabled = false; submitButton.innerHTML = submitButton.dataset.originalText || '50층 게임 센터 입장하기'; }
