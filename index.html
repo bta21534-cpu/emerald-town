@@ -5393,9 +5393,16 @@ function practicalMoveLeft() {
       { id: 'job_student', title: '대학생', icon: '🎓', salary: 220000, staminaCost: 10, desc: '캠퍼스 연구 보조 및 학업 장학 아르바이트' }
     ];
 
+    function getKoreaDateKey() {
+      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+      const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      return `${values.year}-${values.month}-${values.day}`;
+    }
+
     function renderJobsView() {
       const container = document.getElementById('view-jobs');
       const u = currentUser;
+      const alreadyWorkedToday = Boolean(u.job && u.jobLastWorkDate === getKoreaDateKey());
       const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
       const elapsedSinceHire = u.job && u.jobSelectedAt ? (Date.now() - u.jobSelectedAt) : TWO_DAYS_MS;
       const remainingJobMs = Math.max(0, TWO_DAYS_MS - elapsedSinceHire);
@@ -5416,8 +5423,8 @@ function practicalMoveLeft() {
               </p>
             </div>
             ${u.job ? `
-              <button onclick="workAtJob()" class="btn-gradient px-5 py-3 rounded-2xl text-xs font-black shadow-lg whitespace-nowrap">
-                ${u.job.icon} [${u.job.title}] 출근 및 급여 받기 (+${formatKRW(u.job.salary)} · ⚡-${u.job.staminaCost})
+              <button onclick="workAtJob()" ${alreadyWorkedToday ? 'disabled' : ''} class="btn-gradient px-5 py-3 rounded-2xl text-xs font-black shadow-lg whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed">
+                ${alreadyWorkedToday ? '✓ 오늘 출근 완료 · 자정 이후 다시 출근 가능' : `${u.job.icon} [${u.job.title}] 출근 및 급여 받기 (+${formatKRW(u.job.salary)} · ⚡-${u.job.staminaCost})`}
               </button>
             ` : ''}
           </div>
@@ -5452,7 +5459,7 @@ function practicalMoveLeft() {
                       ${isCurrent ? '✓ 현재 재직 중' : (lockedByCooldown ? `🔒 ${cooldownLabel}` : (u.job ? '이직하기' : '이 직업 선택'))}
                     </button>
                     ${isCurrent ? `
-                      <button onclick="workAtJob()" class="btn-gradient px-3.5 py-2.5 rounded-xl text-xs font-extrabold">근무하기</button>
+                      <button onclick="workAtJob()" ${alreadyWorkedToday ? 'disabled' : ''} class="btn-gradient px-3.5 py-2.5 rounded-xl text-xs font-extrabold disabled:opacity-50 disabled:cursor-not-allowed">${alreadyWorkedToday ? '오늘 출근 완료' : '근무하기'}</button>
                     ` : ''}
                   </div>
                 </div>
@@ -5494,9 +5501,17 @@ function practicalMoveLeft() {
         showToast('먼저 직업을 선택해 주세요!', 'amber');
         return;
       }
+      const todayKey = getKoreaDateKey();
+      if (currentUser.jobLastWorkDate === todayKey) {
+        showToast('오늘은 이미 출근했습니다. 다음 출근은 한국 시간 자정 이후 가능합니다.', 'amber');
+        renderJobsView();
+        return;
+      }
       const job = currentUser.job;
       if (!consumeStamina(job.staminaCost || 15, `${job.icon} ${job.title} 근무`)) return;
+      currentUser.jobLastWorkDate = todayKey;
       currentUser.jobWorkCount = (currentUser.jobWorkCount || 0) + 1;
+      saveCurrentUser();
       addGold(job.salary, `${job.icon} [${job.title}] 근무 급여 입금`);
       renderJobsView();
     }
