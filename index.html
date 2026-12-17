@@ -744,6 +744,10 @@
       if (!user.store.soldCounts) user.store.soldCounts = {};
       if (!user.store.listedCrafted) user.store.listedCrafted = [];
       if (!Number.isFinite(user.store.vaultBalance)) user.store.vaultBalance = 0;
+      if (!user.store.npcOrder || typeof user.store.npcOrder !== 'object') user.store.npcOrder = null;
+      if (!user.specialFoodStock || typeof user.specialFoodStock !== 'object' || Array.isArray(user.specialFoodStock)) user.specialFoodStock = {};
+      if (!Array.isArray(user.specialDishes)) user.specialDishes = [];
+      if (!Number.isFinite(user.store.vaultBalance)) user.store.vaultBalance = 0;
       if (!user.store.npcOrder) user.store.npcOrder = null;
       if (!Array.isArray(user.specialFoodStock)) user.specialFoodStock = {};
       if (!Array.isArray(user.specialDishes)) user.specialDishes = [];
@@ -2973,8 +2977,7 @@
       const dish = currentUser.cookedDishes[idx];
       if (!dish) return;
       currentUser.cookedDishes.splice(idx, 1);
-      currentUser.store.sales = (currentUser.store.sales || 0) + dish.sellPrice;
-      addGold(dish.sellPrice, `🍽️ [${dish.name}] 판매 완료`);
+      recordStoreRevenue(dish.sellPrice, `🍽️ [${dish.name}] 판매 완료`);
       renderCookingView();
     }
 
@@ -2983,8 +2986,7 @@
       const total = currentUser.cookedDishes.reduce((sum, d) => sum + d.sellPrice, 0);
       const count = currentUser.cookedDishes.length;
       currentUser.cookedDishes = [];
-      currentUser.store.sales = (currentUser.store.sales || 0) + total;
-      addGold(total, `🍽️ 요리 ${count}개 일괄 판매 완료`);
+      recordStoreRevenue(total, `🍽️ 요리 ${count}개 일괄 판매 완료`);
       renderCookingView();
     }
 
