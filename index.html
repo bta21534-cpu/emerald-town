@@ -3702,6 +3702,7 @@
 
     function changeStoreCategory(catName) {
       currentUser.store.category = catName;
+      currentUser.store.selectedBasicItemId = (STORE_CATEGORIES[catName]?.items||[])[0]?.id || '';
       currentUser.store.npcOrder = null;
       currentUser.store.name = `${currentUser.nickname}의 50F ${catName}`;
       saveCurrentUser();
