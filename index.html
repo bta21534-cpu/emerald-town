@@ -1401,6 +1401,20 @@
       '프리미엄/디저트': ['푸아그라', '블랙트러플', '화이트트러플', '캐비어', '금박가루', '에스프레소원두', '얼그레이찻잎', '라벤더꽃', '피스타치오페이스트', '헤이즐넛페이스트', '슈가파우더', '아몬드가루', '타피오카펄', '팥앙금', '인절미콩가루', '고구마무스', '망고퓨레', '딸기퓨레', '치즈큐브', '마시멜로', '바닐라아이스크림', '레몬커드', '카라멜소스', '블루베리잼', '장미수', '얼그레이', '카라멜'],
     };
 
+    Object.assign(INGREDIENT_CATEGORIES, {
+      '주재료':['두부피','소고기 다짐육','돼지고기 다짐육','닭다리살 정육','새우살','흰살생선','가쓰오부시','유부주머니','김밥용 단무지','훈제연어','베이컨칩','소고기 양지','돈가스용 돼지고기','오징어링'],
+      '채소/부재료':['숙주','쪽파','다진파','다진마늘','고수잎','바질잎','생표고버섯','죽순채','피클','올리브','케이퍼','레드어니언','적양배추','김밥김'],
+      '곡물/면류':['자스민쌀','초밥용쌀','바스마티쌀','라이스누들','에그누들','짜장면','라멘면','파스타면','링귀니','피자도우','판타이누들','옥수수또띠아'],
+      '조미료/소스':['고춧가루','쌀식초','흑식초','두반장','춘장','노추간장','미림','폰즈소스','데리야키소스','된장국물','고추냉이','스리라차소스','타마린드소스','코코넛밀크커리','가람마살라','간장베이스','토마토퓨레','파프리카페이스트'],
+      '유제품/유지류':['파르메산치즈','그라나파다노','생모차렐라','휘핑크림','크림','참깨오일','땅콩기름','포도씨유']
+    });
+    const INGREDIENT_ICON_MAP = {
+      '두부피':'🧈','소고기 다짐육':'🥩','돼지고기 다짐육':'🥓','닭다리살 정육':'🍗','새우살':'🦐','흰살생선':'🐟','가쓰오부시':'🐟','유부주머니':'🟫','김밥용 단무지':'🥕','훈제연어':'🐟','베이컨칩':'🥓','소고기 양지':'🥩','돈가스용 돼지고기':'🍖','오징어링':'🦑',
+      '숙주':'🌱','쪽파':'🌿','다진파':'🧅','다진마늘':'🧄','고수잎':'🌿','바질잎':'🌿','생표고버섯':'🍄','죽순채':'🎋','피클':'🥒','올리브':'🫒','케이퍼':'🫒','레드어니언':'🧅','적양배추':'🥬','김밥김':'🍙',
+      '자스민쌀':'🍚','초밥용쌀':'🍚','바스마티쌀':'🍚','라이스누들':'🍜','에그누들':'🍜','짜장면':'🍜','라멘면':'🍜','파스타면':'🍝','링귀니':'🍝','피자도우':'🍕','판타이누들':'🍜','옥수수또띠아':'🌮',
+      '고춧가루':'🌶️','쌀식초':'🍶','흑식초':'🍶','두반장':'🥣','춘장':'🥣','노추간장':'🍶','미림':'🍶','폰즈소스':'🍋','데리야키소스':'🥣','된장국물':'🥣','고추냉이':'🟢','스리라차소스':'🌶️','타마린드소스':'🟤','코코넛밀크커리':'🥥','가람마살라':'🌶️','간장베이스':'🍶','토마토퓨레':'🍅','파프리카페이스트':'🫑',
+      '파르메산치즈':'🧀','그라나파다노':'🧀','생모차렐라':'🧀','휘핑크림':'🥛','크림':'🥛','참깨오일':'🫙','땅콩기름':'🥜','포도씨유':'🫒'
+    };
     const ALL_INGREDIENTS = [];
     const CAT_ICONS = {
       '육류/가금': '🥩', '해산물': '🦐', '채소/버섯': '🥬', '과일/견과': '🍓',
@@ -1411,12 +1425,15 @@
       '곡물/면/빵': 5000, '유제품/알': 7000, '양념/베이킹': 3500, '향신료/글로벌': 9000, '프리미엄/디저트': 32000
     };
 
+    const seenIngredientNames = new Set();
     Object.entries(INGREDIENT_CATEGORIES).forEach(([cat, items]) => {
       items.forEach((name, idx) => {
+        if (seenIngredientNames.has(name)) return;
+        seenIngredientNames.add(name);
         ALL_INGREDIENTS.push({
           name,
           category: cat,
-          icon: CAT_ICONS[cat],
+          icon: INGREDIENT_ICON_MAP[name] || CAT_ICONS[cat],
           price: CAT_PRICES[cat] + (idx % 5) * 1500
         });
       });
@@ -1554,6 +1571,32 @@
       addBatch('blender_grind', '🥤', blendMains, '스무디 주스', ['우유', '꿀', '요거트', '얼음대용생크림'], 28000);
     }
     buildRecipesCatalog();
+    const WORLD_CUISINE_RECIPES = [
+      {id:'world_kr_bibimbap',cuisine:'한식',name:'전주식 비빔밥',toolId:'bowl_mix',icon:'🍚',ingredients:['흰쌀밥','소고기 다짐육','당근','시금치','고추장','참기름'],sellPrice:62000},
+      {id:'world_kr_bulgogi',cuisine:'한식',name:'서울식 소불고기',toolId:'pan_fry',icon:'🥘',ingredients:['소고기','양파','대파','간장','설탕','참기름'],sellPrice:78000},
+      {id:'world_kr_tteok',cuisine:'한식',name:'매콤달콤 떡볶이',toolId:'pan_fry',icon:'🍲',ingredients:['떡볶이떡','어묵','대파','고추장','고춧가루','설탕'],sellPrice:42000},
+      {id:'world_kr_kimchi',cuisine:'한식',name:'돼지고기 김치찌개',toolId:'pan_fry',icon:'🍲',ingredients:['돼지고기','김치','두부','대파','고춧가루','된장'],sellPrice:55000},
+      {id:'world_west_steak',cuisine:'양식',name:'클래식 비프 스테이크',toolId:'pan_grill',icon:'🥩',ingredients:['한우등심','버터','마늘','로즈마리','소금','후추'],sellPrice:158000},
+      {id:'world_west_carbonara',cuisine:'양식',name:'정통 까르보나라',toolId:'pan_fry',icon:'🍝',ingredients:['스파게티면','베이컨','달걀','파마산치즈','후추'],sellPrice:68000},
+      {id:'world_west_pizza',cuisine:'양식',name:'마르게리타 피자',toolId:'oven_bake',icon:'🍕',ingredients:['피자도우','토마토소스','모짜렐라치즈','바질잎','올리브오일'],sellPrice:72000},
+      {id:'world_west_soup',cuisine:'양식',name:'크림 버섯 수프',toolId:'pan_fry',icon:'🍲',ingredients:['양송이버섯','양파','휘핑크림','버터','소금'],sellPrice:49000},
+      {id:'world_cn_mapo',cuisine:'중식',name:'사천 마파두부',toolId:'pan_fry',icon:'🥘',ingredients:['두부','소고기 다짐육','두반장','다진마늘','대파','고춧가루'],sellPrice:65000},
+      {id:'world_cn_jajang',cuisine:'중식',name:'수제 짜장면',toolId:'pan_fry',icon:'🍜',ingredients:['짜장면','돼지고기 다짐육','양파','춘장','감자'],sellPrice:58000},
+      {id:'world_cn_gungpao',cuisine:'중식',name:'궁보계정',toolId:'pan_fry',icon:'🥜',ingredients:['닭가슴살','땅콩','건고추','간장','설탕','식초'],sellPrice:69000},
+      {id:'world_cn_shrimp',cuisine:'중식',name:'칠리 새우',toolId:'pan_fry',icon:'🦐',ingredients:['새우','스리라차소스','토마토퓨레','다진마늘','설탕'],sellPrice:82000},
+      {id:'world_jp_sushi',cuisine:'일식',name:'모둠 니기리즈시',toolId:'board_sushi',icon:'🍣',ingredients:['초밥용쌀','연어','참치','새우','쌀식초','와사비'],sellPrice:98000},
+      {id:'world_jp_ramen',cuisine:'일식',name:'돈코츠 라멘',toolId:'pan_fry',icon:'🍜',ingredients:['라멘면','돼지고기','달걀','쪽파','간장','마늘'],sellPrice:76000},
+      {id:'world_jp_tempura',cuisine:'일식',name:'새우 텐푸라',toolId:'pan_fry',icon:'🍤',ingredients:['새우','밀가루','달걀','식용유','소금'],sellPrice:74000},
+      {id:'world_jp_teriyaki',cuisine:'일식',name:'연어 데리야키',toolId:'pan_grill',icon:'🐟',ingredients:['연어','데리야키소스','미림','생강','참기름'],sellPrice:79000},
+      {id:'world_it_pasta',cuisine:'이탈리아',name:'바질 페스토 파스타',toolId:'pan_fry',icon:'🍝',ingredients:['파스타면','바질잎','파마산치즈','올리브오일','마늘'],sellPrice:71000},
+      {id:'world_it_lasagna',cuisine:'이탈리아',name:'볼로네제 라자냐',toolId:'oven_bake',icon:'🍝',ingredients:['라자냐','소고기 다짐육','토마토퓨레','양파','모짜렐라치즈'],sellPrice:89000},
+      {id:'world_th_padthai',cuisine:'태국',name:'팟타이',toolId:'pan_fry',icon:'🍜',ingredients:['판타이누들','새우','숙주','땅콩','피시소스','라임'],sellPrice:69000},
+      {id:'world_th_curry',cuisine:'태국',name:'코코넛 그린커리',toolId:'pan_fry',icon:'🍛',ingredients:['닭다리살 정육','코코넛밀크','그린커리페이스트','가지','바질잎'],sellPrice:74000},
+      {id:'world_in_curry',cuisine:'인도',name:'치킨 바스마티 커리',toolId:'pan_fry',icon:'🍛',ingredients:['바스마티쌀','닭다리살 정육','가람마살라','토마토퓨레','요거트','양파'],sellPrice:77000},
+      {id:'world_mx_taco',cuisine:'멕시코',name:'비프 타코',toolId:'board_cut',icon:'🌮',ingredients:['옥수수또띠아','소고기 다짐육','토마토','적양배추','고수잎','라임'],sellPrice:63000}
+    ];
+    WORLD_CUISINE_RECIPES.forEach(r => RECIPES.push(r));
+
 
     /*************************************************************************
      * 4. PROFILE VIEW & ADMIN MANAGEMENT DASHBOARD (한시화 32 ONLY)
@@ -2676,6 +2719,7 @@
      * 7. COOKING SYSTEM (RECIPE DISCOVERY + 가나다순 INGREDIENTS & INSTANT BUY)
      *************************************************************************/
     let cookingSubTab = 'cook';
+    let worldCuisineFilter = '전체';
     let selectedToolId = 'pan_grill';
     let selectedIngCategory = '전체';
     let recipeSearchQuery = '';
@@ -2777,6 +2821,7 @@
               <button onclick="setCookingSubTab('cook')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'cook' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">
                 🔥 조리실 · 발견 (${discoveredSet.size}/${RECIPES.length})
               </button>
+              <button onclick="setCookingSubTab('recipes')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'recipes' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🌏 세계 요리 도감</button>
               <button onclick="setCookingSubTab('ingredients')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'ingredients' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">
                 🥬 재료함/즉시구매 (${totalIngCount})
               </button>
@@ -2811,6 +2856,8 @@
       recipeSearchQuery = val.trim();
       renderCookingSubContent();
     }
+
+    function filterWorldCuisine(cat) { worldCuisineFilter = cat; renderCookingSubContent(); }
 
     function selectIngCat(cat) {
       selectedIngCategory = cat;
@@ -3088,6 +3135,25 @@
             return '<div class="glass-card rounded-2xl p-4 space-y-2"><div class="flex items-center gap-2"><span class="text-3xl">'+r.icon+'</span><b>'+r.name+'</b></div><div class="rounded-xl bg-slate-50 p-2">'+lines+'</div><div class="flex justify-between text-xs"><span class="font-black text-emerald-700">판매 기준가 '+formatKRW(r.price)+'</span><span class="font-bold '+(ready?'text-emerald-700':'text-rose-600')+'">'+(ready?'재료 준비 완료':'재료 부족')+'</span></div><button '+(ready?'':'disabled title="필요한 재료를 먼저 구매해 주세요."')+' onclick="cookSpecialFood(\''+type+'\',\''+r.id+'\')" class="w-full py-2.5 rounded-xl text-xs font-black '+(ready?'btn-gradient':'bg-slate-200 text-slate-500 cursor-not-allowed')+'">👨‍🍳 '+(ready?'직접 만들기':'재료를 준비해 주세요')+'</button></div>';
           }).join('')+'</div>'+
           '<div class="glass-card rounded-3xl p-4"><b>완성된 '+(type==='pizza'?'피자':type==='chicken'?'치킨':'햄버거')+' · '+completed.length+'개</b><div class="space-y-2 mt-2">'+(completed.length?completed.slice().reverse().map(d=>'<div class="p-3 bg-white rounded-xl border"><div class="flex justify-between gap-2"><span class="text-xs font-bold">'+d.icon+' '+d.name+'</span><span class="text-xs">'+formatKRW(d.sellPrice)+'</span></div><div class="text-[10px] text-slate-500 mt-1">사용 재료: '+Object.entries(d.ingredients||{}).map(([n,q])=>n+' × '+q).join(' · ')+'</div></div>').join(''):'<p class="text-xs text-slate-500">아직 완성된 메뉴가 없습니다.</p>')+'</div></div></div>';
+      } else if (cookingSubTab === 'recipes') {
+        const cuisineNames = ['전체', ...new Set(RECIPES.map(r => r.cuisine).filter(Boolean))];
+        const learned = new Set(u.discoveredRecipes || []);
+        box.innerHTML = `
+          <div class="glass-card rounded-3xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="font-black text-sky-950">🌏 세계 요리 레시피 도감</h3><p class="text-xs text-slate-500">국가별 재료 조합으로 요리를 발견하면, 다음부터 레시피를 눌러 부족한 재료를 한 번에 구매하고 바로 만들 수 있어요.</p></div><span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">${learned.size}개 발견</span></div>
+            <div class="flex flex-wrap gap-1.5">${cuisineNames.map(c => `<button onclick="filterWorldCuisine('${c}')" class="rounded-xl px-3 py-1.5 text-xs font-bold ${worldCuisineFilter===c?'bg-sky-600 text-white':'bg-sky-50 text-sky-800'}">${c}</button>`).join('')}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${RECIPES.filter(r => r.cuisine && (worldCuisineFilter==='전체'||r.cuisine===worldCuisineFilter)).map(r => {
+                const known=learned.has(r.id); const missing=r.ingredients.filter(n=>(u.ingredients[n]||0)<1);
+                const total=missing.reduce((sum,n)=>sum+(ALL_INGREDIENTS.find(x=>x.name===n)?.price||0),0);
+                return `<div class="rounded-2xl border ${known?'border-emerald-200 bg-emerald-50/40':'border-slate-200 bg-white'} p-3 space-y-2">
+                  <div class="flex items-center gap-2"><span class="text-2xl">${r.icon}</span><div class="min-w-0"><div class="text-[10px] font-black text-sky-700">${r.cuisine}</div><b class="text-xs">${r.name}</b></div><span class="ml-auto text-[10px] font-bold ${known?'text-emerald-700':'text-slate-400'}">${known?'발견 완료':'미발견'}</span></div>
+                  <p class="text-[10px] leading-5 text-slate-500">${r.ingredients.join(' · ')}</p>
+                  ${known ? `<div class="flex items-center justify-between gap-2"><span class="text-[10px] text-slate-500">${missing.length?'부족 재료 '+missing.length+'종 · '+formatKRW(total):'재료 준비 완료'}</span><button onclick="buyRecipeIngredients('${r.id}')" class="rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-black text-white hover:bg-emerald-700">🧺 재료 구매 후 요리</button></div>` : '<p class="text-[10px] text-slate-400">조리실에서 표시된 재료를 정확히 조합하면 발견할 수 있어요.</p>'}
+                </div>`;
+              }).join('')}
+            </div>
+          </div>`;
       } else if (cookingSubTab === 'ingredients') {
         const categories = ['전체', ...Object.keys(INGREDIENT_CATEGORIES)];
         const filteredIngs = ALL_INGREDIENTS
@@ -3143,7 +3209,7 @@
                 const missing = r.ingredients.filter(n => (u.ingredients[n] || 0) < 1);
                 const ready = missing.length === 0;
                 const needs = r.ingredients.map(n => n + ' (' + (u.ingredients[n] || 0) + ')').join(' · ');
-                return '<div class="rounded-2xl border ' + (ready ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white') + ' p-3 space-y-2"><div class="flex items-center gap-2"><span class="text-2xl">' + r.icon + '</span><b class="text-xs">' + r.name + '</b></div><p class="text-[10px] text-slate-500">' + needs + '</p><div class="flex items-center justify-between gap-2"><span class="text-[10px] font-bold ' + (ready ? 'text-emerald-700' : 'text-rose-600') + '">' + (ready ? '재료 준비 완료' : '부족: ' + missing.join(', ')) + '</span><button type="button" ' + (ready ? '' : 'disabled') + ' onclick="cookRecipe(\'' + r.id + '\')" class="px-3 py-2 rounded-lg text-[11px] font-black ' + (ready ? 'btn-gradient' : 'bg-slate-200 text-slate-400 cursor-not-allowed') + '">🍳 다시 만들기</button></div></div>';
+                return '<div class="rounded-2xl border ' + (ready ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white') + ' p-3 space-y-2"><div class="flex items-center gap-2"><span class="text-2xl">' + r.icon + '</span><div><div class="text-[9px] font-black text-sky-700">' + (r.cuisine || '창작 레시피') + '</div><b class="text-xs">' + r.name + '</b></div></div><p class="text-[10px] text-slate-500">' + needs + '</p><div class="flex items-center justify-between gap-2"><span class="text-[10px] font-bold ' + (ready ? 'text-emerald-700' : 'text-rose-600') + '">' + (ready ? '재료 준비 완료' : '부족: ' + missing.join(', ')) + '</span><button type="button" onclick="buyRecipeIngredients(\\'' + r.id + '\\')" class="px-3 py-2 rounded-lg text-[11px] font-black btn-gradient">🧺 부족한 재료 구매 후 다시 만들기</button></div></div>';
               }).join('') + '</div>';
             })()}
           </div>
