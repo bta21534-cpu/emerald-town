@@ -300,6 +300,8 @@
           measurementId: "G-ECTQEQ5KXH"
         };
     const ADMIN_NICKNAMES = ['한시화 32'];
+    const ADMIN_FIREBASE_UIDS = ['aSwHAZ5yqYWWU6FfWLaPXyGWhrX2'];
+    const ADMIN_AUTH_EMAILS = ['u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com'];
     const LOCAL_DB_KEY = 'emerald_town_50f_users_v3';
     const LOCAL_FEED_KEY = 'emerald_town_50f_feed_v1';
     const LOGIN_SESSION_KEY = 'emerald_town_50f_login_session_v1';
@@ -328,8 +330,10 @@
 
 
     function isAdminUser(nickname) {
-      if (!nickname) return false;
-      return ADMIN_NICKNAMES.includes(nickname.trim());
+      if (!nickname || !fbUser) return false;
+      const identityVerified = ADMIN_FIREBASE_UIDS.includes(fbUser.uid) &&
+        ADMIN_AUTH_EMAILS.includes(String(fbUser.email || '').toLowerCase());
+      return identityVerified && ADMIN_NICKNAMES.includes(nickname.trim());
     }
 
     function loadLocalUsers() {
@@ -444,7 +448,7 @@
       if (unsubscribeUsersListener) unsubscribeUsersListener();
       if (unsubscribeFeedListener) unsubscribeFeedListener();
 
-      const isFirebaseAdmin = fbUser?.email === 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
+      const isFirebaseAdmin = ADMIN_FIREBASE_UIDS.includes(fbUser?.uid) && ADMIN_AUTH_EMAILS.includes(String(fbUser?.email || '').toLowerCase());
       const playerSource = isFirebaseAdmin
         ? collection(db, 'artifacts', appId, 'public', 'data', 'players')
         : (currentUser ? getPlayerDocRef(currentUser.nickname) : null);
