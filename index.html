@@ -1905,12 +1905,16 @@
       saveLocalUsers(allServerUsersMap);
       if (targetNick === currentUser.nickname) updateTopHeader();
       // 관리자 골드 지급 사실을 모든 접속 회원의 실시간 소식통에 기록합니다.
-      await pushTownActivity(
+      const feedResult = await pushTownActivity(
         'gold_grant',
         '💰',
         `관리자 <strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(targetNick)}</strong>님에게 <strong>${formatKRW(amount)}</strong> 골드를 지급했습니다. 사유: ${escapeProfileText(reason)}`
       );
-      showToast(`[ ${targetNick} ] 골드 지급 완료: ${formatKRW(amount)} · ${reason}`, 'amber');
+      if (feedResult?.syncStatus === 'synced') {
+        showToast(`[ ${targetNick} ] 골드 지급 및 전체 소식통 등록 완료: ${formatKRW(amount)}`, 'emerald');
+      } else {
+        showToast(`[ ${targetNick} ] 골드는 지급됐지만 소식통 서버 동기화에 실패했습니다. Firebase town_feed 규칙을 확인해 주세요.`, 'rose');
+      }
       if (activeTab === 'admin') renderAdminView();
     }
 
