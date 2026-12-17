@@ -7,6 +7,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return signedIn()
+        && request.auth.uid == 'aSwHAZ5yqYWWU6FfWLaPXyGWhrX2'
         && request.auth.token.email == 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
     }
 
