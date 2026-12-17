@@ -62,6 +62,10 @@
     .casino-reel.spinning{animation:casinoReelGlow .32s ease-in-out infinite;background:linear-gradient(180deg,#dbeafe,#fff,#d1fae5)}
     .casino-machine{background:linear-gradient(145deg,#064e3b,#0f766e 48%,#082f49);border:5px solid #fbbf24;border-radius:28px;padding:clamp(12px,4vw,22px);box-shadow:0 12px 30px #0f172a35}
     .casino-lever{display:inline-block;transform-origin:50% 90%}.casino-lever.pull{animation:casinoLeverPull .45s ease-in-out}
+    @keyframes starfall{0%{transform:translate(0,-35px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate(75px,150px) rotate(240deg);opacity:.15}}
+    .rooftop-star{display:inline-block;animation:starfall 2.8s ease-in infinite;filter:drop-shadow(0 0 9px #fde68a)}
+    .hwatu-card{min-width:48px;min-height:72px;border:2px solid #d6b66c;border-radius:10px;background:linear-gradient(145deg,#fffdf5,#fef3c7);box-shadow:0 3px 8px #0f172a22;color:#1e293b;font-weight:900}
+    .hwatu-card:disabled{opacity:.45;filter:grayscale(.5)}
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-200 selection:text-emerald-950">
@@ -5665,6 +5669,8 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       }
     }
 
+    function gomokuLineScore(r,c,p){let score=0;for(const [dr,dc] of [[1,0],[0,1],[1,1],[1,-1]]){let run=1,open=0;for(const sign of [-1,1]){let nr=r+dr*sign,nc=c+dc*sign;while(nr>=0&&nr<11&&nc>=0&&nc<11&&gomokuBoard[nr][nc]===p){run++;nr+=dr*sign;nc+=dc*sign;}if(nr>=0&&nr<11&&nc>=0&&nc<11&&gomokuBoard[nr][nc]===0)open++;}if(run>=5)return 100000;score+=run===4?(open===2?18000:9000):run===3?(open===2?2600:500):run===2?(open===2?180:50):open*3;}return score;}
+    function chooseGomokuAIMove(){const a=[];for(let r=0;r<11;r++)for(let c=0;c<11;c++)if(!gomokuBoard[r][c]){let near=false;for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){const y=r+dr,x=c+dc;if(y>=0&&y<11&&x>=0&&x<11&&gomokuBoard[y][x])near=true;}if(!near&&gomokuBoard.flat().some(Boolean))continue;if(gomokuMode==='gomoku'){gomokuBoard[r][c]=2;const atk=checkFiveInRow(r,c,2)?100000:gomokuLineScore(r,c,2);gomokuBoard[r][c]=0;gomokuBoard[r][c]=1;const blk=checkFiveInRow(r,c,1)?95000:gomokuLineScore(r,c,1);gomokuBoard[r][c]=0;a.push({r,c,score:atk+blk*1.12+Math.random()*15});}else{let adj=0;for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){const y=r+dr,x=c+dc;if(y>=0&&y<11&&x>=0&&x<11&&gomokuBoard[y][x]===2)adj++;}a.push({r,c,score:adj*20+Math.random()*10});}}a.sort((x,y)=>y.score-x.score);return a.length?[a[0].r,a[0].c]:null;}
     function placeGomokuStone(r, c) {
       if (gomokuOver || gomokuBoard[r][c] !== 0) return;
       if (!gomokuSessionStarted) {
@@ -5681,16 +5687,10 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       }
       if (gomokuMode === 'go') captureSurroundedStones(2);
 
-      const empties = [];
-      for (let i = 0; i < 11; i++) for (let j = 0; j < 11; j++) if (gomokuBoard[i][j] === 0) empties.push([i, j]);
-      if (empties.length > 0) {
-        const [ar, ac] = empties[Math.floor(Math.random() * empties.length)];
-        gomokuBoard[ar][ac] = 2;
-        if (gomokuMode === 'gomoku' && checkFiveInRow(ar, ac, 2)) {
-          gomokuOver = true;
-          showToast('AI 백돌이 5목을 완성했습니다. 다시 도전해 보세요!', 'rose');
-        }
-        if (gomokuMode === 'go') captureSurroundedStones(1);
+      const move = chooseGomokuAIMove();
+      if (move) { const [ar,ac]=move; gomokuBoard[ar][ac]=2;
+        if(gomokuMode==='gomoku'&&checkFiveInRow(ar,ac,2)){gomokuOver=true;showToast('AI 백돌이 5목을 완성했습니다. 다시 도전해 보세요!','rose');}
+        if(gomokuMode==='go')captureSurroundedStones(1);
       }
       renderGomokuGrid();
     }
@@ -5970,10 +5970,12 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     let soccerGoals = 0;
     let soccerShots = 0;
     let soccerSessionStarted = false;
+    let soccerShotHistory = [0,0,0];
     function initSoccerGame(stage) {
       soccerGoals = 0;
       soccerShots = 0;
       soccerSessionStarted = false;
+      soccerShotHistory = [0,0,0];
       stage.innerHTML = `
         <div class="space-y-4 max-w-md mx-auto text-center">
           <h3 class="text-lg font-black text-sky-950">⚽ 에메랄드 컵 승부차기 (⚡ 20)</h3>
@@ -6002,7 +6004,9 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         soccerSessionStarted = true;
       }
       soccerShots++;
-      const keeperDir = Math.floor(Math.random() * 3);
+      soccerShotHistory[dir]++;
+      const favored = soccerShotHistory.indexOf(Math.max(...soccerShotHistory));
+      const keeperDir = Math.random() < 0.62 && soccerShotHistory[favored] > 0 ? favored : Math.floor(Math.random() * 3);
       const keeperEl = document.getElementById('keeper-pos');
       if (keeperEl) {
         keeperEl.style.transform = keeperDir === 0 ? 'translateX(-70px)' : (keeperDir === 2 ? 'translateX(70px)' : 'translateX(0)');
@@ -6040,6 +6044,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         { id: 'baccarat', name: '바카라', icon: '🎴' },
         { id: 'roulette', name: '룰렛', icon: '🎡' },
         { id: 'poker', name: '포커 족보', icon: '🂡' },
+        { id: 'matgo', name: '맞고', icon: '🌸' },
         { id: 'highlow', name: '하이로우', icon: '🂡' },
         { id: 'dice', name: '주사위 홀짝', icon: '🎲' },
         { id: 'bank', name: '은행 (일 10%)', icon: '🏦' }
@@ -6097,7 +6102,9 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const stage = document.getElementById('casino-stage');
       if (!stage) return;
 
-      if (activeCasinoGame === 'sea') {
+      if (activeCasinoGame === 'matgo') {
+        renderMatgoStage(stage);
+      } else if (activeCasinoGame === 'sea') {
         stage.innerHTML = `
           <div class="text-center space-y-4 max-w-lg mx-auto"><h3 class="text-lg font-black text-sky-950">🐋 바다 이야기 · 해저 릴 머신</h3>
             <div class="casino-machine text-white space-y-4"><div class="text-xs font-black tracking-widest text-amber-200">DEEP SEA TREASURE</div>
@@ -6641,6 +6648,27 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       }
     }
 
+
+    // AI MATGO: simplified 48-card two-player match game
+    let matgoState=null;
+    const MATGO_MONTHS=['','1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+    function makeMatgoDeck(){const d=[];for(let m=1;m<=12;m++)for(let k=0;k<4;k++){let type='junk',icon='🟤',label='피';
+      if(k===0&&[1,3,8,11,12].includes(m)){type='bright';icon=({1:'🌅',3:'🌸',8:'🌕',11:'🕊️',12:'🏯'})[m];label='광';}
+      else if(k===1&&[2,4,5,6,7,9,10,11].includes(m)){type='animal';icon='🦋';label='열끗';}
+      else if(k===2&&m<=10){type='ribbon';icon='🎀';label='띠';}
+      d.push({id:m+'-'+k,month:m,type,icon,label});}return d;}
+    function matgoShuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+    function startMatgo(){if(!consumeStamina(10,'맞고'))return;if(!spendGold(casinoBet,'맞고 판돈'))return;const d=matgoShuffle(makeMatgoDeck());matgoState={hand:d.splice(0,10),aiHand:d.splice(0,10),table:d.splice(0,8),deck:d,playerTaken:[],aiTaken:[],turn:'player',over:false,bet:casinoBet,log:'내 차례입니다. 같은 달 카드를 선택하세요.'};renderMatgoStage(document.getElementById('casino-stage'));}
+    function matgoValue(c){return c.type==='bright'?5:c.type==='animal'?3:c.type==='ribbon'?2:1;}
+    function matgoScore(cards){const n=t=>cards.filter(c=>c.type===t).length;const b=n('bright'),a=n('animal'),r=n('ribbon'),j=n('junk');return (b>=3?3+(b-3)*2:0)+(a>=5?1+Math.floor((a-5)/2):0)+(r>=5?1+Math.floor((r-5)/2):0)+(j>=10?1+Math.floor((j-10)/5):0);}
+    function matgoCardButton(c,i,disabled){return '<button '+(disabled?'disabled':'')+' onclick="matgoPlay('+i+')" class="hwatu-card flex flex-col items-center justify-center gap-1 px-1 py-1"><span class="text-[9px]">'+MATGO_MONTHS[c.month]+'</span><span class="text-2xl">'+c.icon+'</span><span class="text-[9px]">'+c.label+'</span></button>';}
+    function renderMatgoStage(stage){if(!stage)return;const g=matgoState;if(!g){stage.innerHTML='<div class="max-w-xl mx-auto text-center space-y-4"><div class="text-5xl">🌸</div><h3 class="text-xl font-black text-sky-950">에메랄드 맞고 · AI 1대1</h3><p class="text-sm text-slate-600">48장의 화투로 AI와 겨루는 간편 맞고입니다. 같은 달 카드를 모아 광·열끗·띠·피 점수를 올리세요. 먼저 7점에 도달하거나 패가 끝났을 때 높은 점수가 승리합니다.</p><p class="text-xs text-slate-500">판돈 '+formatKRW(casinoBet)+' · 시작 시 체력 10 소모</p><button onclick="startMatgo()" class="btn-gradient px-7 py-3 rounded-xl text-sm font-black">대국 시작</button></div>';return;}
+      const p=matgoScore(g.playerTaken),a=matgoScore(g.aiTaken);
+      stage.innerHTML='<div class="max-w-2xl mx-auto space-y-4"><div class="flex items-center justify-between"><h3 class="text-lg font-black text-sky-950">🌸 AI 맞고 대국</h3><span class="text-xs font-bold text-slate-500">남은 패 '+g.deck.length+'장</span></div><div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-sky-50 p-3 text-center"><b>🤖 AI</b><div class="text-xl font-black">'+a+'점</div><small>획득 '+g.aiTaken.length+'장</small></div><div class="rounded-xl bg-emerald-50 p-3 text-center"><b>🙂 나</b><div class="text-xl font-black">'+p+'점</div><small>획득 '+g.playerTaken.length+'장</small></div></div><div class="rounded-2xl bg-emerald-900 p-3"><div class="text-xs text-white mb-2">바닥 패 ('+g.table.length+'장)</div><div class="flex flex-wrap justify-center gap-2">'+g.table.map(c=>'<div class="hwatu-card flex flex-col items-center justify-center px-1 py-1"><small>'+MATGO_MONTHS[c.month]+'</small><span class="text-2xl">'+c.icon+'</span><small>'+c.label+'</small></div>').join('')+'</div></div><div class="rounded-2xl bg-amber-50 p-3"><div class="text-xs font-black mb-2">내 손패 · 카드 선택</div><div class="flex flex-wrap justify-center gap-2">'+g.hand.map((c,i)=>matgoCardButton(c,i,g.over||g.turn!=='player')).join('')+'</div></div><p class="text-center text-xs font-bold text-slate-600">'+g.log+'</p>'+(g.over?'<button onclick="startMatgo()" class="btn-gradient w-full py-3 rounded-xl text-sm font-black">다시 대국하기</button>':'<p class="text-center text-[10px] text-slate-400">같은 달 카드가 있으면 가져오고, 없으면 바닥에 놓습니다. AI도 점수 가치가 높은 패를 우선 선택합니다.</p>')+'</div>';}
+    function matgoTake(card,owner){const g=matgoState,m=g.table.filter(c=>c.month===card.month),taken=owner==='player'?g.playerTaken:g.aiTaken;if(m.length){const chosen=m.length===1?m[0]:m.slice().sort((x,y)=>matgoValue(y)-matgoValue(x))[0];g.table=g.table.filter(c=>c.id!==chosen.id);taken.push(card,chosen);}else g.table.push(card);}
+    function matgoCheckEnd(){const g=matgoState,p=matgoScore(g.playerTaken),a=matgoScore(g.aiTaken);if(p>=7||a>=7||g.deck.length===0){g.over=true;if(p>a){g.log='🎉 승리! '+p+'점으로 AI('+a+'점)를 이겼습니다.';addGold(g.bet*2,'맞고 AI 승리 상금');recordGameVictory(150,'맞고');}else if(a>p)g.log='AI 승리. AI '+a+'점 · 나 '+p+'점. 다음 판에 도전하세요.';else{g.log='무승부! 판돈을 돌려받았습니다.';addGold(g.bet,'맞고 무승부 반환');}return true;}return false;}
+    function matgoPlay(i){const g=matgoState;if(!g||g.over||g.turn!=='player')return;const c=g.hand.splice(i,1)[0];if(!c)return;matgoTake(c,'player');const draw=g.deck.shift();if(draw)matgoTake(draw,'player');if(matgoCheckEnd()){renderMatgoStage(document.getElementById('casino-stage'));return;}g.turn='ai';
+      const ranked=g.aiHand.map((c,i)=>({c,i,match:g.table.some(t=>t.month===c.month),value:matgoValue(c)})).sort((x,y)=>(Number(y.match)-Number(x.match))||y.value-x.value);const pick=ranked[0];const ac=g.aiHand.splice(pick.i,1)[0];matgoTake(ac,'ai');const ad=g.deck.shift();if(ad)matgoTake(ad,'ai');if(!matgoCheckEnd()){g.turn='player';g.log='AI가 수를 두었습니다. 다시 내 차례입니다.';}renderMatgoStage(document.getElementById('casino-stage'));}
     function playDiceGame(pick) {
       if (!consumeStamina(10, '🎲 주사위 홀짝')) return;
       if (!spendGold(casinoBet, '🎲 주사위 베팅')) return;
@@ -7028,19 +7056,28 @@ const STUDENT_QUIZ_BANK=[
           </div>
         `;
       } else {
+        const now = new Date();
+        const todayKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+        const isStarfallTime = now.getHours() >= 23;
+        const alreadyCollected = currentUser.rooftopStarDate === todayKey;
         box.innerHTML = `
-          <div class="glass-card rounded-3xl p-6 space-y-4 border border-sky-200 text-center max-w-xl mx-auto bg-gradient-to-b from-sky-900 to-slate-900 text-white">
-            <div class="text-5xl">🌃</div>
-            <h3 class="text-xl font-black">옥상 · 스카이 루프탑 흡연실 & 전망 데크</h3>
-            <p class="text-xs text-sky-200">50층 타워의 시원한 밤바람을 쐬며 무료로 잠깐 숨을 고르세요.</p>
-            <button onclick="relaxAtRooftop()" class="btn-gradient px-6 py-3 rounded-2xl text-xs font-black shadow-lg">
-              🌬️ 루프탑 바람 쐬기 (무료 · ⚡ 체력 +15 회복)
-            </button>
-          </div>
-        `;
+          <div class="glass-card rounded-3xl p-6 space-y-4 border border-indigo-300 text-center max-w-xl mx-auto bg-gradient-to-b from-slate-950 via-indigo-950 to-sky-950 text-white overflow-hidden relative">
+            <div class="absolute inset-x-0 top-3 flex justify-around text-2xl opacity-80 pointer-events-none"><span class="rooftop-star">🌠</span><span class="rooftop-star" style="animation-delay:.8s">✨</span><span class="rooftop-star" style="animation-delay:1.6s">🌟</span></div>
+            <div class="text-5xl relative">🌃</div><h3 class="text-xl font-black relative">옥상 · 에메랄드 별빛 전망대</h3>
+            <p class="text-xs text-indigo-100">매일 밤 11시(23:00, 한국 시간)에 별똥별이 떨어집니다. 밤 11시부터 자정 전까지 옥상에서 별빛 조각을 주울 수 있어요.</p>
+            <div class="rounded-2xl bg-white/10 border border-white/15 p-3 text-sm font-bold">${isStarfallTime ? (alreadyCollected ? '🌟 오늘의 별빛 조각을 이미 주웠습니다.' : '🌠 별똥별이 떨어지고 있어요!') : '🕰️ 다음 별똥별까지 매일 밤 23:00을 기다려 주세요.'}</div>
+            <button onclick="collectRooftopStar()" ${(!isStarfallTime || alreadyCollected) ? 'disabled' : ''} class="${isStarfallTime && !alreadyCollected ? 'btn-gradient' : 'bg-slate-600 opacity-60'} px-6 py-3 rounded-2xl text-xs font-black shadow-lg disabled:cursor-not-allowed">${alreadyCollected ? '✅ 오늘 별똥별 수집 완료' : '🌟 별똥별 조각 줍기'}</button>
+            <p class="text-xs text-indigo-200">내가 모은 별빛 조각: <strong>${Number(currentUser.rooftopStarCount)||0}개</strong></p>
+            <button onclick="relaxAtRooftop()" class="px-5 py-2 rounded-xl bg-white/10 text-xs font-bold">🌬️ 루프탑 바람 쐬기 (무료 · ⚡+15)</button>
+          </div>`;
       }
     }
-
+    function collectRooftopStar(){
+      const now=new Date();if(now.getHours()<23)return showToast('별똥별은 매일 밤 11시부터 나타납니다.','amber');
+      const key=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      if(currentUser.rooftopStarDate===key)return showToast('오늘 별똥별은 이미 주웠습니다.','amber');
+      currentUser.rooftopStarDate=key;currentUser.rooftopStarCount=(Number(currentUser.rooftopStarCount)||0)+1;saveCurrentUser();showToast('🌟 별빛 조각 1개를 주웠습니다!','emerald');renderLobbyFloorContent();
+    }
     function relaxAtRooftop() {
       restoreStamina(15, '옥상 루프탑 휴식');
       renderLobbyView();
