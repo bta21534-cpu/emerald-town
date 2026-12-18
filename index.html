@@ -2098,6 +2098,48 @@
     function renderAdminView() {
       const container = document.getElementById('view-admin');
       if (!container) return;
+      // Use delegated listeners instead of inline onclick attributes. Nicknames are data,
+      // and JSON string quotes inside a double-quoted HTML onclick attribute break parsing.
+      if (container.dataset.adminActionDelegationReady !== '1') {
+        container.dataset.adminActionDelegationReady = '1';
+        container.addEventListener('click', async (event) => {
+          const origin = event.target instanceof Element ? event.target : null;
+          const button = origin?.closest('button[data-admin-action]');
+          if (!button || !container.contains(button) || button.disabled) return;
+          event.preventDefault();
+          event.stopPropagation();
+          let targetNick = '';
+          try { targetNick = decodeURIComponent(button.dataset.targetNick || ''); }
+          catch (error) { showToast('회원 정보 형식이 올바르지 않습니다.', 'rose'); return; }
+          if (!targetNick) { showToast('대상 회원을 확인할 수 없습니다.', 'rose'); return; }
+          const action = button.dataset.adminAction;
+          button.disabled = true;
+          button.setAttribute('aria-busy', 'true');
+          try {
+            if (action === 'gold-input') {
+              await adminAdjustUserGold(targetNick, 1, button.dataset.inputId, button.dataset.reasonId, button.dataset.statusId);
+            } else if (action === 'gold-1m') {
+              await adminAdjustUserGold(targetNick, 1000000, null, button.dataset.reasonId, button.dataset.statusId);
+            } else if (action === 'gold-10m') {
+              await adminAdjustUserGold(targetNick, 10000000, null, button.dataset.reasonId, button.dataset.statusId);
+            } else if (action === 'stamina') {
+              await adminRestoreUserStamina(targetNick, button.dataset.statusId);
+            } else if (action === 'license') {
+              await adminGrantLicense(targetNick, button.dataset.statusId);
+            } else if (action === 'delete') {
+              await adminDeleteUser(targetNick);
+            }
+          } catch (error) {
+            console.error('Admin delegated action failed:', error);
+            showToast('관리자 작업 중 오류가 발생했습니다: ' + (error?.message || '알 수 없는 오류'), 'rose');
+          } finally {
+            if (button.isConnected) {
+              button.disabled = false;
+              button.removeAttribute('aria-busy');
+            }
+          }
+        });
+      }
       // Preserve administrator edits when Firestore snapshots refresh the member list.
       const preservedInputs = {};
       container.querySelectorAll('input, textarea, select').forEach((el) => {
@@ -2192,21 +2234,21 @@
                           <div class="flex flex-col gap-1.5 min-w-[230px]">
                             <div class="flex items-center gap-1.5">
                               <input id="admin-gold-${index}" type="number" min="1" max="1000000000000" step="1" value="1000000" class="w-28 px-2 py-2 rounded-lg border border-slate-200 text-xs font-bold" aria-label="${escapeProfileText(member.nickname)} 골드 지급량" />
-                              <button type="button" onclick="adminAdjustUserGold(${nickArg}, 1, 'admin-gold-${index}', 'admin-gold-reason-${index}', 'admin-gold-status-${index}')" class="px-2.5 py-2 rounded-lg bg-emerald-600 text-white font-bold whitespace-nowrap">지급</button>
+                              <button type="button" data-admin-action="gold-input" data-target-nick="${encodeURIComponent(member.nickname)}" data-input-id="admin-gold-${index}" data-reason-id="admin-gold-reason-${index}" data-status-id="admin-gold-status-${index}" class="px-2.5 py-2 rounded-lg bg-emerald-600 text-white font-bold whitespace-nowrap">지급</button>
                             </div>
                             <input id="admin-gold-reason-${index}" type="text" maxlength="120" placeholder="지급 사유 (선택 · 비우면 관리자 직접 지급)" aria-label="${escapeProfileText(member.nickname)} 골드 지급 사유" class="w-full px-2 py-2 rounded-lg border border-amber-200 text-xs" />
                             <div class="flex gap-1">
-                              <button type="button" onclick="adminAdjustUserGold(${nickArg}, 1000000, null, 'admin-gold-reason-${index}', 'admin-gold-status-${index}')" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+100만</button>
-                              <button type="button" onclick="adminAdjustUserGold(${nickArg}, 10000000, null, 'admin-gold-reason-${index}', 'admin-gold-status-${index}')" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+1천만</button>
+                              <button type="button" data-admin-action="gold-1m" data-target-nick="${encodeURIComponent(member.nickname)}" data-reason-id="admin-gold-reason-${index}" data-status-id="admin-gold-status-${index}" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+100만</button>
+                              <button type="button" data-admin-action="gold-10m" data-target-nick="${encodeURIComponent(member.nickname)}" data-reason-id="admin-gold-reason-${index}" data-status-id="admin-gold-status-${index}" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold">+1천만</button>
                             </div>
                             <div id="admin-gold-status-${index}" role="status" aria-live="polite" class="text-[11px] font-bold text-slate-500 min-h-4">지급 대기</div>
                           </div>
                         </td>
                         <td class="p-3">
                           <div class="flex flex-col gap-1 min-w-[90px]">
-                            <button type="button" onclick="adminRestoreUserStamina(${nickArg}, 'admin-member-status-${index}')" class="px-2 py-1.5 rounded-lg bg-teal-500 text-white font-bold">체력 완충</button>
-                            <button type="button" onclick="adminGrantLicense(${nickArg}, 'admin-member-status-${index}')" class="px-2 py-1.5 rounded-lg bg-indigo-500 text-white font-bold">면허 발급</button>
-                            ${member.nickname !== currentUser.nickname ? `<button type="button" onclick="adminDeleteUser(${nickArg})" class="px-2 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold">회원 삭제</button>` : ''}
+                            <button type="button" data-admin-action="stamina" data-target-nick="${encodeURIComponent(member.nickname)}" data-status-id="admin-member-status-${index}" class="px-2 py-1.5 rounded-lg bg-teal-500 text-white font-bold">체력 완충</button>
+                            <button type="button" data-admin-action="license" data-target-nick="${encodeURIComponent(member.nickname)}" data-status-id="admin-member-status-${index}" class="px-2 py-1.5 rounded-lg bg-indigo-500 text-white font-bold">면허 발급</button>
+                            ${member.nickname !== currentUser.nickname ? `<button type="button" data-admin-action="delete" data-target-nick="${encodeURIComponent(member.nickname)}" class="px-2 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold">회원 삭제</button>` : ''}
                             <div id="admin-member-status-${index}" role="status" aria-live="polite" class="text-[11px] font-bold min-h-4 text-slate-500">대기 중</div>
                           </div>
                         </td>
