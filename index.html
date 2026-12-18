@@ -5535,6 +5535,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         { id: 'whack', name: '두더지 잡기', icon: '🔨', cost: 15 },
         { id: 'memory', name: '카드 짝 맞추기', icon: '🃏', cost: 15 },
         { id: 'reaction', name: '순발력 테스트', icon: '⚡', cost: 10 },
+        { id: 'snowman', name: '눈사람 만들기', icon: '☃️', cost: 10 },
       ];
 
       container.innerHTML = `
@@ -5553,7 +5554,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
               ${games.map(g => `
                 <button onclick="selectMiniGame('${g.id}')"
                   class="p-2.5 rounded-2xl border text-center transition flex flex-col items-center gap-0.5 ${activeMiniGame === g.id ? 'btn-gradient border-transparent shadow-md' : 'bg-white border-sky-100 hover:bg-sky-50 text-slate-700'}">
-                  <span class="text-sm sm:text-base font-extrabold">${g.name}</span>
+                  <span class="text-sm sm:text-base font-extrabold leading-tight min-h-[2.5em] max-h-[2.5em] overflow-hidden whitespace-normal break-keep line-clamp-2 flex items-center justify-center">${g.name}</span>
                   <span class="text-[10px] font-bold opacity-80">${g.id === 'growth' ? '6가지 육성 콘텐츠' : `⚡-${g.cost}`}</span>
                 </button>
               `).join('')}
@@ -5614,6 +5615,45 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       renderMinigamesView();
     }
 
+
+    let snowmanBuildState = { body:false, head:false, face:false, accessory:false };
+    function initSnowmanMaker(stage){
+      const home=currentUser.home=currentUser.home||{};
+      const owned=Array.isArray(home.snowmen)?home.snowmen:[];
+      const placed=home.mainSnowmanDecorId||'';
+      snowmanBuildState={body:false,head:false,face:false,accessory:false};
+      stage.innerHTML='<div class="mx-auto max-w-lg space-y-4 text-center"><div class="rounded-3xl bg-gradient-to-b from-sky-100 via-blue-50 to-white p-5 border border-sky-200"><div class="text-5xl">❄️ ☃️ ❄️</div><h3 class="mt-2 text-xl font-black text-sky-950">눈사람 만들기</h3><p class="mt-1 text-xs text-slate-600">눈덩이를 쌓고 얼굴과 장식을 골라 나만의 눈사람을 완성하세요. ⚡10</p><div id="snowman-preview" class="my-4 rounded-2xl bg-white/70 p-5 text-7xl">❄️</div><div class="grid grid-cols-2 gap-2 text-sm"><button onclick="snowmanBuildPart(\'body\')" class="rounded-xl border bg-white p-3 font-bold">① 몸통 만들기</button><button onclick="snowmanBuildPart(\'head\')" class="rounded-xl border bg-white p-3 font-bold">② 머리 올리기</button><button onclick="snowmanBuildPart(\'face\')" class="rounded-xl border bg-white p-3 font-bold">③ 얼굴 꾸미기</button><button onclick="snowmanBuildPart(\'accessory\')" class="rounded-xl border bg-white p-3 font-bold">④ 목도리 두르기</button></div><p id="snowman-build-status" class="text-xs font-bold text-sky-800">네 단계를 모두 완성하면 눈사람이 보관됩니다.</p><button onclick="finishSnowmanBuild()" class="btn-gradient w-full rounded-xl py-3 font-black">☃️ 눈사람 완성하기</button></div><section class="rounded-2xl border bg-white p-4 text-left"><h4 class="font-black text-slate-800">내가 만든 눈사람 ('+owned.length+'개)</h4><div class="mt-2 space-y-2">'+(owned.map((x,i)=>'<div class="flex items-center justify-between gap-2 rounded-xl bg-sky-50 p-2"><span class="text-sm font-bold">☃️ '+escapeProfileText(x.name||('눈사람 '+(i+1)))+'</span><span class="text-xs text-slate-500">'+(placed===x.id?'메인 장식 중':'보관 중')+'</span><button onclick="setMainSnowmanDecoration(\''+x.id+'\')" class="rounded-lg bg-sky-600 px-2 py-1 text-[10px] font-bold text-white">메인 장식</button></div>').join('')||'<p class="text-xs text-slate-500">아직 만든 눈사람이 없습니다.</p>')+'</div></section></div>';
+    }
+    function snowmanBuildPart(part){
+      if(!snowmanBuildState||!(part in snowmanBuildState))return;
+      snowmanBuildState[part]=true;
+      const st=snowmanBuildState,preview=document.getElementById('snowman-preview');
+      if(preview)preview.textContent=st.body?(st.head?(st.face?(st.accessory?'☃️':'⛄'):'⛄'):'🫧'):'❄️';
+      const status=document.getElementById('snowman-build-status');
+      if(status)status.textContent='완성 단계: '+Object.values(st).filter(Boolean).length+'/4';
+    }
+    function finishSnowmanBuild(){
+      if(!Object.values(snowmanBuildState).every(Boolean))return showToast('몸통, 머리, 얼굴, 목도리를 모두 완성해 주세요.','amber');
+      if(!consumeStamina(10,'눈사람 만들기'))return;
+      currentUser.home=currentUser.home||{};
+      if(!Array.isArray(currentUser.home.snowmen))currentUser.home.snowmen=[];
+      const id='snowman_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+      currentUser.home.snowmen.push({id:id,name:'겨울 눈사람 '+(currentUser.home.snowmen.length+1),createdAt:Date.now()});
+      currentUser.home.mainSnowmanDecorId=id;
+      saveCurrentUser();
+      showToast('☃️ 눈사람을 완성해 메인 광장에 장식했어요!','emerald');
+      renderMinigamesView();
+    }
+    function setMainSnowmanDecoration(id){
+      currentUser.home=currentUser.home||{};
+      const list=Array.isArray(currentUser.home.snowmen)?currentUser.home.snowmen:[];
+      if(id&&!list.some(x=>x.id===id))return;
+      currentUser.home.mainSnowmanDecorId=id||'';
+      saveCurrentUser();
+      showToast(id?'☃️ 메인 광장에 눈사람을 장식했어요.':'메인 광장 장식을 해제했어요.','emerald');
+      renderRankingView();
+    }
+
     function renderActiveMiniGame() {
       const stage = document.getElementById('minigame-stage');
       if (!stage) return;
@@ -5628,6 +5668,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       else if (activeMiniGame === 'whack') initWhackMole(stage);
       else if (activeMiniGame === 'memory') initArcadeMemory(stage);
       else if (activeMiniGame === 'reaction') initReactionTest(stage);
+      else if (activeMiniGame === 'snowman') initSnowmanMaker(stage);
     }
 
 
@@ -6348,7 +6389,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               ${tabs.map(t => `
                 <button onclick="selectCasinoGame('${t.id}')"
                   class="p-2.5 rounded-2xl text-center transition flex flex-col items-center gap-1 ${activeCasinoGame === t.id ? 'bg-white text-sky-950 shadow-lg font-black' : 'bg-white/10 text-white hover:bg-white/20 font-bold'}">
-                  <span class="text-sm font-extrabold">${t.name}</span>
+                  <span class="text-sm font-extrabold leading-tight min-h-[2.5em] max-h-[2.5em] overflow-hidden whitespace-normal break-keep line-clamp-2 flex items-center justify-center">${t.name}</span>
                 </button>
               `).join('')}
             </div>
@@ -7963,6 +8004,7 @@ const STUDENT_QUIZ_BANK=[
             </div>
           </div>
 
+          \${(() => { const h=u.home||{}; const snowmen=Array.isArray(h.snowmen)?h.snowmen:[]; const chosen=snowmen.find(x=>x.id===h.mainSnowmanDecorId); return chosen ? '<div class="glass-card rounded-3xl border-2 border-sky-200 bg-gradient-to-b from-sky-100 to-white p-4 text-center"><div class="text-xs font-black text-sky-900">❄️ 메인 광장 겨울 장식</div><div class="my-2 text-6xl">☃️</div><div class="text-sm font-black text-sky-950">'+escapeProfileText(chosen.name||'나만의 눈사람')+'</div><button onclick="setMainSnowmanDecoration(\\'\\')" class="mt-2 rounded-lg bg-white px-3 py-1.5 text-[10px] font-bold text-slate-600 border">장식 해제</button></div>' : ''; })()}
           <!-- Emerald Town Advertisement Slot -->
           <div class="glass-card rounded-3xl p-4 border border-dashed border-sky-300 bg-gradient-to-r from-sky-50 to-emerald-50 text-center space-y-1">
             <div class="text-[10px] font-black tracking-[0.2em] text-sky-700">EMERALD TOWN · AD SPACE</div>
