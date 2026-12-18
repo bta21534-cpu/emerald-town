@@ -1583,6 +1583,8 @@
     }
 
     async function logoutUser() {
+      // Avoid accidental sign-outs from a stray tap on the compact mobile header control.
+      if (!window.confirm('에메랄드 타운에서 로그아웃하시겠습니까?')) return;
       clearActiveTimers();
       if (presenceHeartbeatTimer) { clearInterval(presenceHeartbeatTimer); presenceHeartbeatTimer = null; }
       clearRememberedNickname();
