@@ -7950,7 +7950,69 @@ const STUDENT_QUIZ_BANK=[
       peelAppleStep,
       initAppleGame,
       switchGomokuMode,
-      in    async function restoreRememberedLogin() {
+      initGomokuGame,
+      finishGoCount,
+      initChessGame,
+      initSudokuGame,
+      checkSudokuAnswer,
+      startShootingRound,
+      initSoccerGame,
+      shootPenalty,
+      setCasinoBet,
+      selectCasinoGame,
+      depositToBank,
+      depositMax80ToBank,
+      withdrawFromBank,
+      withdrawAllFromBank,
+      claimBankDailyInterest,
+      playSeaStory,
+      playSlotMachine,
+      startHorseRace,
+      buyScratchTicket,
+      playSpeedLottery,
+      startBlackjack,
+      bjHit,
+      bjStand,
+      playBaccarat,
+      playRoulette,
+      playPokerHand,
+      playHighLow,
+      playDiceGame,
+      selectJob,
+      workAtJob,
+      startStudentQuiz,
+      submitStudentQuiz,
+      claimDailyAttendance,
+      selectLobbyFloor,
+      relaxAtRooftop,
+      restAtFifthFloorRoom,
+      openAdoptModal,
+      confirmAdoptPet,
+      interactPet,
+      useLobbyFacility,
+      trainAtGym,
+      buyAndEatFloor3Food,
+      singAtKaraoke,
+      setMainFeedFilter,
+      sendQuickGiftFromMain,
+      openExternalPublishGuide,
+      buyStoreDecoration,
+      updateStoreRoomDimension,
+      finishStoreDecorPlacement,
+      startStoreDecorDrag,
+      moveStoreDecorDrag,
+      endStoreDecorDrag,
+      removeStoreDecorItem,
+      openStoreBranch,
+      updateStoreLevel
+    });
+
+    window.activateKartBoost=activateKartBoost;
+    window.startRoadCameraPan=startRoadCameraPan;window.moveRoadCameraPan=moveRoadCameraPan;window.endRoadCameraPan=endRoadCameraPan;window.adjustRoadCameraZoom=adjustRoadCameraZoom;window.setRoadCameraYaw=setRoadCameraYaw;window.resetRoadCamera=resetRoadCamera;
+
+    Object.assign(window,{closeRoadCockpit,toggleRoadPedalLayout,toggleRoadDrift});
+
+    async function restoreRememberedLogin() {
       // Firebase auth is checked first. If mobile storage restoration is temporarily
       // unavailable, keep the saved local game session instead of showing a logout screen.
       const rememberedNickname = readRememberedNickname();
