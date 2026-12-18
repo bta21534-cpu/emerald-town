@@ -40,9 +40,9 @@ service cloud.firestore {
     }
 
     match /artifacts/{appId}/public/data/casino_pools/{poolId} {
-      // Roulette and Sea Story maintain independent jackpot balances.
+      // Roulette, Sea Story, and Slot Machine maintain independent jackpot balances.
       // The legacy shared document remains readable/writable only for one-time migration.
-      allow read: if signedIn() && poolId in ['roulette', 'sea', 'shared'];
+      allow read: if signedIn() && poolId in ['roulette', 'sea', 'slots', 'shared'];
       allow create, update: if signedIn()
         && poolId in ['roulette', 'sea', 'shared']
         && request.resource.data.amount is number
@@ -52,7 +52,7 @@ service cloud.firestore {
         && request.resource.data.updatedAt is number
         && (!('lastWinner' in request.resource.data) || request.resource.data.lastWinner is string)
         && (!('lastPayout' in request.resource.data) || (request.resource.data.lastPayout is number && request.resource.data.lastPayout >= 0))
-        && (!('lastWinnerGame' in request.resource.data) || request.resource.data.lastWinnerGame in ['roulette', 'sea'])
+        && (!('lastWinnerGame' in request.resource.data) || request.resource.data.lastWinnerGame in ['roulette', 'sea', 'slots'])
         && (!('lastLossAmount' in request.resource.data) || (request.resource.data.lastLossAmount is number && request.resource.data.lastLossAmount >= 0))
         && (!('migratedTo' in request.resource.data) || request.resource.data.migratedTo == 'roulette')
         && (!('migratedAt' in request.resource.data) || request.resource.data.migratedAt is number);
