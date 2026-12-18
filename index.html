@@ -5051,15 +5051,40 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
           <div id="cockpit-junction-status" style="display:none"></div>
         <div id="cockpit-turn-controls" style="display:none"></div>
         <div id="cockpit-controls" style="display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-width:760px;margin:0 auto">
-            <button onclick="practicalMoveLeft();setTimeout(practicalCenterSteering,650)" style="touch-action:manipulation;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">◀ 좌회전</button>
+            <button type="button" id="cockpit-steer-left" style="touch-action:manipulation;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">◀ 좌회전</button>
             <button onclick="practicalReverse()" style="touch-action:manipulation;background:#713f12;border:1px solid #fbbf24;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">↕ 후진</button>
-            <button onclick="practicalMoveRight();setTimeout(practicalCenterSteering,650)" style="touch-action:manipulation;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">우회전 ▶</button>
+            <button type="button" id="cockpit-steer-right" style="touch-action:manipulation;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">우회전 ▶</button>
             <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#b45309;border:1px solid #fbbf24;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">■ 브레이크</button>
             <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#047857;border:1px solid #34d399;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">▲ 가속</button>
           </div>
           <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 5px 0;font-size:10px;color:#cbd5e1"><span id="cockpit-progress">진행 0%</span><span id="cockpit-route-label">도로 주행</span><span>버튼을 누르고 있는 동안 조작</span></div>
         </div>`;
       document.body.appendChild(panel);
+      // 좌/우 조향은 인라인 핸들러 대신 직접 이벤트를 연결해 모바일 터치와 PC 클릭을 모두 처리한다.
+      const steerLeftButton=panel.querySelector('#cockpit-steer-left');
+      const steerRightButton=panel.querySelector('#cockpit-steer-right');
+      const triggerSteering=(direction)=>{
+        if(!practicalState.active||practicalState.onFoot||practicalState.parked)return;
+        practicalState.steerTarget=direction;
+        practicalState.steer=direction*.72;
+        if(practicalState.steerResetTimer)clearTimeout(practicalState.steerResetTimer);
+        practicalState.steerResetTimer=setTimeout(()=>{
+          if(practicalState.active){practicalState.steerTarget=0;}
+          practicalState.steerResetTimer=null;
+        },420);
+      };
+      [[steerLeftButton,-1],[steerRightButton,1]].forEach(([button,direction])=>{
+        if(!button)return;
+        button.type='button';
+        button.addEventListener('click',event=>{
+          event.preventDefault();
+          event.stopPropagation();
+          triggerSteering(direction);
+        });
+        button.addEventListener('pointerdown',event=>{
+          if(event.pointerType==='touch')event.preventDefault();
+        },{passive:false});
+      });
       const driveCanvas=panel.querySelector('#road-cockpit-canvas');
       let swipeStart=null,swipeHandled=false;
       driveCanvas?.addEventListener('pointerdown',e=>{swipeStart={x:e.clientX,y:e.clientY,id:e.pointerId};swipeHandled=false;try{driveCanvas.setPointerCapture(e.pointerId);}catch(_){}},{passive:true});
