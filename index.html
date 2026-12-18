@@ -77,7 +77,6 @@
     #season-effects .season-decoration{position:absolute;pointer-events:none;user-select:none}
     #season-effects .season-sun{right:5vw;top:12vh;width:clamp(54px,9vw,100px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff9b8 0 25%,#fde047 45%,#f59e0b55 72%,transparent 74%);filter:drop-shadow(0 0 24px #facc15aa);animation:season-sun-pulse 4s ease-in-out infinite}
     @keyframes season-sun-pulse{50%{transform:scale(1.08);filter:drop-shadow(0 0 34px #facc15cc)}}
-    #season-effects .season-snowman{right:clamp(10px,3vw,42px);bottom:76px;font-size:clamp(42px,7vw,76px);filter:drop-shadow(0 4px 5px #0f172a33)}
     #season-effects .season-banner{position:absolute;top:76px;right:12px;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.04em;background:#ffffffb8;border:1px solid #ffffffaa;backdrop-filter:blur(8px);color:#334155}
     #app-shell.season-winter{--season-page-bg:linear-gradient(180deg,#dbeafe 0%,#eff6ff 38%,#f8fafc 100%)}
     #app-shell.season-spring{--season-page-bg:linear-gradient(180deg,#fce7f3 0%,#f0fdf4 48%,#fff7ed 100%)}
@@ -92,6 +91,7 @@
     #app-shell.season-summer header,#app-shell.season-summer nav{border-color:#86efac}
     #app-shell.season-autumn header,#app-shell.season-autumn nav{border-color:#fdba74}
     @media(prefers-reduced-motion:reduce){#season-effects .season-particle,#season-effects .season-sun{animation:none!important}}
+    .snowman-figure{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:86px;height:126px;flex:none;filter:drop-shadow(0 4px 3px #0f172a22);user-select:none}.snowman-head{position:relative;z-index:2;width:43px;height:39px;border-radius:50%;background:var(--snow-color);border:2px solid #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:10px;color:#334155}.snowman-eyes{position:absolute;top:8px;white-space:pre;font-size:9px;letter-spacing:1px}.snowman-nose{position:absolute;top:16px;font-size:10px}.snowman-smile{position:absolute;bottom:2px;font-size:15px}.snowman-body{margin-top:-2px;width:65px;height:65px;border-radius:50%;background:var(--snow-color);border:2px solid #cbd5e1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#475569;font-size:8px}.snowman-scarf{position:absolute;top:40px;width:48px;height:8px;border-radius:8px;background:var(--scarf-color);z-index:3}.snowman-hat{height:24px;font-size:22px;line-height:24px;z-index:4}.snowman-extra{position:absolute;right:-2px;bottom:22px;font-size:21px;z-index:4}.snowman-placement-board{position:relative;height:390px;overflow:hidden;border:2px solid #bae6fd;border-radius:24px;background:radial-gradient(ellipse at 50% 100%,#dbeafe 0,#eff6ff 45%,#f8fafc 100%);touch-action:pan-y}.snowman-placement-board:before{content:'❄  ✻   ❄      ✻   ❄';position:absolute;top:12px;left:0;right:0;text-align:center;color:#7dd3fc;letter-spacing:18px;pointer-events:none}.snowman-placement-item{position:absolute;z-index:2;transform:translate(-50%,-50%);cursor:grab;touch-action:none}.snowman-placement-item:active{cursor:grabbing}.snowman-placement-item.selected{filter:drop-shadow(0 0 8px #38bdf8)}
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-200 selection:text-emerald-950">
@@ -334,7 +334,7 @@
         const drift=((i%2?1:-1)*(18+(i%5)*9))+'px',opacity=season==='winter'?.45+(i%5)*.1:.42+(i%4)*.12;
         return '<span class="season-particle" style="--x:'+x+';--size:'+size+';--duration:'+duration+';--delay:'+delay+';--drift:'+drift+';--opacity:'+opacity+'">'+set[season][i%set[season].length]+'</span>';
       }).join('');
-      const decoration=season==='winter'?'<span class="season-decoration season-snowman">☃️</span>':season==='summer'?'<span class="season-decoration season-sun"></span>':'';
+      const decoration=season==='summer'?'<span class="season-decoration season-sun"></span>':'';
       effects.innerHTML='<div class="season-sky-glow"></div>'+particles+decoration+'<span class="season-decoration season-banner">'+labels[season]+'</span>';
       effects.dataset.season=season;
     }
@@ -2931,6 +2931,7 @@
               `).join('')}
             </div>
           `}
+          <section class="glass-card rounded-3xl border border-sky-200 p-4 space-y-3"><div class="flex items-center justify-between"><h3 class="font-black text-sky-950">🎒 눈사람 가방</h3><span class="text-xs font-bold text-slate-500">${(u.home.snowmen||[]).length}개</span></div><p class="text-[11px] text-slate-500">완성한 눈사람을 선택하면 나만의 정원에서 원하는 위치에 자유롭게 배치할 수 있어요.</p><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${(u.home.snowmen||[]).map((item,idx)=>`<button onclick="openSnowmanEditor('${item.id}')" class="rounded-2xl border border-sky-200 bg-sky-50 p-3 text-center"><div class="text-3xl">☃️</div><div class="mt-1 truncate text-xs font-black text-slate-800">${escapeProfileText(item.name||('눈사람 '+(idx+1)))}</div><div class="mt-1 text-[10px] font-bold text-sky-700">눌러서 꾸미기·배치</div></button>`).join('')||'<p class="col-span-full rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">눈사람 공방에서 눈사람을 완성하면 이곳에 보관됩니다.</p>'}</div><button onclick="selectMiniGame('snowman');switchMainTab('minigames')" class="rounded-xl bg-sky-100 px-3 py-2 text-xs font-black text-sky-800">☃️ 눈사람 공방으로 가기</button></section>
         </div>
       `;
     }
@@ -5616,43 +5617,52 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     }
 
 
-    let snowmanBuildState = { body:false, head:false, face:false, accessory:false };
-    function initSnowmanMaker(stage){
-      const home=currentUser.home=currentUser.home||{};
-      const owned=Array.isArray(home.snowmen)?home.snowmen:[];
-      const placed=home.mainSnowmanDecorId||'';
-      snowmanBuildState={body:false,head:false,face:false,accessory:false};
-      stage.innerHTML='<div class="mx-auto max-w-lg space-y-4 text-center"><div class="rounded-3xl bg-gradient-to-b from-sky-100 via-blue-50 to-white p-5 border border-sky-200"><div class="text-5xl">❄️ ☃️ ❄️</div><h3 class="mt-2 text-xl font-black text-sky-950">눈사람 만들기</h3><p class="mt-1 text-xs text-slate-600">눈덩이를 쌓고 얼굴과 장식을 골라 나만의 눈사람을 완성하세요. ⚡10</p><div id="snowman-preview" class="my-4 rounded-2xl bg-white/70 p-5 text-7xl">❄️</div><div class="grid grid-cols-2 gap-2 text-sm"><button onclick="snowmanBuildPart(\'body\')" class="rounded-xl border bg-white p-3 font-bold">① 몸통 만들기</button><button onclick="snowmanBuildPart(\'head\')" class="rounded-xl border bg-white p-3 font-bold">② 머리 올리기</button><button onclick="snowmanBuildPart(\'face\')" class="rounded-xl border bg-white p-3 font-bold">③ 얼굴 꾸미기</button><button onclick="snowmanBuildPart(\'accessory\')" class="rounded-xl border bg-white p-3 font-bold">④ 목도리 두르기</button></div><p id="snowman-build-status" class="text-xs font-bold text-sky-800">네 단계를 모두 완성하면 눈사람이 보관됩니다.</p><button onclick="finishSnowmanBuild()" class="btn-gradient w-full rounded-xl py-3 font-black">☃️ 눈사람 완성하기</button></div><section class="rounded-2xl border bg-white p-4 text-left"><h4 class="font-black text-slate-800">내가 만든 눈사람 ('+owned.length+'개)</h4><div class="mt-2 space-y-2">'+(owned.map((x,i)=>'<div class="flex items-center justify-between gap-2 rounded-xl bg-sky-50 p-2"><span class="text-sm font-bold">☃️ '+escapeProfileText(x.name||('눈사람 '+(i+1)))+'</span><span class="text-xs text-slate-500">'+(placed===x.id?'메인 장식 중':'보관 중')+'</span><button onclick="setMainSnowmanDecoration(\''+x.id+'\')" class="rounded-lg bg-sky-600 px-2 py-1 text-[10px] font-bold text-white">메인 장식</button></div>').join('')||'<p class="text-xs text-slate-500">아직 만든 눈사람이 없습니다.</p>')+'</div></section></div>';
+
+    let snowmanDraft={color:'white',hat:'none',eyes:'classic',nose:'carrot',scarf:'red',extra:'twig'};
+    let snowmanDragState=null;
+    function snowmanFigureHtml(item,extraClass){
+      const d=item&&item.design||{},colors={white:'#f8fafc',blue:'#bfdbfe',pink:'#fbcfe8',mint:'#bbf7d0'},hats={none:'',top:'🎩',santa:'🎅',beret:'🧢',flower:'🌸'},eyes={classic:'●　●',heart:'♥　♥',star:'★　★',sleepy:'－　－'},noses={carrot:'🥕',berry:'🍓',orange:'🟠'},scarves={red:'#ef4444',blue:'#2563eb',green:'#16a34a',rainbow:'linear-gradient(90deg,#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7)'},extras={twig:'🪵',broom:'🧹',gift:'🎁',none:''};
+      return '<div class="snowman-figure '+(extraClass||'')+'" style="--snow-color:'+(colors[d.color]||colors.white)+';--scarf-color:'+(scarves[d.scarf]||scarves.red)+'"><div class="snowman-hat">'+(hats[d.hat]??'')+'</div><div class="snowman-head"><span class="snowman-eyes">'+(eyes[d.eyes]||eyes.classic)+'</span><span class="snowman-nose">'+(noses[d.nose]||noses.carrot)+'</span><span class="snowman-smile">⌣</span></div><div class="snowman-body"><span>●</span><span>●</span><span>●</span></div><div class="snowman-scarf"></div><div class="snowman-extra">'+(extras[d.extra]??'')+'</div></div>';
     }
-    function snowmanBuildPart(part){
-      if(!snowmanBuildState||!(part in snowmanBuildState))return;
-      snowmanBuildState[part]=true;
-      const st=snowmanBuildState,preview=document.getElementById('snowman-preview');
-      if(preview)preview.textContent=st.body?(st.head?(st.face?(st.accessory?'☃️':'⛄'):'⛄'):'🫧'):'❄️';
-      const status=document.getElementById('snowman-build-status');
-      if(status)status.textContent='완성 단계: '+Object.values(st).filter(Boolean).length+'/4';
+    function updateSnowmanDraft(){
+      ['color','hat','eyes','nose','scarf','extra'].forEach(k=>{const e=document.getElementById('snowman-'+k);if(e)snowmanDraft[k]=e.value;});
+      const p=document.getElementById('snowman-draft-preview');if(p)p.innerHTML=snowmanFigureHtml({design:snowmanDraft});
+    }
+    function initSnowmanMaker(stage){
+      const home=currentUser.home=currentUser.home||{},owned=Array.isArray(home.snowmen)?home.snowmen:[];
+      snowmanDraft={color:'white',hat:'none',eyes:'classic',nose:'carrot',scarf:'red',extra:'twig'};
+      const opt=(id,label,items)=>'<label class="block text-left"><span class="mb-1 block text-[11px] font-bold text-slate-600">'+label+'</span><select id="snowman-'+id+'" onchange="updateSnowmanDraft()" class="w-full rounded-xl border border-sky-200 bg-white px-3 py-2 text-sm">'+items.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select></label>';
+      stage.innerHTML='<div class="mx-auto max-w-2xl space-y-4"><section class="rounded-3xl border border-sky-200 bg-gradient-to-b from-sky-100 to-white p-4 text-center"><div class="text-4xl">❄️ ☃️ ❄️</div><h3 class="mt-1 text-xl font-black text-sky-950">나만의 눈사람 공방</h3><p class="mt-1 text-xs text-slate-600">색상·모자·표정·코·목도리·소품을 골라 개성 있는 눈사람을 만드세요. 완성하면 🎒 가방에 보관됩니다. ⚡10</p><div id="snowman-draft-preview" class="my-3 flex min-h-[190px] items-center justify-center rounded-2xl bg-white/80 p-4">'+snowmanFigureHtml({design:snowmanDraft})+'</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+opt('color','눈사람 색상',[['white','순백색'],['blue','아이스 블루'],['pink','벚꽃 분홍'],['mint','민트']])+opt('hat','모자',[['none','모자 없음'],['top','마술사 모자'],['santa','산타 모자'],['beret','베레모'],['flower','꽃 장식']])+opt('eyes','눈 모양',[['classic','동그란 눈'],['heart','하트 눈'],['star','별 눈'],['sleepy','졸린 눈']])+opt('nose','코 모양',[['carrot','당근 코'],['berry','딸기 코'],['orange','동그란 코']])+opt('scarf','목도리',[['red','빨간 목도리'],['blue','파란 목도리'],['green','초록 목도리'],['rainbow','무지개 목도리']])+opt('extra','손에 든 소품',[['twig','나뭇가지'],['broom','빗자루'],['gift','선물 상자'],['none','소품 없음']])+'</div><label class="mt-3 block text-left"><span class="mb-1 block text-[11px] font-bold text-slate-600">눈사람 이름</span><input id="snowman-name" maxlength="18" placeholder="예: 별빛 산타 눈사람" class="w-full rounded-xl border border-sky-200 bg-white px-3 py-2 text-sm"></label><button onclick="finishSnowmanBuild()" class="btn-gradient mt-3 w-full rounded-xl py-3 font-black">☃️ 눈사람 완성하고 가방에 넣기</button></section><section class="rounded-3xl border border-slate-200 bg-white p-4"><div class="flex items-center justify-between"><h4 class="font-black text-slate-900">🎒 내 눈사람 가방</h4><span class="text-xs font-bold text-slate-500">'+owned.length+'개 보관 중</span></div><p class="mt-1 text-[11px] text-slate-500">완성된 눈사람을 누르면 원하는 위치에 자유롭게 배치할 수 있어요.</p><div class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">'+(owned.map((x,i)=>'<button onclick="openSnowmanEditor(\''+x.id+'\')" class="rounded-2xl border border-sky-200 bg-sky-50 p-3 text-center"><div class="flex min-h-[95px] items-center justify-center">'+snowmanFigureHtml(x)+'</div><div class="mt-2 truncate text-xs font-black text-slate-800">'+escapeProfileText(x.name||('눈사람 '+(i+1)))+'</div><div class="mt-1 text-[10px] font-bold text-sky-700">눌러서 자유 배치 →</div></button>').join('')||'<p class="col-span-full rounded-xl bg-slate-50 p-5 text-center text-xs text-slate-500">아직 완성한 눈사람이 없습니다.</p>')+'</div></section></div>';
     }
     function finishSnowmanBuild(){
-      if(!Object.values(snowmanBuildState).every(Boolean))return showToast('몸통, 머리, 얼굴, 목도리를 모두 완성해 주세요.','amber');
-      if(!consumeStamina(10,'눈사람 만들기'))return;
-      currentUser.home=currentUser.home||{};
-      if(!Array.isArray(currentUser.home.snowmen))currentUser.home.snowmen=[];
-      const id='snowman_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
-      currentUser.home.snowmen.push({id:id,name:'겨울 눈사람 '+(currentUser.home.snowmen.length+1),createdAt:Date.now()});
-      currentUser.home.mainSnowmanDecorId=id;
-      saveCurrentUser();
-      showToast('☃️ 눈사람을 완성해 메인 광장에 장식했어요!','emerald');
-      renderMinigamesView();
+      updateSnowmanDraft();if(!consumeStamina(10,'눈사람 만들기'))return;
+      currentUser.home=currentUser.home||{};if(!Array.isArray(currentUser.home.snowmen))currentUser.home.snowmen=[];
+      const id='snowman_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name=(document.getElementById('snowman-name')?.value||'나만의 눈사람 '+(currentUser.home.snowmen.length+1)).trim().slice(0,18);
+      currentUser.home.snowmen.push({id,name,design:{...snowmanDraft},x:50,y:55,placed:false,createdAt:Date.now()});saveCurrentUser();showToast('☃️ 개성 있는 눈사람을 가방에 보관했어요!','emerald');renderMinigamesView();
     }
-    function setMainSnowmanDecoration(id){
-      currentUser.home=currentUser.home||{};
-      const list=Array.isArray(currentUser.home.snowmen)?currentUser.home.snowmen:[];
-      if(id&&!list.some(x=>x.id===id))return;
-      currentUser.home.mainSnowmanDecorId=id||'';
-      saveCurrentUser();
-      showToast(id?'☃️ 메인 광장에 눈사람을 장식했어요.':'메인 광장 장식을 해제했어요.','emerald');
-      renderRankingView();
+    function openSnowmanEditor(id){
+      if(!(currentUser?.home?.snowmen||[]).some(x=>x.id===id))return;
+      activeMiniGame='snowman';switchMainTab('minigames');renderMinigamesView();renderSnowmanEditor(id);
     }
+    function renderSnowmanEditor(id){
+      const stage=document.getElementById('minigame-stage'),home=currentUser.home=currentUser.home||{},list=Array.isArray(home.snowmen)?home.snowmen:[],chosen=list.find(x=>x.id===id);
+      if(!stage||!chosen)return;if(!Number.isFinite(Number(chosen.x)))chosen.x=50;if(!Number.isFinite(Number(chosen.y)))chosen.y=55;
+      const others=list.filter(x=>x.placed&&x.id!==id);
+      stage.innerHTML='<div class="mx-auto max-w-2xl space-y-3"><div class="flex items-center justify-between gap-2"><div><h3 class="text-lg font-black text-sky-950">☃️ 눈사람 자유 배치</h3><p class="text-[11px] text-slate-500">바닥을 누르거나 눈사람을 손가락으로 끌어 원하는 곳에 놓으세요.</p></div><button onclick="initSnowmanMaker(document.getElementById(\'minigame-stage\'))" class="rounded-xl border bg-white px-3 py-2 text-xs font-bold">🎒 가방</button></div><div id="snowman-placement-board" class="snowman-placement-board" onpointerdown="placeSnowmanAt(event,\''+id+'\')" onpointermove="moveSnowmanDrag(event)" onpointerup="endSnowmanDrag()" onpointercancel="endSnowmanDrag()">'+others.map(x=>'<div class="snowman-placement-item" data-snowman-id="'+x.id+'" style="left:'+Math.max(3,Math.min(97,Number(x.x)||50))+'%;top:'+Math.max(8,Math.min(88,Number(x.y)||55))+'%" onpointerdown="startSnowmanDrag(event,\''+x.id+'\')">'+snowmanFigureHtml(x)+'</div>').join('')+'<div id="snowman-selected-item" class="snowman-placement-item selected" data-snowman-id="'+id+'" style="left:'+Math.max(3,Math.min(97,Number(chosen.x)||50))+'%;top:'+Math.max(8,Math.min(88,Number(chosen.y)||55))+'%" onpointerdown="startSnowmanDrag(event,\''+id+'\')">'+snowmanFigureHtml(chosen)+'</div><div class="pointer-events-none absolute bottom-2 left-0 right-0 text-center text-[10px] font-bold text-sky-800/70">눈 내리는 나만의 정원 · 자유 배치</div></div><div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-white p-3"><div><div class="text-sm font-black text-slate-800">'+escapeProfileText(chosen.name)+'</div><div class="text-[10px] text-slate-500">위치: '+Math.round(chosen.x)+'% · '+Math.round(chosen.y)+'%</div></div><button onclick="saveSnowmanPlacement(\''+id+'\')" class="btn-gradient rounded-xl px-4 py-2 text-xs font-black">위치 저장</button></div><p class="text-[11px] text-slate-500">다른 눈사람도 가방에서 선택해 같은 공간에 추가할 수 있습니다.</p></div>';
+    }
+    function snowmanBoardPosition(e){const b=document.getElementById('snowman-placement-board');if(!b)return null;const r=b.getBoundingClientRect();return{x:Math.max(3,Math.min(97,(e.clientX-r.left)/r.width*100)),y:Math.max(8,Math.min(88,(e.clientY-r.top)/r.height*100))};}
+    function placeSnowmanAt(e,id){
+      if(e.target.closest&&e.target.closest('.snowman-placement-item'))return;const p=snowmanBoardPosition(e),item=(currentUser.home.snowmen||[]).find(x=>x.id===id);if(!p||!item)return;
+      item.x=p.x;item.y=p.y;item.placed=true;const el=document.getElementById('snowman-selected-item');if(el){el.style.left=p.x+'%';el.style.top=p.y+'%';}
+    }
+    function startSnowmanDrag(e,id){e.stopPropagation();if(!(currentUser.home.snowmen||[]).some(x=>x.id===id))return;snowmanDragState={id};try{e.currentTarget.setPointerCapture(e.pointerId);}catch(err){}}
+    function moveSnowmanDrag(e){
+      if(!snowmanDragState)return;const p=snowmanBoardPosition(e),item=(currentUser.home.snowmen||[]).find(x=>x.id===snowmanDragState.id);if(!p||!item)return;
+      item.x=p.x;item.y=p.y;item.placed=true;const el=document.querySelector('[data-snowman-id="'+snowmanDragState.id+'"]');if(el){el.style.left=p.x+'%';el.style.top=p.y+'%';}
+    }
+    function endSnowmanDrag(){if(!snowmanDragState)return;snowmanDragState=null;saveCurrentUser();}
+    function saveSnowmanPlacement(id){const item=(currentUser.home.snowmen||[]).find(x=>x.id===id);if(!item)return;item.placed=true;saveCurrentUser();showToast('눈사람 위치를 저장했어요.','emerald');renderSnowmanEditor(id);}
+
 
     function renderActiveMiniGame() {
       const stage = document.getElementById('minigame-stage');
@@ -8004,7 +8014,6 @@ const STUDENT_QUIZ_BANK=[
             </div>
           </div>
 
-          \${(() => { const h=u.home||{}; const snowmen=Array.isArray(h.snowmen)?h.snowmen:[]; const chosen=snowmen.find(x=>x.id===h.mainSnowmanDecorId); return chosen ? '<div class="glass-card rounded-3xl border-2 border-sky-200 bg-gradient-to-b from-sky-100 to-white p-4 text-center"><div class="text-xs font-black text-sky-900">❄️ 메인 광장 겨울 장식</div><div class="my-2 text-6xl">☃️</div><div class="text-sm font-black text-sky-950">'+escapeProfileText(chosen.name||'나만의 눈사람')+'</div><button onclick="setMainSnowmanDecoration(&quot;&quot;)" class="mt-2 rounded-lg bg-white px-3 py-1.5 text-[10px] font-bold text-slate-600 border">장식 해제</button></div>' : ''; })()}
           <!-- Emerald Town Advertisement Slot -->
           <div class="glass-card rounded-3xl p-4 border border-dashed border-sky-300 bg-gradient-to-r from-sky-50 to-emerald-50 text-center space-y-1">
             <div class="text-[10px] font-black tracking-[0.2em] text-sky-700">EMERALD TOWN · AD SPACE</div>
