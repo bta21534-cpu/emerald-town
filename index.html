@@ -4923,7 +4923,7 @@ async function buildRoad3D(canvas,st){
  if(!threeModulePromise)threeModulePromise=import('https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js');
  const T=await threeModulePromise,mobile3D=window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;const gl=canvas.getContext('webgl2',{alpha:false,antialias:!mobile3D,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:!mobile3D,powerPreference:'high-performance'});if(!gl)throw new Error('이 기기에서 WebGL 3D 그래픽을 사용할 수 없습니다. 브라우저 하드웨어 가속을 확인해 주세요.');const R=new T.WebGLRenderer({canvas,context:gl,antialias:!mobile3D,alpha:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});R.setPixelRatio(Math.min(window.devicePixelRatio||1,mobile3D?.95:1.25));R.shadowMap.enabled=false;R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
  const S=new T.Scene(),C=new T.OrthographicCamera(-20,20,20,-20,.1,700);C.position.set(0,34,11.2);C.up.set(0,0,-1);C.lookAt(0,0,3);
- const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.82}),asphalt=mat('#343a40'),white=mat('#f0e8d2'),grass=mat('#65864d'),water=mat('#187fa7'),glass=new T.MeshStandardMaterial({color:'#8bbdca',roughness:.22}),body=mat(currentUser?.equippedCar?.paintColor||'#dce4e8');
+ const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.82}),asphalt=mat('#343a40'),white=mat('#f0e8d2'),grass=mat('#65864d'),water=mat('#187fa7'),glass=new T.MeshStandardMaterial({color:'#8bbdca',roughness:.22}),body=mat((st.vehicle||currentUser?.equippedCar)?.paintColor||'#dce4e8');
  S.background=new T.Color('#8cc8e6');S.fog=new T.Fog('#b7d5df',100,420);S.add(new T.HemisphereLight(0xe4f5ff,0x53624d,2.1));const sun=new T.DirectionalLight(0xffedcf,2.2);sun.position.set(-25,55,20);sun.castShadow=!mobile3D;S.add(sun);
  const G=new T.Group();S.add(G);const box=(x,y,z,a,b,c,m,parent=G)=>{const o=new T.Mesh(new T.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
  const roadWidth=30;const road=new T.Mesh(new T.PlaneGeometry(roadWidth,520),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.03,-220);G.add(road);
@@ -7526,11 +7526,14 @@ const STUDENT_QUIZ_BANK=[
     function adjustRoadCameraZoom(delta){if(!practicalState.active)return;practicalState.cameraZoom=Math.max(.55,Math.min(1.8,(practicalState.cameraZoom||1)+delta));}
     function setRoadCameraYaw(delta){if(!practicalState.active)return;practicalState.cameraYaw=(practicalState.cameraYaw||0)+delta;}
     function resetRoadCamera(){if(!practicalState.active)return;practicalState.cameraPanX=0;practicalState.cameraPanY=0;practicalState.cameraZoom=1;practicalState.cameraYaw=0;}
+    function drawDrivingCanvasTopFallback(canvas,state){
+      if(!canvas)return;const w=Math.max(320,Math.floor(canvas.clientWidth||360)),h=Math.max(240,Math.floor(canvas.clientHeight||420));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const c=canvas.getContext('2d');c.fillStyle='#66865a';c.fillRect(0,0,w,h);c.fillStyle='#aeb5b3';c.fillRect(w*.08,0,w*.84,h);c.fillStyle='#343a40';c.fillRect(w*.16,0,w*.68,h);c.strokeStyle='#f2e9ce';c.lineWidth=3;c.setLineDash([18,18]);c.beginPath();c.moveTo(w*.5,0);c.lineTo(w*.5,h);c.stroke();c.setLineDash([]);c.strokeStyle='#f8fafc';c.lineWidth=4;c.beginPath();c.moveTo(w*.17,0);c.lineTo(w*.17,h);c.moveTo(w*.83,0);c.lineTo(w*.83,h);c.stroke();const x=w*.5+Math.max(-.3,Math.min(.3,(state.worldX||0)/58))*(w*.27);const car=state.vehicle||currentUser?.equippedCar||{};const col=car.paintColor||'#dce4e8';c.save();c.translate(x,h*.72);c.rotate(-(state.heading||0));c.fillStyle='#101820';c.fillRect(-w*.055,-h*.075,w*.11,h*.15);c.fillStyle=col;c.fillRect(-w*.043,-h*.068,w*.086,h*.136);c.fillStyle='#9ed8e8';c.fillRect(-w*.032,-h*.045,w*.064,h*.04);c.fillStyle='#ef4444';c.fillRect(-w*.033,h*.045,w*.022,h*.012);c.fillRect(w*.011,h*.045,w*.022,h*.012);c.restore();c.fillStyle='rgba(8,17,28,.82)';c.fillRect(10,10,145,36);c.fillStyle='#fff';c.font='bold 14px system-ui';c.fillText((car.name||'차량')+' · '+Math.round(Math.abs(state.speed||0))+' km/h',18,33);
+    }
     function drawDrivingCanvas(canvas,state){
       if(!canvas)return;
-      // Use the 3D WebGL world on mobile too; fall back to 2D only if WebGL fails.
+      // Always retain a top-down view, including devices where WebGL is unavailable.
       if(canvas.dataset.threeFailed){
-        drawDrivingCanvasFallback(canvas,state);
+        drawDrivingCanvasTopFallback(canvas,state);
         return;
       }
       drawDrivingCanvas3D(canvas,state);
