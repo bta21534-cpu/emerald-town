@@ -129,18 +129,9 @@
 .snowman-material-glove{width:17px;height:19px;border-radius:8px 8px 5px 5px;background:#dc2626;border:1px solid #991b1b}
     .snowman-build-board{position:relative;height:310px;overflow:hidden;border:2px dashed #7dd3fc;border-radius:20px;background:linear-gradient(180deg,#e0f2fe,#f8fafc 75%,#dbeafe);touch-action:none}
   
-    .plaza-snow-scene{position:relative;overflow:hidden;min-height:286px;border:1px solid #bae6fd;border-radius:24px;background:linear-gradient(180deg,#dff4ff 0%,#f5fbff 60%,#e8f7ee 61%,#d1eadb 100%);box-shadow:inset 0 -18px 0 #c5e4d3}
-    .plaza-snow-scene:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 12% 18%,#fff 0 2px,transparent 3px),radial-gradient(circle at 32% 36%,#fff 0 2px,transparent 3px),radial-gradient(circle at 73% 16%,#fff 0 2px,transparent 3px),radial-gradient(circle at 88% 40%,#fff 0 2px,transparent 3px);background-size:95px 75px;opacity:.9;pointer-events:none}
-    .plaza-snowman-grid{position:relative!important;z-index:5!important;display:grid!important;visibility:visible!important;opacity:1!important;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:108px;gap:5px 2px;padding:39px 8px 13px;min-height:270px}.plaza-snowman{visibility:visible!important;opacity:1!important;display:flex!important;position:relative!important;z-index:6!important;min-height:108px}.plaza-snowman .plaza-snowman-body{visibility:visible!important;opacity:1!important}
-    .plaza-snowman{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;height:108px;line-height:1;filter:drop-shadow(0 5px 4px #64748b35)}
-    .plaza-snowman .plaza-snowman-top{position:relative;z-index:3;font-size:19px;height:19px;margin-bottom:-3px;filter:drop-shadow(0 2px 1px #47556935)}
-    .plaza-snowman .plaza-snowman-body{position:relative;display:block;width:66px;height:82px;font-size:0;line-height:1;background:radial-gradient(ellipse at 32% 24%,#fff 0 16%,transparent 43%),radial-gradient(ellipse at 27% 58%,#fff 0 17%,transparent 45%),linear-gradient(110deg,#dce8ef 0%,#fff 28%,#f8fcff 68%,#cbd9e3 100%);clip-path:ellipse(47% 49% at 50% 53%);border-radius:50%}
-    .plaza-snowman .plaza-snowman-body:before{content:"";position:absolute;left:18px;top:1px;width:31px;height:31px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff 0 10%,#f8fcff 45%,#d5e1e9 100%);box-shadow:0 1px 2px #64748b45;z-index:2}
-    .plaza-snowman .plaza-snowman-body:after{content:"";position:absolute;left:29px;top:13px;width:4px;height:4px;border-radius:50%;background:#334155;box-shadow:9px 0 #334155,5px 8px 0 -1px #f59e0b,2px 17px 0 -1px #334155,8px 17px 0 -1px #334155,5px 23px 0 -1px #334155, -9px 35px 0 1px #fff, 10px 35px 0 1px #fff}
-    .plaza-snowman:nth-child(2n) .plaza-snowman-body{transform:rotate(3deg)}
-    .plaza-snowman:nth-child(3n) .plaza-snowman-body{transform:rotate(-3deg)}
-    .plaza-winter-tree{position:absolute;bottom:8px;font-size:38px;z-index:1;filter:drop-shadow(0 3px 2px #64748b25);opacity:.8}
-    @media(max-width:380px){.plaza-snowman-grid{padding-left:4px;padding-right:4px;gap:4px 0}.plaza-snowman .plaza-snowman-body{transform:scale(.9)}}
+    .plaza-snow-scene{position:relative;overflow:hidden;border:1px solid #bae6fd;border-radius:24px;background:#eaf6ff;box-shadow:0 8px 22px #64748b20}
+    .plaza-snow-scene img{display:block;width:100%;height:auto;object-fit:contain}
+
 </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-200 selection:text-emerald-950">
@@ -8124,19 +8115,8 @@ const STUDENT_QUIZ_BANK=[
 
           <section class="glass-card rounded-3xl p-4 space-y-3 border border-sky-200 bg-gradient-to-br from-white to-sky-50">
             <div class="flex items-center justify-between gap-2"><div><h3 class="text-base font-black text-sky-950">☃️ 에메랄드 타운 겨울 광장</h3><p class="text-[11px] text-slate-500">눈이 뭉쳐진 듯 자연스러운 눈사람들이 겨울 광장을 지키고 있어요.</p></div><span class="rounded-full bg-sky-100 px-3 py-1 text-[10px] font-black text-sky-800">WINTER PLAZA</span></div>
-            <div class="plaza-snow-scene" aria-label="눈사람들이 서로 겹치지 않게 줄지어 서 있는 귀여운 겨울 광장">
-              <span class="plaza-winter-tree" style="left:1%">🎄</span><span class="plaza-winter-tree" style="right:1%">🌲</span>
-              <div class="absolute left-0 right-0 top-3 z-10 text-center text-[10px] font-black tracking-widest text-sky-700/70">❄ 눈 내리는 겨울 광장 ❄</div>
-              <div class="plaza-snowman-grid">
-                <div class="plaza-snowman"><span class="plaza-snowman-top">🎀</span><span class="plaza-snowman-body">☃️</span></div>
-                <div class="plaza-snowman"><span class="plaza-snowman-top">🐻</span><span class="plaza-snowman-body">⛄</span></div>
-                <div class="plaza-snowman"><span class="plaza-snowman-top">🎅</span><span class="plaza-snowman-body">☃️</span></div>
-                <div class="plaza-snowman"><span class="plaza-snowman-top">🌸</span><span class="plaza-snowman-body">⛄</span></div>
-                <div class="plaza-snowman"><span class="plaza-snowman-top">👑</span><span class="plaza-snowman-body">☃️</span></div>
-                <div class="plaza-snowman"><span class="plaza-snowman-top">🦌</span><span class="plaza-snowman-body">⛄</span></div>
-                <div class="plaza-snowman"><span class="plaza-snowman-top">🐱</span><span class="plaza-snowman-body">☃️</span></div>
-                <div class="plaza-snowman"><span class="plaza-snowman-top">🧢</span><span class="plaza-snowman-body">⛄</span></div>
-              </div>
+            <div class="plaza-snow-scene">
+              <img src="/winter-plaza.jpg" alt="원본 겨울 광장 이미지. 서로 다른 모자와 목도리로 꾸민 귀여운 눈사람 여덟 개가 눈 덮인 광장에 서 있는 모습" loading="eager" decoding="async">
             </div>
           </section>
 
