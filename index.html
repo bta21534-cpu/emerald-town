@@ -430,6 +430,47 @@
     const LOCAL_DB_KEY = 'emerald_town_50f_users_v3';
     const LOCAL_FEED_KEY = 'emerald_town_50f_feed_v1';
     const LOGIN_SESSION_KEY = 'emerald_town_50f_login_session_v1';
+    const LOGIN_COOKIE_KEY = 'emerald_town_50f_login_hint';
+
+    // Store only the nickname (never a password/token) in redundant durable browser stores.
+    function readRememberedNickname() {
+      try {
+        const local = localStorage.getItem(LOGIN_SESSION_KEY) || '';
+        if (local) return local;
+        const backup = localStorage.getItem('emerald_town_50f_remember_login_v1') || '';
+        if (backup && backup !== '1') return backup;
+      } catch (error) { console.warn('Local login marker read failed:', error); }
+      try {
+        const cookie = document.cookie.split('; ').find(item => item.startsWith(LOGIN_COOKIE_KEY + '='));
+        return cookie ? decodeURIComponent(cookie.slice(LOGIN_COOKIE_KEY.length + 1)) : '';
+      } catch (error) { return ''; }
+    }
+
+    function writeRememberedNickname(nickname) {
+      const value = String(nickname || '').trim();
+      if (!value) return false;
+      let stored = false;
+      try {
+        localStorage.setItem(LOGIN_SESSION_KEY, value);
+        localStorage.setItem('emerald_town_50f_remember_login_v1', value);
+        stored = true;
+      } catch (error) { console.warn('Local login marker write failed:', error); }
+      try {
+        document.cookie = LOGIN_COOKIE_KEY + '=' + encodeURIComponent(value) + '; max-age=31536000; path=/; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+        stored = stored || document.cookie.includes(LOGIN_COOKIE_KEY + '=');
+      } catch (error) { console.warn('Backup login cookie write failed:', error); }
+      return stored;
+    }
+
+    function clearRememberedNickname() {
+      try {
+        localStorage.removeItem(LOGIN_SESSION_KEY);
+        localStorage.removeItem('emerald_town_50f_remember_login_v1');
+      } catch (error) { console.warn('Local login marker clear failed:', error); }
+      try {
+        document.cookie = LOGIN_COOKIE_KEY + '=; max-age=0; path=/; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+      } catch (error) { console.warn('Backup login cookie clear failed:', error); }
+    }
 
     let db = null;
     let auth = null;
@@ -742,9 +783,9 @@
 
     async function configurePersistentAuth() {
       const durableOptions = [
-        // Android browsers and installed webviews are often more reliable with local storage.
-        ['local', browserLocalPersistence],
-        ['indexedDB', indexedDBLocalPersistence]
+        // Prefer IndexedDB on mobile browsers; fall back to Firebase browser-local storage.
+        ['indexedDB', indexedDBLocalPersistence],
+        ['local', browserLocalPersistence]
       ];
       let lastError = null;
       for (const [mode, persistence] of durableOptions) {
@@ -1397,11 +1438,9 @@
         if (!fbUser) throw new Error('Firebase 계정 인증이 완료되지 않았습니다.');
         delete currentUser.password;
         currentUser.ownerUid = fbUser.uid;
-        try {
-          localStorage.setItem(LOGIN_SESSION_KEY, currentUser.nickname);
-          // Keep a redundant non-secret marker so browser storage diagnostics can recover the remembered account.
-          localStorage.setItem('emerald_town_50f_remember_login_v1', currentUser.nickname);
-        } catch (storageError) { console.warn('Remembered-login marker could not be stored:', storageError); }
+        if (!writeRememberedNickname(currentUser.nickname)) {
+          showToast('로그인 정보 저장이 제한된 상태입니다. 브라우저의 사이트 데이터 저장을 허용해 주세요.', 'amber');
+        }
         if (authPersistenceMode !== 'indexedDB' && authPersistenceMode !== 'local') showToast('이 브라우저에서는 로그인 유지 저장이 제한되어 앱을 닫으면 로그아웃될 수 있습니다. 브라우저 사이트 데이터 저장을 허용해 주세요.', 'amber');
         // Cache the authenticated profile, then open the main plaza immediately.
         loginStage = '메인 화면 전환';
@@ -1634,10 +1673,7 @@
     async function logoutUser() {
       clearActiveTimers();
       if (presenceHeartbeatTimer) { clearInterval(presenceHeartbeatTimer); presenceHeartbeatTimer = null; }
-      try {
-        localStorage.removeItem(LOGIN_SESSION_KEY);
-        localStorage.removeItem('emerald_town_50f_remember_login_v1');
-      } catch (storageError) {}
+      clearRememberedNickname();
       currentUser = null;
       townAudio.setScene('ambient');
       document.getElementById('app-shell').classList.add('hidden');
@@ -7914,83 +7950,66 @@ const STUDENT_QUIZ_BANK=[
       peelAppleStep,
       initAppleGame,
       switchGomokuMode,
-      initGomokuGame,
-      finishGoCount,
-      initChessGame,
-      initSudokuGame,
-      checkSudokuAnswer,
-      startShootingRound,
-      initSoccerGame,
-      shootPenalty,
-      setCasinoBet,
-      selectCasinoGame,
-      depositToBank,
-      depositMax80ToBank,
-      withdrawFromBank,
-      withdrawAllFromBank,
-      claimBankDailyInterest,
-      playSeaStory,
-      playSlotMachine,
-      startHorseRace,
-      buyScratchTicket,
-      playSpeedLottery,
-      startBlackjack,
-      bjHit,
-      bjStand,
-      playBaccarat,
-      playRoulette,
-      playPokerHand,
-      playHighLow,
-      playDiceGame,
-      selectJob,
-      workAtJob,
-      startStudentQuiz,
-      submitStudentQuiz,
-      claimDailyAttendance,
-      selectLobbyFloor,
-      relaxAtRooftop,
-      restAtFifthFloorRoom,
-      openAdoptModal,
-      confirmAdoptPet,
-      interactPet,
-      useLobbyFacility,
-      trainAtGym,
-      buyAndEatFloor3Food,
-      singAtKaraoke,
-      setMainFeedFilter,
-      sendQuickGiftFromMain,
-      openExternalPublishGuide,
-      buyStoreDecoration,
-      updateStoreRoomDimension,
-      finishStoreDecorPlacement,
-      startStoreDecorDrag,
-      moveStoreDecorDrag,
-      endStoreDecorDrag,
-      removeStoreDecorItem,
-      openStoreBranch,
-      updateStoreLevel
-    });
+      in    async function restoreRememberedLogin() {
+      // Firebase auth is checked first. If mobile storage restoration is temporarily
+      // unavailable, keep the saved local game session instead of showing a logout screen.
+      const rememberedNickname = readRememberedNickname();
+      if (!rememberedNickname) return false;
 
-    window.activateKartBoost=activateKartBoost;
-    window.startRoadCameraPan=startRoadCameraPan;window.moveRoadCameraPan=moveRoadCameraPan;window.endRoadCameraPan=endRoadCameraPan;window.adjustRoadCameraZoom=adjustRoadCameraZoom;window.setRoadCameraYaw=setRoadCameraYaw;window.resetRoadCamera=resetRoadCamera;
-
-    Object.assign(window,{closeRoadCockpit,toggleRoadPedalLayout,toggleRoadDrift});
-
-    async function restoreRememberedLogin() {
-      // Restore only when both the durable local nickname marker and Firebase email identity match.
-      // Firebase local persistence is initialized before this function is called.
-      if (!fbUser?.email) return;
-      let rememberedNickname = '';
-      try {
-        rememberedNickname = localStorage.getItem(LOGIN_SESSION_KEY) || '';
-        if (!rememberedNickname) {
-          const backupMarker = localStorage.getItem('emerald_town_50f_remember_login_v1') || '';
-          if (backupMarker && backupMarker !== '1') rememberedNickname = backupMarker;
+      if (fbUser?.email) {
+        const expectedEmail = nicknameAuthEmail(rememberedNickname);
+        if (String(fbUser.email).trim().toLowerCase() !== String(expectedEmail).trim().toLowerCase()) {
+          console.warn('Remembered nickname and Firebase identity do not match; preserving the marker without opening another account.');
+          return false;
         }
-      } catch (e) {}
-      if (!rememberedNickname) return;
-      const expectedEmail = nicknameAuthEmail(rememberedNickname);
-      if (String(fbUser.email).toLowerCase() !== String(expectedEmail).toLowerCase()) {
+      } else if (fbUser) {
+        // Never attach a saved member profile to an anonymous or unrelated Firebase identity.
+        return false;
+      }
+
+      try {
+        const localUsers = loadLocalUsers();
+        allServerUsersMap = { ...allServerUsersMap, ...localUsers };
+        let savedUser = findLocalUserByNickname(allServerUsersMap, rememberedNickname);
+        if (!savedUser && db && fbUser && firebaseModulesReady) {
+          const snap = await getDoc(getPlayerDocRef(rememberedNickname));
+          if (snap.exists()) savedUser = snap.data();
+        }
+        if (!savedUser) {
+          console.warn('Remembered account profile is not cached; keeping the login marker for a later retry.');
+          return false;
+        }
+        currentUser = migrateUserSchema({ ...savedUser });
+        checkMidnightStaminaReset(currentUser, false);
+        allServerUsersMap[currentUser.nickname] = currentUser;
+        saveLocalUsers(allServerUsersMap);
+        writeRememberedNickname(currentUser.nickname);
+        enterGameCenter(fbUser
+          ? \`다시 오신 것을 환영합니다, \${currentUser.nickname}님!\`
+          : \`\${currentUser.nickname}님, 저장된 세션으로 접속했습니다. 서버 연결을 복구하면 온라인 기능이 다시 동기화됩니다.\`);
+        if (fbUser) {
+          saveCurrentUser().catch(err => console.warn('Restored-session cloud sync warning:', err));
+          try { startRealtimeListeners(); }
+          catch (listenerError) { console.warn('Restored-session realtime listener warning:', listenerError); }
+        } else {
+          showToast('저장된 로그인 상태로 접속했습니다. 서버 기능을 사용하려면 인터넷 연결 후 다시 로그인해 주세요.', 'amber');
+        }
+        return true;
+      } catch (err) {
+        console.warn('Remembered login restore failed:', err);
+        const fallback = findLocalUserByNickname(loadLocalUsers(), rememberedNickname);
+        if (fallback) {
+          currentUser = migrateUserSchema({ ...fallback });
+          allServerUsersMap[currentUser.nickname] = currentUser;
+          enterGameCenter(\`\${currentUser.nickname}님, 저장된 세션으로 접속했습니다.\`);
+          showToast('회원 정보는 이 기기에 보존되어 있습니다. 서버 연결은 복구 중입니다.', 'amber');
+          return true;
+        }
+        return false;
+      }
+    }
+
+= String(expectedEmail).toLowerCase()) {
         try { localStorage.removeItem(LOGIN_SESSION_KEY); } catch (e) {}
         return;
       }
@@ -8025,14 +8044,18 @@ const STUDENT_QUIZ_BANK=[
       }
     }
 
-    // Initialize Firebase / Local Storage Backend on Load
+    // Initialize Firebase / Local Storage Backend on Load.
+    // A temporary Firebase startup failure must not discard a previously saved local session.
     firebaseInitPromise = initFirebaseBackend().then(async () => {
       try { await restoreRememberedLogin(); }
       catch (restoreError) { console.warn('Automatic login restore was skipped; manual login remains available:', restoreError); }
       return true;
-    }).catch(error => {
+    }).catch(async error => {
       console.error('Firebase startup initialization failed:', error);
-      throw error;
+      firebaseInitPromise = null;
+      try { await restoreRememberedLogin(); }
+      catch (restoreError) { console.warn('Offline remembered-session restore failed:', restoreError); }
+      return false;
     });
   </script>
 </body>
