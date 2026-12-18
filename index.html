@@ -6348,7 +6348,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               </div>
               <p id="roulette-msg" class="text-xs text-emerald-200 font-bold">원하는 컬러에 베팅하고 룰렛을 돌리세요!</p>
             </div>
-            ${renderCasinoBetControls()}
+            
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button onclick="playRoulette('red')" class="py-3 rounded-2xl bg-rose-600 text-white font-black text-xs">🔴 레드 · 2배</button>
               <button onclick="playRoulette('black')" class="py-3 rounded-2xl bg-slate-800 text-white font-black text-xs">⚫ 블랙 · 2배</button>
@@ -6358,6 +6358,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               <button onclick="playRoulette('low')" class="py-3 rounded-2xl bg-sky-700 text-white font-black text-xs">낮은 수 1~18 · 2배</button>
               <button onclick="playRoulette('high')" class="py-3 rounded-2xl bg-amber-600 text-white font-black text-xs">높은 수 19~36 · 2배</button>
             </div>
+            ${renderCasinoBetControls()}
             <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🎯 룰렛 당첨 족보 · 7종</b><div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2 text-xs">
               <div class="bg-white rounded-lg p-2">🔴 레드 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">⚫ 블랙 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">🟢 그린 0 <b class="text-emerald-700">36배 + 공동 잭팟</b></div><div class="bg-white rounded-lg p-2">홀수 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">짝수 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">낮은 수 1~18 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">높은 수 19~36 <b class="text-emerald-700">2배</b></div>
             </div><p class="text-[10px] text-slate-500 mt-2">0은 홀짝·고저 베팅에서 제외됩니다.</p></div>
@@ -6574,9 +6575,19 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     async function settleCasinoSharedPool(amount,isJackpot){
       const contribution=Math.max(0,Math.floor(Number(amount)||0));if(!db||!firebaseModulesReady)return 0;
       try{const ref=casinoPoolDocRef();return await runTransaction(db,async(tx)=>{
-        const snap=await tx.get(ref);const current=snap.exists()?Math.max(0,Number(snap.data().amount)||0):0;
-        if(isJackpot){tx.set(ref,{amount:0,updatedAt:Date.now(),lastWinner:currentUser?.nickname||'',lastPayout:current},{merge:true});casinoSharedPoolCache=0;return current;}
-        tx.set(ref,{amount:current+contribution,updatedAt:Date.now()},{merge:true});casinoSharedPoolCache=current+contribution;return 0;
+        const snap=await tx.get(ref);const data=snap.exists()?snap.data():{};
+        const current=Math.max(0,Number(data.amount)||0);
+        const lossRounds=Math.max(0,Number(data.lossRounds)||0);
+        if(isJackpot){
+          tx.set(ref,{amount:0,lossRounds:0,updatedAt:Date.now(),lastWinner:currentUser?.nickname||'',lastPayout:current,lastWinnerGame:activeCasinoGame},{merge:true});
+          casinoSharedPoolCache=0;return current;
+        }
+        if(contribution>0){
+          const next=current+contribution;
+          tx.set(ref,{amount:next,lossRounds:lossRounds+1,updatedAt:Date.now(),lastLossAmount:contribution},{merge:true});
+          casinoSharedPoolCache=next;
+        }
+        return 0;
       });}catch(e){console.warn('Shared jackpot pool update failed:',e);showToast('공동 잭팟 서버 적립에 실패했습니다.','rose');return 0;}
     }
     let casinoReelsBusy = false;
