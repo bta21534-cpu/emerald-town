@@ -1369,15 +1369,18 @@
           console.error('Main screen transition failed:', screenError);
           const authPanel = document.getElementById('auth-screen');
           const shell = document.getElementById('app-shell');
-          const home = document.getElementById('view-home');
+          const main = document.getElementById('view-ranking');
           if (authPanel) { authPanel.classList.add('hidden'); authPanel.style.setProperty('display','none','important'); }
           if (shell) { shell.classList.remove('hidden'); shell.style.setProperty('display','flex','important'); }
           document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
-          if (home) {
-            home.classList.remove('hidden');
-            home.innerHTML = '<section class="glass-card rounded-3xl p-6"><h2 class="text-xl font-black">에메랄드 타운 메인 광장</h2><p class="mt-2 text-sm">로그인되었습니다. 화면을 복구했습니다.</p><button class="btn-gradient mt-4 rounded-xl px-4 py-3" onclick="switchMainTab(\'profile\')">프로필 열기</button></section>';
+          if (main) {
+            main.classList.remove('hidden');
+            try { renderRankingView(); } catch (fallbackRenderError) {
+              console.error('Main plaza recovery render failed:', fallbackRenderError);
+              main.innerHTML = '<section class="glass-card rounded-3xl p-6"><h2 class="text-xl font-black">에메랄드 타운 메인 광장</h2><p class="mt-2 text-sm">로그인되었습니다. 메인 화면을 불러오는 중입니다.</p></section>';
+            }
           }
-          activeTab = 'home';
+          activeTab = 'ranking';
         }
         saveLocalUsers(allServerUsersMap);
         setLoginStatus('로그인에 성공했습니다. 메인 화면으로 이동했습니다.', 'success');
