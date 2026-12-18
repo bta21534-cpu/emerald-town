@@ -375,6 +375,9 @@
     let fbUser = null;
     // Prevent writes when a cloud profile could not be read; this protects existing member data.
     let cloudProfileWriteBlocked = false;
+    // A mismatched restored Firebase identity must not erase the locally remembered game session
+    // or be allowed to write to a different member's cloud profile.
+    let firebaseIdentityMismatch = false;
     let allServerUsersMap = {};
     let adminUsersSyncStatus = 'loading';
     let adminUsersSyncError = '';
@@ -412,7 +415,7 @@
     function requireVerifiedAdminSession() {
       // Keep the app's cached auth reference aligned with Firebase after mobile
       // background/foreground transitions. Never relax the server-side UID check.
-      if (auth?.currentUser && (!fbUser || fbUser.uid !== auth.currentUser.uid)) {
+      if (!firebaseIdentityMismatch && auth?.currentUser && (!fbUser || fbUser.uid !== auth.currentUser.uid)) {
         fbUser = auth.currentUser;
       }
       if (!isAdminUser(currentUser?.nickname)) {
@@ -1220,6 +1223,7 @@
       setLoginStatus('로그인 요청을 확인했습니다. 잠시만 기다려 주세요.');
       try {
         cloudProfileWriteBlocked = false;
+        firebaseIdentityMismatch = false;
         loginStage = 'Firebase 서버 연결';
         setLoginStatus('Firebase 서버 연결 단계입니다.');
         if (!firebaseInitPromise) firebaseInitPromise = initFirebaseBackend();
@@ -7966,12 +7970,18 @@ const STUDENT_QUIZ_BANK=[
       if (fbUser?.email) {
         const expectedEmail = nicknameAuthEmail(rememberedNickname);
         if (String(fbUser.email).trim().toLowerCase() !== String(expectedEmail).trim().toLowerCase()) {
-          console.warn('Remembered nickname and Firebase identity do not match; preserving the marker without opening another account.');
-          return false;
+          console.warn('Remembered nickname and Firebase identity do not match; restoring the local game session without cloud access.');
+          fbUser = null;
+          firebaseIdentityMismatch = true;
+          cloudProfileWriteBlocked = true;
         }
       } else if (fbUser) {
-        // Never attach a saved member profile to an anonymous or unrelated Firebase identity.
-        return false;
+        // Keep the remembered local game session, but never attach it to an anonymous
+        // or unrelated Firebase identity and never write its profile to that identity.
+        console.warn('An unrelated Firebase identity is active; restoring the local game session without cloud access.');
+        fbUser = null;
+        firebaseIdentityMismatch = true;
+        cloudProfileWriteBlocked = true;
       }
 
       try {
@@ -7993,14 +8003,16 @@ const STUDENT_QUIZ_BANK=[
         writeRememberedNickname(currentUser.nickname);
         const welcome = fbUser
           ? '다시 오신 것을 환영합니다, ' + currentUser.nickname + '님!'
-          : currentUser.nickname + '님, 저장된 세션으로 접속했습니다. 서버 연결을 복구하면 온라인 기능이 다시 동기화됩니다.';
+          : currentUser.nickname + '님, 저장된 로그인 상태를 복구했습니다. 서버 계정 확인이 필요해 온라인 지급·동기화 기능은 일시 중지되어 있습니다.';
         enterGameCenter(welcome);
         if (fbUser) {
           saveCurrentUser().catch(err => console.warn('Restored-session cloud sync warning:', err));
           try { startRealtimeListeners(); }
           catch (listenerError) { console.warn('Restored-session realtime listener warning:', listenerError); }
         } else {
-          showToast('저장된 로그인 상태로 접속했습니다. 서버 기능을 사용하려면 인터넷 연결 후 다시 로그인해 주세요.', 'amber');
+          showToast(firebaseIdentityMismatch
+            ? '저장된 게임 세션을 유지했습니다. 다른 Firebase 계정이 감지되어 서버 기능은 안전을 위해 중지했습니다. 관리자 계정으로 다시 로그인해 주세요.'
+            : '저장된 로그인 상태로 접속했습니다. 서버 기능을 사용하려면 인터넷 연결 후 다시 로그인해 주세요.', 'amber');
         }
         return true;
       } catch (err) {
