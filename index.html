@@ -70,13 +70,6 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-200 selection:text-emerald-950">
 
-  <!-- GLOBAL MUSIC CONTROL: visible on login and in-game screens -->
-  <div id="town-audio-control" class="fixed top-3 right-3 z-[120] flex items-center gap-2 rounded-full border border-emerald-200 bg-white/95 px-2 py-1.5 shadow-lg backdrop-blur">
-    <button id="town-audio-toggle" type="button" onclick="townAudio.toggle()" class="rounded-full bg-emerald-600 px-3 py-2 text-xs font-extrabold text-white" aria-pressed="false">♫ 음악 켜기</button>
-    <label for="town-audio-volume" class="sr-only">배경음악 음량</label>
-    <input id="town-audio-volume" type="range" min="0" max="70" value="22" class="w-16 accent-emerald-600" oninput="townAudio.setVolume(this.value / 100)" />
-  </div>
-
   <!-- TOAST MESSAGE BOX -->
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
 
@@ -302,107 +295,12 @@
     /*************************************************************************
      * ORIGINAL PROCEDURAL TOWN BGM — generated with Web Audio (no external files)
      *************************************************************************/
-    const townAudio = (() => {
-      let ctx = null, master = null, timer = null, playing = false;
-      let scene = 'ambient', step = 0, volume = 0.22;
-      const scenes = {
-        ambient: { scale:[261.63,293.66,329.63,392,440,523.25], chords:[[130.81,164.81,196],[110,130.81,164.81],[174.61,220,261.63],[196,246.94,293.66]], tempo:820 },
-        home: { scale:[261.63,329.63,392,440,523.25,587.33], chords:[[130.81,164.81,196],[110,130.81,164.81],[174.61,220,261.63],[196,246.94,293.66]], tempo:900 },
-        pets: { scale:[293.66,349.23,392,440,523.25,587.33], chords:[[146.83,174.61,220],[130.81,164.81,196],[174.61,220,261.63],[196,246.94,293.66]], tempo:760 },
-        cooking: { scale:[261.63,329.63,392,440,493.88,587.33], chords:[[130.81,164.81,196],[164.81,196,246.94],[174.61,220,261.63],[196,246.94,293.66]], tempo:680 },
-        driving: { scale:[293.66,329.63,369.99,440,493.88,587.33], chords:[[146.83,185,220],[110,146.83,185],[164.81,207.65,246.94],[196,246.94,293.66]], tempo:430 },
-        minigames: { scale:[329.63,392,440,523.25,587.33,659.25], chords:[[164.81,196,246.94],[130.81,164.81,196],[174.61,220,261.63],[196,246.94,293.66]], tempo:520 },
-        casino: { scale:[293.66,349.23,392,440,523.25,587.33], chords:[[146.83,174.61,220],[130.81,164.81,196],[174.61,220,261.63],[196,246.94,293.66]], tempo:560 }
-      };
-      function ensure() {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return false;
-        if (!ctx) {
-          ctx = new AC();
-          master = ctx.createGain();
-          master.gain.value = volume;
-          master.connect(ctx.destination);
-        }
-        return true;
-      }
-      function unlock() {
-        if (!ensure()) return false;
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        return true;
-      }
-      function note(freq, start, duration, peak, type='sine') {
-        if (!ctx || !master) return;
-        const osc = ctx.createOscillator(), gain = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), start + 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-        osc.connect(gain); gain.connect(master);
-        osc.start(start); osc.stop(start + duration + 0.03);
-      }
-      function tick() {
-        if (!playing || !ctx) return;
-        const cfg = scenes[scene] || scenes.ambient, t = ctx.currentTime + 0.04;
-        const chord = cfg.chords[Math.floor(step / 4) % cfg.chords.length];
-        if (step % 4 === 0) {
-          chord.forEach((hz, i) => note(hz, t, 3.0, 0.018 / (i + 1), 'sine'));
-          note(chord[0] / 2, t, 3.2, 0.014, 'sine');
-        }
-        const melody = cfg.scale[(step * 3 + Math.floor(step / 3)) % cfg.scale.length];
-        note(melody, t, scene === 'driving' ? 0.42 : 0.68, scene === 'driving' ? 0.035 : 0.025, 'sine');
-        if (step % 2 === 1) note(cfg.scale[(step + 2) % cfg.scale.length] * 2, t + 0.12, 0.28, 0.008, 'sine');
-        step++;
-      }
-      function start() {
-        if (!unlock()) return false;
-        if (playing) return true;
-        playing = true; step = 0; tick();
-        timer = window.setInterval(tick, (scenes[scene] || scenes.ambient).tempo);
-        mount();
-        return true;
-      }
-      function stop() {
-        playing = false;
-        if (timer) window.clearInterval(timer);
-        timer = null;
-        mount();
-      }
-      function setScene(nextScene) {
-        const key = String(nextScene || 'ambient').toLowerCase();
-        scene = key.includes('drive') ? 'driving' : (scenes[key] ? key : 'ambient');
-        if (playing) { stop(); start(); }
-      }
-      function setVolume(value) {
-        volume = Math.max(0, Math.min(0.7, Number(value) || 0));
-        if (master && ctx) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.08);
-      }
-      function mount() {
-        const button = document.getElementById('town-audio-toggle');
-        const slider = document.getElementById('town-audio-volume');
-        if (button) {
-          button.textContent = playing ? '♫ 음악 끄기' : '♫ 음악 켜기';
-          button.setAttribute('aria-pressed', String(playing));
-        }
-        if (slider && Number(slider.value) !== Math.round(volume * 100)) slider.value = String(Math.round(volume * 100));
-      }
-      function toggle() {
-        if (playing) stop();
-        else { unlock(); start(); }
-        return playing;
-      }
-      function sound(kind='tap') {
-        if (kind !== 'drive' || !ensure()) return;
-        const t = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
-        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(78, t);
-        osc.frequency.linearRampToValueAtTime(112, t + 0.18);
-        gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.linearRampToValueAtTime(0.045, t + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
-        osc.connect(gain); gain.connect(ctx.destination); osc.start(t); osc.stop(t + 0.26);
-      }
-      return { ensure, unlock, sound, start, stop, setScene, setVolume, mount, toggle, get enabled(){ return playing; } };
-    })();
+    const townAudio = Object.freeze({
+      ensure: () => false, unlock: () => false, sound: () => false,
+      start: () => false, stop: () => false, setScene: () => false,
+      setVolume: () => false, mount: () => false, toggle: () => false,
+      get enabled() { return false; }
+    });
 
     // Firebase is optional: the game and local login must still start if its CDN is unreachable.
     let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, setPersistence, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence;
@@ -1287,8 +1185,6 @@
 
     async function handleAuthSubmit(e) {
       e.preventDefault();
-      // Unlock audio synchronously during the user's login gesture; playback starts after entering the town.
-      try { townAudio.unlock(); } catch (audioError) { console.warn('Audio unlock deferred:', audioError); }
       const form = document.getElementById('login-form');
       const submitButton = form?.querySelector('button[type="submit"]');
       const nickname = document.getElementById('auth-nickname').value.trim();
@@ -1611,8 +1507,6 @@
     }
 
     function enterGameCenter(welcomeMsg) {
-      try { townAudio.mount(); townAudio.setScene('ambient'); townAudio.start(); }
-      catch (audioError) { console.warn('Town BGM could not start yet:', audioError); }
       const authScreen = document.getElementById('auth-screen');
       const appShell = document.getElementById('app-shell');
       const homeView = document.getElementById('view-home');
@@ -1726,7 +1620,14 @@
         ranking: renderRankingView,
         admin: renderAdminView
       };
-      if (renderers[tabName]) renderers[tabName]();
+      if (renderers[tabName]) {
+        try { renderers[tabName](); }
+        catch (renderError) {
+          console.error('Tab rendering failed:', tabName, renderError);
+          if (activeView) activeView.innerHTML = '<section class="glass-card rounded-2xl p-5 text-sm text-rose-700"><b>화면을 불러오지 못했습니다.</b><p class="mt-2">잠시 후 다시 메뉴를 눌러 주세요.</p></section>';
+          showToast('화면 전환 중 오류가 발생했습니다: ' + tabName, 'rose');
+        }
+      }
     }
 
     /*************************************************************************
@@ -2665,9 +2566,10 @@
 
     async function adminGrantLicense(targetNick) {
       if (!requireVerifiedAdminSession()) return;
-      const target=allServerUsersMap[targetNick];
-      if(!target){showToast('대상 회원 정보를 찾을 수 없습니다.','rose');return;}
+      let target=allServerUsersMap[targetNick];
       if(!db||!fbUser){showToast('서버 연결이 없어 면허를 발급할 수 없습니다.','rose');return;}
+      if(!target){try{const snap=await getDoc(getPlayerDocRef(targetNick));if(snap.exists())target={...snap.data(),nickname:targetNick};}catch(loadError){console.error('Admin license target lookup failed:',loadError);}}
+      if(!target){showToast('서버 회원 정보를 찾을 수 없습니다. 회원 목록을 새로고침해 주세요.','rose');return;}
       const license={writtenPassed:true,practicalPassed:true,secondClassPracticalPassed:true,secondClassIssuedDate:new Date().toLocaleDateString('ko-KR'),issuedDate:new Date().toLocaleDateString('ko-KR')};
       try{
         await setDoc(getPlayerDocRef(targetNick),{license},{merge:true});
@@ -2680,9 +2582,10 @@
 
     async function adminRestoreUserStamina(targetNick) {
       if(!requireVerifiedAdminSession()) return;
-      const target=allServerUsersMap[targetNick];
-      if(!target){showToast('대상 회원 정보를 찾을 수 없습니다.','rose');return;}
+      let target=allServerUsersMap[targetNick];
       if(!db||!fbUser){showToast('서버 연결이 없어 체력을 회복할 수 없습니다.','rose');return;}
+      if(!target){try{const snap=await getDoc(getPlayerDocRef(targetNick));if(snap.exists())target={...snap.data(),nickname:targetNick};}catch(loadError){console.error('Admin stamina target lookup failed:',loadError);}}
+      if(!target){showToast('서버 회원 정보를 찾을 수 없습니다. 회원 목록을 새로고침해 주세요.','rose');return;}
       const maxStamina=Math.max(1,Number(target.maxStamina)||300),staminaPatch={stamina:maxStamina,maxStamina,lastStaminaResetDate:getTodayDateString()};
       try{
         await setDoc(getPlayerDocRef(targetNick),staminaPatch,{merge:true});
