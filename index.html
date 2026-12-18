@@ -676,8 +676,9 @@
 
     async function configurePersistentAuth() {
       const durableOptions = [
-        ['indexedDB', indexedDBLocalPersistence],
-        ['local', browserLocalPersistence]
+        // Android browsers and installed webviews are often more reliable with local storage.
+        ['local', browserLocalPersistence],
+        ['indexedDB', indexedDBLocalPersistence]
       ];
       let lastError = null;
       for (const [mode, persistence] of durableOptions) {
@@ -1333,7 +1334,7 @@
         try {
           localStorage.setItem(LOGIN_SESSION_KEY, currentUser.nickname);
           // Keep a redundant non-secret marker so browser storage diagnostics can recover the remembered account.
-          localStorage.setItem('emerald_town_50f_remember_login_v1', '1');
+          localStorage.setItem('emerald_town_50f_remember_login_v1', currentUser.nickname);
         } catch (storageError) { console.warn('Remembered-login marker could not be stored:', storageError); }
         if (authPersistenceMode !== 'indexedDB' && authPersistenceMode !== 'local') showToast('이 브라우저에서는 로그인 유지 저장이 제한되어 앱을 닫으면 로그아웃될 수 있습니다. 브라우저 사이트 데이터 저장을 허용해 주세요.', 'amber');
         // Cache the authenticated profile, then open the main plaza immediately.
@@ -6143,6 +6144,24 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     let activeCasinoGame = 'sea';
     let casinoBet = 50000;
 
+    function renderCasinoBetControls() {
+      return `
+        <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-left">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-black text-emerald-950">💰 베팅 금액 선택</span>
+            <span class="text-xs font-extrabold text-emerald-800">현재 ${formatKRW(casinoBet)}</span>
+          </div>
+          <div class="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${[10000, 50000, 100000, 500000].map(amt => `
+              <button onclick="setCasinoBet(${amt})" class="rounded-xl px-2.5 py-2 text-xs font-extrabold ${casinoBet === amt ? 'bg-emerald-600 text-white' : 'bg-white text-emerald-900 border border-emerald-200'}">
+                ${amt / 10000}만 골드
+              </button>
+            `).join('')}
+          </div>
+          <p class="mt-2 text-[10px] text-slate-500">게임별 당첨 배수는 각 게임의 배당표를 따릅니다.</p>
+        </div>`;
+    }
+
     function renderCasinoView() {
       const container = document.getElementById('view-casino');
       const u = currentUser;
@@ -6169,14 +6188,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
                 <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 text-[10px] font-extrabold">50F GRAND CASINO & BANK</span>
                 <h2 class="text-xl font-black mt-0.5">🎰 에메랄드 로열 카지노 & VIP 은행</h2>
               </div>
-              <div class="flex items-center gap-1.5 bg-white/10 p-1.5 rounded-2xl">
-                <span class="text-xs px-2 font-bold">베팅액:</span>
-                ${[10000, 50000, 100000, 500000].map(amt => `
-                  <button onclick="setCasinoBet(${amt})" class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${casinoBet === amt ? 'bg-emerald-400 text-slate-950' : 'text-white hover:bg-white/10'}">
-                    ${amt / 10000}만
-                  </button>
-                `).join('')}
-              </div>
+              <div class="rounded-xl bg-white/10 px-3 py-2 text-xs font-bold">현재 베팅액: ${formatKRW(casinoBet)}</div>
             </div>
             <p class="text-[11px] text-sky-200">카지노 게임 참여 시 1회당 ⚡ 체력 10이 소모됩니다. (보유 체력: ⚡ ${u.stamina}/${u.maxStamina})</p>
 
@@ -6198,8 +6210,9 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     }
 
     function setCasinoBet(amt) {
-      casinoBet = amt;
-      renderCasinoView();
+      casinoBet = Math.max(10000, Math.min(500000, Math.floor(Number(amt) || 10000)));
+      if (document.getElementById('casino-stage')) renderCasinoStage();
+      else renderCasinoView();
     }
 
     function selectCasinoGame(id) {
@@ -6225,6 +6238,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               <button id="sea-play-button" onclick="playSeaStory()" class="btn-gradient px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg"><span id="sea-lever" class="casino-lever">🎣</span> 레버 당기기 · ${formatKRW(casinoBet)} · ⚡-10</button>
             </div>
             <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🐋 당첨 족보</b><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 text-xs"><div class="bg-white rounded-lg p-2">🐋🐋🐋 대왕고래 <b class="text-emerald-700">15배</b></div><div class="bg-white rounded-lg p-2">같은 그림 3개 <b class="text-emerald-700">6배</b></div><div class="bg-white rounded-lg p-2">같은 그림 2개 <b class="text-emerald-700">1.6배</b></div></div></div>
+            ${renderCasinoBetControls()}
           </div>`;
       } else if (activeCasinoGame === 'slots') {
         stage.innerHTML = `
@@ -6337,6 +6351,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               <button onclick="playRoulette('black')" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-black text-xs">⚫ 블랙 (2배)</button>
             </div>
             <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🎯 룰렛 당첨 족보</b><div class="grid grid-cols-2 gap-2 mt-2 text-xs"><div class="bg-white rounded-lg p-2">🔴 레드 적중 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">⚫ 블랙 적중 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">🟢 0번 그린 적중 <b class="text-emerald-700">12배</b></div><div class="bg-white rounded-lg p-2">불일치 <b class="text-slate-500">미당첨</b></div></div></div>
+            ${renderCasinoBetControls()}
           </div>
         `;
       } else if (activeCasinoGame === 'poker') {
@@ -7785,7 +7800,13 @@ const STUDENT_QUIZ_BANK=[
       // Firebase local persistence is initialized before this function is called.
       if (!fbUser?.email) return;
       let rememberedNickname = '';
-      try { rememberedNickname = localStorage.getItem(LOGIN_SESSION_KEY) || ''; } catch (e) {}
+      try {
+        rememberedNickname = localStorage.getItem(LOGIN_SESSION_KEY) || '';
+        if (!rememberedNickname) {
+          const backupMarker = localStorage.getItem('emerald_town_50f_remember_login_v1') || '';
+          if (backupMarker && backupMarker !== '1') rememberedNickname = backupMarker;
+        }
+      } catch (e) {}
       if (!rememberedNickname) return;
       const expectedEmail = nicknameAuthEmail(rememberedNickname);
       if (String(fbUser.email).toLowerCase() !== String(expectedEmail).toLowerCase()) {
@@ -7824,7 +7845,14 @@ const STUDENT_QUIZ_BANK=[
     }
 
     // Initialize Firebase / Local Storage Backend on Load
-    firebaseInitPromise = initFirebaseBackend().then(() => restoreRememberedLogin());
+    firebaseInitPromise = initFirebaseBackend().then(async () => {
+      try { await restoreRememberedLogin(); }
+      catch (restoreError) { console.warn('Automatic login restore was skipped; manual login remains available:', restoreError); }
+      return true;
+    }).catch(error => {
+      console.error('Firebase startup initialization failed:', error);
+      throw error;
+    });
   </script>
 </body>
 </html>
