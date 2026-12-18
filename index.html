@@ -445,6 +445,7 @@
     let unsubscribeUsersListener = null;
     let unsubscribeFeedListener = null;
     let unsubscribeCasinoPoolListener = null;
+    let unsubscribeSeaCasinoPoolListener = null;
 
     let currentUser = null;
     let activeTab = 'profile';
@@ -585,16 +586,37 @@
       if (unsubscribeUsersListener) unsubscribeUsersListener();
       if (unsubscribeFeedListener) unsubscribeFeedListener();
       if (unsubscribeCasinoPoolListener) unsubscribeCasinoPoolListener();
+      if (unsubscribeSeaCasinoPoolListener) unsubscribeSeaCasinoPoolListener();
       unsubscribeCasinoPoolListener = onSnapshot(
-        casinoPoolDocRef(),
+        casinoPoolDocRef('roulette'),
         (snap) => {
           const data = snap.exists() ? snap.data() : {};
-          casinoSharedPoolCache = Math.max(0, Number(data.amount) || 0);
+          casinoSharedPoolCache.roulette = Math.max(0, Number(data.amount) || 0);
+          if (!snap.exists()) {
+            getDoc(casinoLegacyPoolDocRef()).then(legacy => {
+              if (!legacy.exists()) return;
+              casinoSharedPoolCache.roulette = Math.max(0, Number(legacy.data().amount) || 0);
+              updateCasinoPoolDisplays();
+            }).catch(err => console.warn('Legacy roulette pool read failed:', err));
+          }
           updateCasinoPoolDisplays();
         },
         (err) => {
-          console.warn('Casino shared loss live update failed:', err);
-          updateCasinoPoolDisplays('🌟 회원 손실 누적액 실시간 연결을 확인해 주세요.');
+          console.warn('Roulette jackpot live update failed:', err);
+          updateCasinoPoolDisplays('룰렛 잭팟 서버 연결 오류 · 다시 접속해 주세요.');
+        }
+      );
+      unsubscribeSeaCasinoPoolListener = onSnapshot(
+        casinoPoolDocRef('sea'),
+        (snap) => {
+          const data = snap.exists() ? snap.data() : {};
+          casinoSharedPoolCache.sea = Math.max(0, Number(data.amount) || 0);
+          updateCasinoPoolDisplays();
+        },
+        (err) => {
+          console.warn('Sea Story jackpot live update failed:', err);
+          const node = document.getElementById('sea-jackpot-pool');
+          if (node) node.textContent = '바다 이야기 잭팟 서버 연결 오류 · 다시 접속해 주세요.';
         }
       );
 
@@ -2576,63 +2598,46 @@
     }
 
     async function adminGrantLicense(targetNick) {
-      if (!isAdminUser(currentUser?.nickname)) return;
-      const target = allServerUsersMap[targetNick];
-      if (!target) return;
-      target.license = {
-        writtenPassed: true,
-        practicalPassed: true,
-        secondClassPracticalPassed: true,
-        secondClassIssuedDate: new Date().toLocaleDateString('ko-KR'),
-        issuedDate: new Date().toLocaleDateString('ko-KR')
-      };
-      allServerUsersMap[targetNick] = target;
-      saveLocalUsers(allServerUsersMap);
-      if (targetNick === currentUser.nickname) currentUser.license = target.license;
-      if (db && fbUser) {
-        try {
-          await setDoc(getPlayerDocRef(targetNick), JSON.parse(JSON.stringify(target)));
-        } catch (e) {}
-      }
-      showToast(`👑 [${targetNick}] 회원에게 운전면허증을 즉시 발급했습니다.`, 'emerald');
-      if (activeTab === 'admin') renderAdminView(); else renderProfileView();
+      if (!isAdminUser(currentUser?.nickname)) { showToast('관리자만 이용할 수 있습니다.','rose'); return; }
+      const target=allServerUsersMap[targetNick];
+      if(!target){showToast('대상 회원 정보를 찾을 수 없습니다.','rose');return;}
+      if(!db||!fbUser){showToast('서버 연결이 없어 면허를 발급할 수 없습니다.','rose');return;}
+      const license={writtenPassed:true,practicalPassed:true,secondClassPracticalPassed:true,secondClassIssuedDate:new Date().toLocaleDateString('ko-KR'),issuedDate:new Date().toLocaleDateString('ko-KR')};
+      try{
+        await setDoc(getPlayerDocRef(targetNick),{license},{merge:true});
+        target.license=license;allServerUsersMap[targetNick]=target;saveLocalUsers(allServerUsersMap);
+        if(targetNick===currentUser.nickname)currentUser.license=license;
+        showToast('👑 ['+targetNick+'] 회원에게 운전면허증을 발급했습니다.','emerald');
+        if(activeTab==='admin')renderAdminView();else renderProfileView();
+      }catch(e){console.error('Admin license grant failed:',e);showToast('면허 발급 실패: '+(e?.code||e?.message||'서버 저장 오류'),'rose');}
     }
 
     async function adminRestoreUserStamina(targetNick) {
-      if (!isAdminUser(currentUser?.nickname)) return;
-      const target = allServerUsersMap[targetNick];
-      if (!target) return;
-      target.maxStamina = target.maxStamina || 300;
-      target.stamina = target.maxStamina;
-      target.lastStaminaResetDate = getTodayDateString();
-      allServerUsersMap[targetNick] = target;
-      saveLocalUsers(allServerUsersMap);
-
-      if (targetNick === currentUser.nickname) {
-        currentUser.stamina = target.stamina;
-        currentUser.maxStamina = target.maxStamina;
-        updateTopHeader();
-      }
-      if (db && fbUser) {
-        try {
-          await setDoc(getPlayerDocRef(targetNick), JSON.parse(JSON.stringify(target)));
-        } catch (e) {}
-      }
-      showToast(`👑 [${targetNick}] 회원의 체력을 ${target.maxStamina} 전부 회복시켰습니다!`, 'emerald');
-      if (activeTab === 'admin') renderAdminView(); else renderProfileView();
+      if(!isAdminUser(currentUser?.nickname)){showToast('관리자만 이용할 수 있습니다.','rose');return;}
+      const target=allServerUsersMap[targetNick];
+      if(!target){showToast('대상 회원 정보를 찾을 수 없습니다.','rose');return;}
+      if(!db||!fbUser){showToast('서버 연결이 없어 체력을 회복할 수 없습니다.','rose');return;}
+      const maxStamina=Math.max(1,Number(target.maxStamina)||300),staminaPatch={stamina:maxStamina,maxStamina,lastStaminaResetDate:getTodayDateString()};
+      try{
+        await setDoc(getPlayerDocRef(targetNick),staminaPatch,{merge:true});
+        Object.assign(target,staminaPatch);allServerUsersMap[targetNick]=target;saveLocalUsers(allServerUsersMap);
+        if(targetNick===currentUser.nickname){Object.assign(currentUser,staminaPatch);updateTopHeader();}
+        showToast('👑 ['+targetNick+'] 회원의 체력을 '+maxStamina+'까지 회복했습니다.','emerald');
+        if(activeTab==='admin')renderAdminView();else renderProfileView();
+      }catch(e){console.error('Admin stamina restore failed:',e);showToast('체력 회복 실패: '+(e?.code||e?.message||'서버 저장 오류'),'rose');}
     }
 
     async function adminDeleteUser(targetNick) {
-      if (!isAdminUser(currentUser?.nickname) || targetNick === currentUser.nickname) return;
-      delete allServerUsersMap[targetNick];
-      saveLocalUsers(allServerUsersMap);
-      if (db && fbUser) {
-        try {
-          await deleteDoc(getPlayerDocRef(targetNick));
-        } catch (e) {}
-      }
-      showToast(`👑 [${targetNick}] 계정을 서버에서 삭제했습니다.`, 'rose');
-      if (activeTab === 'admin') renderAdminView(); else renderProfileView();
+      if(!isAdminUser(currentUser?.nickname)||targetNick===currentUser.nickname){showToast('본인 계정은 삭제할 수 없습니다.','rose');return;}
+      if(!db||!fbUser){showToast('서버 연결이 없어 회원을 삭제할 수 없습니다.','rose');return;}
+      if(!allServerUsersMap[targetNick]){showToast('대상 회원 정보를 찾을 수 없습니다.','rose');return;}
+      if(!window.confirm('정말 ['+targetNick+'] 회원의 서버 계정을 삭제할까요? 이 작업은 되돌릴 수 없습니다.'))return;
+      try{
+        await deleteDoc(getPlayerDocRef(targetNick));
+        delete allServerUsersMap[targetNick];saveLocalUsers(allServerUsersMap);
+        showToast('👑 ['+targetNick+'] 회원 계정을 서버에서 삭제했습니다.','rose');
+        if(activeTab==='admin')renderAdminView();else renderProfileView();
+      }catch(e){console.error('Admin member delete failed:',e);showToast('회원 삭제 실패: '+(e?.code||e?.message||'서버 삭제 오류'),'rose');}
     }
 
     function updateStoreName() {
@@ -6221,8 +6226,8 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         </div>
       `;
       renderCasinoStage();
-      if(activeCasinoGame==='sea')refreshCasinoSharedPool('sea-jackpot-pool');
-      if(activeCasinoGame==='roulette')refreshCasinoSharedPool('roulette-jackpot-pool');
+      if(activeCasinoGame==='sea')refreshCasinoSharedPool('sea');
+      if(activeCasinoGame==='roulette')refreshCasinoSharedPool('roulette');
     }
 
     function setCasinoBet(amt) {
@@ -6247,6 +6252,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       } else if (activeCasinoGame === 'sea') {
         stage.innerHTML = `
           <div class="text-center space-y-4 max-w-lg mx-auto"><h3 class="text-lg font-black text-sky-950">🐋 바다 이야기 · 해저 릴 머신</h3>
+            <div id="sea-jackpot-pool" class="rounded-xl border-2 border-amber-300 bg-amber-50 px-3 py-2 text-sm font-black text-amber-900">🐋 바다 이야기 누적 잭팟: 서버 연결 중…</div>
             <div class="casino-machine text-white space-y-4"><div class="text-xs font-black tracking-widest text-amber-200">DEEP SEA TREASURE</div>
               <div id="sea-reels" class="grid grid-cols-3 gap-2 sm:gap-3 p-3 rounded-2xl bg-sky-950/70">
                 <div id="sea-1" class="casino-reel">🐠</div><div id="sea-2" class="casino-reel">🐬</div><div id="sea-3" class="casino-reel">🐢</div>
@@ -6255,7 +6261,6 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
             </div>
             ${renderCasinoBetControls()}
             <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🐋 당첨 족보</b><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 text-xs"><div class="bg-white rounded-lg p-2">🐋🐋🐋 대왕고래 <b class="text-emerald-700">20배</b></div><div class="bg-white rounded-lg p-2">같은 그림 3개 <b class="text-emerald-700">6.5배</b></div><div class="bg-white rounded-lg p-2">같은 그림 2개 <b class="text-emerald-700">1.7배</b></div></div></div>
-            <p id="sea-jackpot-pool" class="text-xs font-black text-amber-700">공동 잭팟 적립액을 불러오는 중…</p>
           </div>`;
       } else if (activeCasinoGame === 'slots') {
         stage.innerHTML = `
@@ -6361,6 +6366,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               <div id="roulette-jackpot-pool" class="mt-1 text-xl font-black tabular-nums text-amber-700">서버에서 누적액을 불러오는 중…</div>
               <div class="mt-1 text-[10px] font-semibold text-amber-800">룰렛 및 바다 이야기에서 회원들이 잃은 베팅 금액</div>
             </div>
+            <div id="roulette-jackpot-pool" class="rounded-xl border-2 border-amber-300 bg-amber-50 px-3 py-2 text-sm font-black text-amber-900 text-center">🎡 룰렛 누적 잭팟: 서버 연결 중…</div>
             <div class="p-6 rounded-3xl bg-slate-900 text-white space-y-3">
               <div id="roulette-wheel" class="w-24 h-24 mx-auto rounded-full border-4 border-emerald-400 flex items-center justify-center text-2xl font-black bg-slate-800 shadow-lg">
                 0~36
@@ -6381,7 +6387,6 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
             <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🎯 룰렛 당첨 족보 · 7종</b><div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2 text-xs">
               <div class="bg-white rounded-lg p-2">🔴 레드 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">⚫ 블랙 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">🟢 그린 0 <b class="text-emerald-700">36배 + 공동 잭팟</b></div><div class="bg-white rounded-lg p-2">홀수 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">짝수 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">낮은 수 1~18 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">높은 수 19~36 <b class="text-emerald-700">2배</b></div>
             </div><p class="text-[10px] text-slate-500 mt-2">0은 홀짝·고저 베팅에서 제외됩니다.</p></div>
-            <p id="roulette-jackpot-pool" class="text-xs font-black text-amber-700">공동 잭팟 적립액을 불러오는 중…</p>
           </div>
         `;
       } else if (activeCasinoGame === 'poker') {
@@ -6584,45 +6589,80 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       else if(msg)msg.textContent='이번 패는 하이카드입니다. 다음 판에 도전하세요!';
     }
 
-    let casinoSharedPoolCache = 0;
-    function casinoPoolDocRef(){return doc(db,'artifacts',appId,'public','data','casino_pools','shared');}
+    let casinoSharedPoolCache = { roulette: 0, sea: 0 };
+    function casinoPoolDocRef(game='roulette'){return doc(db,'artifacts',appId,'public','data','casino_pools',game);}
+    function casinoLegacyPoolDocRef(){return doc(db,'artifacts',appId,'public','data','casino_pools','shared');}
     function updateCasinoPoolDisplays(fallbackText){
-      ['roulette-jackpot-pool','sea-jackpot-pool'].forEach((id)=>{
+      const entries=[
+        ['roulette-jackpot-pool','🎡 룰렛 누적 잭팟','roulette'],
+        ['sea-jackpot-pool','🐋 바다 이야기 누적 잭팟','sea']
+      ];
+      entries.forEach(([id,prefix,game])=>{
         const node=document.getElementById(id);if(!node)return;
         if(fallbackText){node.textContent=fallbackText;return;}
-        const prefix=id==='roulette-jackpot-pool'?'회원 공동 손실 누적액':'회원 공동 잭팟 적립액';
-        node.textContent=prefix+': '+formatKRW(casinoSharedPoolCache);
+        node.textContent=prefix+': '+formatKRW(casinoSharedPoolCache[game]||0);
       });
     }
-    async function refreshCasinoSharedPool(elementId){
+    async function refreshCasinoSharedPool(game='roulette'){
+      const id=game==='sea'?'sea-jackpot-pool':'roulette-jackpot-pool';
       try{
-        if(!db)throw new Error('offline');
-        const snap=await getDoc(casinoPoolDocRef());
-        casinoSharedPoolCache=snap.exists()?Math.max(0,Number(snap.data().amount)||0):0;
+        if(!db||!firebaseModulesReady)throw new Error('Firebase not ready');
+        const snap=await getDoc(casinoPoolDocRef(game));
+        if(snap.exists()) casinoSharedPoolCache[game]=Math.max(0,Number(snap.data().amount)||0);
+        else if(game==='roulette'){
+          const legacy=await getDoc(casinoLegacyPoolDocRef());
+          casinoSharedPoolCache.roulette=legacy.exists()?Math.max(0,Number(legacy.data().amount)||0):0;
+        } else casinoSharedPoolCache.sea=0;
         updateCasinoPoolDisplays();
       }catch(e){
-        const node=document.getElementById(elementId);
-        if(node)node.textContent='🌟 공동 손실 누적액 서버 연결 대기 중';
+        console.warn(game+' jackpot pool read failed:',e);
+        const node=document.getElementById(id);
+        if(node)node.textContent=(game==='sea'?'바다 이야기':'룰렛')+' 잭팟 서버 연결 실패 · 로그인/권한을 확인해 주세요.';
       }
     }
-    async function settleCasinoSharedPool(amount,isJackpot){
-      const contribution=Math.max(0,Math.floor(Number(amount)||0));if(!db||!firebaseModulesReady)return 0;
-      try{const ref=casinoPoolDocRef();return await runTransaction(db,async(tx)=>{
-        const snap=await tx.get(ref);const data=snap.exists()?snap.data():{};
-        const current=Math.max(0,Number(data.amount)||0);
-        const lossRounds=Math.max(0,Number(data.lossRounds)||0);
-        if(isJackpot){
-          const payout=current+contribution;
-          tx.set(ref,{amount:0,lossRounds:0,updatedAt:Date.now(),lastWinner:currentUser?.nickname||'',lastPayout:payout,lastWinnerGame:activeCasinoGame},{merge:true});
-          casinoSharedPoolCache=0;return payout;
-        }
-        if(contribution>0){
+    async function settleCasinoSharedPool(game,amount,isJackpot){
+      const contribution=Math.max(0,Math.floor(Number(amount)||0));
+      if(!db||!firebaseModulesReady||typeof runTransaction!=='function'){
+        const error=new Error('Firebase 데이터베이스 또는 트랜잭션 기능이 준비되지 않았습니다.');
+        console.error('Casino jackpot settlement unavailable:',error);return {ok:false,payout:0,error};
+      }
+      const ref=casinoPoolDocRef(game);
+      try{
+        const result=await runTransaction(db,async(tx)=>{
+          const snap=await tx.get(ref);
+          let data=snap.exists()?snap.data():{};
+          let current=Math.max(0,Number(data.amount)||0);
+          let lossRounds=Math.max(0,Number(data.lossRounds)||0);
+          let legacySnap=null;
+          if(game==='roulette'&&!snap.exists()){
+            legacySnap=await tx.get(casinoLegacyPoolDocRef());
+            if(legacySnap.exists()){
+              const legacy=legacySnap.data()||{};
+              current=Math.max(0,Number(legacy.amount)||0);
+              lossRounds=Math.max(0,Number(legacy.lossRounds)||0);
+            }
+          }
+          if(isJackpot){
+            const payout=current+contribution;
+            tx.set(ref,{amount:0,lossRounds:0,updatedAt:Date.now(),lastWinner:currentUser?.nickname||'',lastPayout:payout,lastWinnerGame:game},{merge:true});
+            if(legacySnap?.exists())tx.set(casinoLegacyPoolDocRef(),{amount:0,lossRounds:0,migratedTo:'roulette',migratedAt:Date.now()},{merge:true});
+            return {payout,amount:0};
+          }
           const next=current+contribution;
-          tx.set(ref,{amount:next,lossRounds:lossRounds+1,updatedAt:Date.now(),lastLossAmount:contribution},{merge:true});
-          casinoSharedPoolCache=next;
-        }
-        return 0;
-      });}catch(e){console.warn('Shared jackpot pool update failed:',e);showToast('공동 잭팟 서버 적립에 실패했습니다.','rose');return 0;}
+          if(contribution>0){
+            tx.set(ref,{amount:next,lossRounds:lossRounds+1,updatedAt:Date.now(),lastLossAmount:contribution},{merge:true});
+            if(legacySnap?.exists())tx.set(casinoLegacyPoolDocRef(),{amount:0,lossRounds:0,migratedTo:'roulette',migratedAt:Date.now()},{merge:true});
+          }
+          return {payout:0,amount:next};
+        });
+        casinoSharedPoolCache[game]=result.amount;
+        updateCasinoPoolDisplays();
+        return {ok:true,payout:result.payout,amount:result.amount};
+      }catch(e){
+        console.error(game+' jackpot transaction failed:',e);
+        showToast((game==='sea'?'바다 이야기':'룰렛')+' 잭팟 서버 처리 실패: '+(e?.code||e?.message||'알 수 없는 오류'),'rose');
+        return {ok:false,payout:0,error:e};
+      }
     }
     // Independent rare jackpot roll: exactly one winning slot per one million draws.
     function rollOneInMillionJackpot(){
@@ -6664,20 +6704,25 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const pair=r1===r2||r2===r3||r1===r3;
       if(jackpot){
         const losingRound=!triple&&!pair;
-        const pool=await settleCasinoSharedPool(losingRound?casinoBet:0,true);
+        const settled=await settleCasinoSharedPool('sea',losingRound?casinoBet:0,true);
         const baseWin=triple?casinoBet*(r1==='🐋'?20:6.5):(pair?Math.floor(casinoBet*1.7):0);
-        const win=baseWin+pool;
-        msg.textContent=`💎 1/1,000,000 초희귀 공동 잭팟! 공동 적립금 ${formatKRW(pool)} + 기본 당첨 ${formatKRW(baseWin)}`;
-        if(win>0)addGold(win,'🐋 바다 이야기 100만분의 1 초희귀 잭팟');
-        pushTownActivity('jackpot','💎',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 100만분의 1 초희귀 잭팟 <strong>${formatKRW(win)}</strong> 당첨!`);
+        if(settled.ok){
+          const win=baseWin+settled.payout;
+          msg.textContent=`💎 바다 이야기 초희귀 잭팟! 전용 누적금 ${formatKRW(settled.payout)} + 기본 당첨 ${formatKRW(baseWin)}`;
+          if(win>0)addGold(win,'🐋 바다 이야기 초희귀 잭팟');
+          pushTownActivity('jackpot','💎',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 초희귀 잭팟 <strong>${formatKRW(win)}</strong> 당첨!`);
+        }else{
+          if(baseWin>0)addGold(baseWin,'🐋 바다 이야기 기본 조합 당첨');
+          msg.textContent='잭팟 서버 지급에 실패했습니다. 누적금은 서버에 남아 있으며 기본 조합 당첨금만 처리했습니다.';
+        }
       }else if(triple){
         const win=casinoBet*(r1==='🐋'?20:6.5);msg.textContent=`🎉 같은 그림 3개! ${r1==='🐋'?'20':'6.5'}배 ${formatKRW(win)}`;addGold(win,'🐬 바다 이야기 3연속 당첨');
       }else if(pair){
         const win=Math.floor(casinoBet*1.7);msg.textContent=`✨ 해양 생물 페어! 1.7배 ${formatKRW(win)}`;addGold(win,'🐠 바다 이야기 페어 당첨');
       }else{
-        msg.textContent='아쉽습니다! 심해 어군이 지나갔습니다.';await settleCasinoSharedPool(casinoBet,false);
+        msg.textContent='아쉽습니다! 심해 어군이 지나갔습니다.';const settled=await settleCasinoSharedPool('sea',casinoBet,false);if(!settled.ok)msg.textContent='아쉽습니다. 바다 이야기 잭팟 적립 실패: 서버 연결을 확인해 주세요.';else msg.textContent+=' · 바다 이야기 잭팟에 '+formatKRW(casinoBet)+' 적립';
       }
-      refreshCasinoSharedPool('sea-jackpot-pool');
+      refreshCasinoSharedPool('sea');
       casinoReelsBusy=false;if(button)button.disabled=false;
     }
     async function playSlotMachine() {
@@ -6841,21 +6886,26 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const won=pick===color||(pick==='odd'&&num>0&&num%2===1)||(pick==='even'&&num>0&&num%2===0)||(pick==='low'&&num>=1&&num<=18)||(pick==='high'&&num>=19&&num<=36);
       const jackpot=rollOneInMillionJackpot();
       if(jackpot){
-        const pool=await settleCasinoSharedPool(won?0:casinoBet,true);
+        const settled=await settleCasinoSharedPool('roulette',won?0:casinoBet,true);
         const baseWin=won?casinoBet*(pick==='green'&&num===0?36:2):0;
-        const win=baseWin+pool;
-        msg.textContent=`💎 1/1,000,000 초희귀 공동 잭팟! ${num}번 (${color.toUpperCase()}) · 공동 적립금 ${formatKRW(pool)} + 기본 당첨 ${formatKRW(baseWin)}`;
-        if(win>0)addGold(win,'🎡 룰렛 100만분의 1 초희귀 잭팟');
-        pushTownActivity('jackpot','💎',`<strong>${currentUser.nickname}</strong>님이 룰렛 100만분의 1 초희귀 잭팟 <strong>${formatKRW(win)}</strong> 당첨!`);
+        if(settled.ok){
+          const win=baseWin+settled.payout;
+          msg.textContent=`💎 룰렛 초희귀 잭팟! 룰렛 누적금 ${formatKRW(settled.payout)} + 기본 당첨 ${formatKRW(baseWin)}`;
+          if(win>0)addGold(win,'🎡 룰렛 초희귀 잭팟');
+          pushTownActivity('jackpot','💎',`<strong>${currentUser.nickname}</strong>님이 룰렛 초희귀 잭팟 <strong>${formatKRW(win)}</strong> 당첨!`);
+        }else{
+          if(baseWin>0)addGold(baseWin,'🎡 룰렛 기본 베팅 당첨');
+          msg.textContent='잭팟 서버 지급에 실패했습니다. 누적금은 서버에 남아 있으며 기본 베팅 당첨금만 처리했습니다.';
+        }
       }else if(won){
         const mult=pick==='green'&&num===0?36:2;const win=casinoBet*mult;
         msg.textContent=`🎉 ${num}번 (${color.toUpperCase()}) 적중! ${mult}배 · ${formatKRW(win)}`;
         addGold(win,'🎡 로열 룰렛 적중');
       }else{
-        await settleCasinoSharedPool(casinoBet,false);
-        msg.textContent=`결과: ${num}번 (${color.toUpperCase()}) · 손실된 베팅금이 공동 잭팟에 적립됐습니다.`;
+        const settled=await settleCasinoSharedPool('roulette',casinoBet,false);
+        msg.textContent=settled.ok?`결과: ${num}번 (${color.toUpperCase()}) · 룰렛 잭팟에 ${formatKRW(casinoBet)} 적립됐습니다.`:'결과: '+num+'번 ('+color.toUpperCase()+') · 잭팟 적립 실패. 베팅금은 손실 처리되었으나 서버 확인이 필요합니다.';
       }
-      refreshCasinoSharedPool('roulette-jackpot-pool');
+      refreshCasinoSharedPool('roulette');
     }
 
     function playHighLow(pick) {
