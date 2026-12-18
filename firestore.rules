@@ -39,6 +39,26 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /artifacts/{appId}/public/data/casino_pools/{poolId} {
+      // Roulette and Sea Story maintain independent jackpot balances.
+      // The legacy shared document remains readable/writable only for one-time migration.
+      allow read: if signedIn() && poolId in ['roulette', 'sea', 'shared'];
+      allow create, update: if signedIn()
+        && poolId in ['roulette', 'sea', 'shared']
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 0
+        && request.resource.data.lossRounds is number
+        && request.resource.data.lossRounds >= 0
+        && request.resource.data.updatedAt is number
+        && (!('lastWinner' in request.resource.data) || request.resource.data.lastWinner is string)
+        && (!('lastPayout' in request.resource.data) || (request.resource.data.lastPayout is number && request.resource.data.lastPayout >= 0))
+        && (!('lastWinnerGame' in request.resource.data) || request.resource.data.lastWinnerGame in ['roulette', 'sea'])
+        && (!('lastLossAmount' in request.resource.data) || (request.resource.data.lastLossAmount is number && request.resource.data.lastLossAmount >= 0))
+        && (!('migratedTo' in request.resource.data) || request.resource.data.migratedTo == 'roulette')
+        && (!('migratedAt' in request.resource.data) || request.resource.data.migratedAt is number);
+      allow delete: if false;
+    }
+
     match /artifacts/{appId}/public/data/town_feed/{feedId} {
       allow read: if signedIn();
       // Only the verified administrator may publish a gold-grant announcement.
