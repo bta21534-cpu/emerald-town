@@ -6237,8 +6237,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               </div><p id="sea-msg" class="text-sm font-black text-amber-200">🐋 대왕고래 3개가 모이면 15배 잭팟!</p>
               <button id="sea-play-button" onclick="playSeaStory()" class="btn-gradient px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg"><span id="sea-lever" class="casino-lever">🎣</span> 레버 당기기 · ${formatKRW(casinoBet)} · ⚡-10</button>
             </div>
-            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🐋 당첨 족보</b><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 text-xs"><div class="bg-white rounded-lg p-2">🐋🐋🐋 대왕고래 <b class="text-emerald-700">15배</b></div><div class="bg-white rounded-lg p-2">같은 그림 3개 <b class="text-emerald-700">6배</b></div><div class="bg-white rounded-lg p-2">같은 그림 2개 <b class="text-emerald-700">1.6배</b></div></div></div>
-            ${renderCasinoBetControls()}
+            <p id="sea-jackpot-pool" class="text-xs font-black text-amber-700">공동 잭팟 적립액을 불러오는 중…</p>
           </div>`;
       } else if (activeCasinoGame === 'slots') {
         stage.innerHTML = `
