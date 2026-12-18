@@ -462,6 +462,30 @@
       return ADMIN_NICKNAMES.includes(nickname.trim());
     }
 
+    // Match the client-side administrator identity to the exact identity enforced by firestore.rules.
+    function isVerifiedAdminSession() {
+      const email = String(fbUser?.email || '').trim().toLowerCase();
+      return isAdminUser(currentUser?.nickname)
+        && fbUser?.uid === 'aSwHAZ5yqYWWU6FfWLaPXyGWhrX2'
+        && email === 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
+    }
+
+    function requireVerifiedAdminSession() {
+      if (!isAdminUser(currentUser?.nickname)) {
+        showToast('관리자 계정만 이용할 수 있습니다.', 'rose');
+        return false;
+      }
+      if (!fbUser || !isVerifiedAdminSession()) {
+        showToast('Firebase 관리자 인증이 일치하지 않습니다. 기존 관리자 계정으로 다시 로그인한 뒤 이용해 주세요.', 'rose');
+        return false;
+      }
+      if (!db) {
+        showToast('Firebase 데이터베이스 연결이 준비되지 않았습니다.', 'rose');
+        return false;
+      }
+      return true;
+    }
+
     function loadLocalUsers() {
       try {
         return JSON.parse(localStorage.getItem(LOCAL_DB_KEY) || '{}');
@@ -620,7 +644,13 @@
         }
       );
 
-      const isFirebaseAdmin = String(fbUser?.email || '').trim().toLowerCase() === 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
+      const isFirebaseAdmin = isVerifiedAdminSession();
+      if (isAdminUser(currentUser?.nickname) && !isFirebaseAdmin) {
+        adminUsersSyncStatus = 'error';
+        adminUsersSyncError = 'Firebase 관리자 UID 또는 이메일 인증이 Firestore 보안 규칙과 일치하지 않습니다. 기존 관리자 계정으로 다시 로그인해 주세요.';
+        if (activeTab === 'admin') renderAdminView();
+        return;
+      }
       const playerSource = isFirebaseAdmin
         ? collection(db, 'artifacts', appId, 'public', 'data', 'players')
         : (currentUser ? getPlayerDocRef(currentUser.nickname) : null);
@@ -2095,7 +2125,7 @@
     }
 
     async function postMainPlazaAnnouncement() {
-      if (!isAdminUser(currentUser?.nickname)) { showToast('관리자만 공지를 게시할 수 있습니다.', 'rose'); return; }
+      if (!requireVerifiedAdminSession()) return;
       const input = document.getElementById('plaza-announcement-text');
       const iconInput = document.getElementById('plaza-announcement-icon');
       const message = String(input?.value || '').trim();
@@ -2424,7 +2454,7 @@
         const adminEmail = 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
         const adminUid = 'aSwHAZ5yqYWWU6FfWLaPXyGWhrX2';
         const signedInEmail = String(fbUser?.email || '').trim().toLowerCase();
-        if (!isAdminUser(currentUser?.nickname) || !fbUser || fbUser.uid !== adminUid || signedInEmail !== adminEmail.toLowerCase()) {
+        if (!isVerifiedAdminSession() || fbUser.uid !== adminUid || signedInEmail !== adminEmail.toLowerCase()) {
           fail('관리자 Firebase 계정 인증이 일치하지 않습니다. 관리자 계정으로 다시 로그인해 주세요.', 'ADMIN_AUTH_MISMATCH'); return;
         }
         if (!db || typeof runTransaction !== 'function') {
@@ -2489,7 +2519,7 @@
     }
 
     async function adminGrantWelcomeBonusToAll() {
-      if (!isAdminUser(currentUser?.nickname)) { showToast('관리자 계정만 이용할 수 있습니다.', 'rose'); return; }
+      if (!requireVerifiedAdminSession()) return;
       if (!db || !fbUser || adminUsersSyncStatus !== 'synced' || typeof runTransaction !== 'function') {
         showToast('전체 회원 서버 목록 또는 안전한 지급 기능이 준비되지 않았습니다. Firestore 관리자 권한과 연결을 확인해 주세요.', 'rose');
         return;
@@ -2564,7 +2594,7 @@
     }
 
     async function adminGrantErrorCheckRewardToAll() {
-      if(!isAdminUser(currentUser?.nickname)){showToast('관리자 계정만 이용할 수 있습니다.','rose');return;}
+      if(!requireVerifiedAdminSession()) return;
       if(!db||!fbUser||adminUsersSyncStatus!=='synced'||typeof runTransaction!=='function'){showToast('전체 회원 서버 목록 동기화가 완료된 뒤 다시 시도해 주세요.','rose');return;}
       const campaign='errorCheckReward_20261217';
       const members=Object.values({...allServerUsersMap,[currentUser.nickname]:currentUser}).filter(m=>m&&m.nickname&&m.ownerUid&&m.authEmail);
@@ -2598,7 +2628,7 @@
     }
 
     async function adminGrantLicense(targetNick) {
-      if (!isAdminUser(currentUser?.nickname)) { showToast('관리자만 이용할 수 있습니다.','rose'); return; }
+      if (!requireVerifiedAdminSession()) return;
       const target=allServerUsersMap[targetNick];
       if(!target){showToast('대상 회원 정보를 찾을 수 없습니다.','rose');return;}
       if(!db||!fbUser){showToast('서버 연결이 없어 면허를 발급할 수 없습니다.','rose');return;}
@@ -2613,7 +2643,7 @@
     }
 
     async function adminRestoreUserStamina(targetNick) {
-      if(!isAdminUser(currentUser?.nickname)){showToast('관리자만 이용할 수 있습니다.','rose');return;}
+      if(!requireVerifiedAdminSession()) return;
       const target=allServerUsersMap[targetNick];
       if(!target){showToast('대상 회원 정보를 찾을 수 없습니다.','rose');return;}
       if(!db||!fbUser){showToast('서버 연결이 없어 체력을 회복할 수 없습니다.','rose');return;}
@@ -2628,7 +2658,8 @@
     }
 
     async function adminDeleteUser(targetNick) {
-      if(!isAdminUser(currentUser?.nickname)||targetNick===currentUser.nickname){showToast('본인 계정은 삭제할 수 없습니다.','rose');return;}
+      if(!requireVerifiedAdminSession()) return;
+      if(targetNick===currentUser.nickname){showToast('본인 계정은 삭제할 수 없습니다.','rose');return;}
       if(!db||!fbUser){showToast('서버 연결이 없어 회원을 삭제할 수 없습니다.','rose');return;}
       if(!allServerUsersMap[targetNick]){showToast('대상 회원 정보를 찾을 수 없습니다.','rose');return;}
       if(!window.confirm('정말 ['+targetNick+'] 회원의 서버 계정을 삭제할까요? 이 작업은 되돌릴 수 없습니다.'))return;
@@ -7788,6 +7819,7 @@ const STUDENT_QUIZ_BANK=[
       closeModal,
       adminAdjustUserGold,
       adminGrantWelcomeBonusToAll,
+      adminGrantErrorCheckRewardToAll,
       renderAdminView,
       adminGrantLicense,
       adminRestoreUserStamina,
