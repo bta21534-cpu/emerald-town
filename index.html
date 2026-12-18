@@ -6207,6 +6207,8 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         </div>
       `;
       renderCasinoStage();
+      if(activeCasinoGame==='sea')refreshCasinoSharedPool('sea-jackpot-pool');
+      if(activeCasinoGame==='roulette')refreshCasinoSharedPool('roulette-jackpot-pool');
     }
 
     function setCasinoBet(amt) {
@@ -6562,6 +6564,21 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       else if(msg)msg.textContent='이번 패는 하이카드입니다. 다음 판에 도전하세요!';
     }
 
+    let casinoSharedPoolCache = 0;
+    function casinoPoolDocRef(){return doc(db,'artifacts',appId,'public','data','casino_pools','shared');}
+    async function refreshCasinoSharedPool(elementId){
+      const node=document.getElementById(elementId);if(!node)return;
+      try{if(!db)throw new Error('offline');const snap=await getDoc(casinoPoolDocRef());casinoSharedPoolCache=snap.exists()?Math.max(0,Number(snap.data().amount)||0):0;node.textContent='🌟 회원 공동 잭팟 적립액: '+formatKRW(casinoSharedPoolCache);}
+      catch(e){node.textContent='🌟 공동 잭팟 서버 연결 대기 중';}
+    }
+    async function settleCasinoSharedPool(amount,isJackpot){
+      const contribution=Math.max(0,Math.floor(Number(amount)||0));if(!db||!firebaseModulesReady)return 0;
+      try{const ref=casinoPoolDocRef();return await runTransaction(db,async(tx)=>{
+        const snap=await tx.get(ref);const current=snap.exists()?Math.max(0,Number(snap.data().amount)||0):0;
+        if(isJackpot){tx.set(ref,{amount:0,updatedAt:Date.now(),lastWinner:currentUser?.nickname||'',lastPayout:current},{merge:true});casinoSharedPoolCache=0;return current;}
+        tx.set(ref,{amount:current+contribution,updatedAt:Date.now()},{merge:true});casinoSharedPoolCache=current+contribution;return 0;
+      });}catch(e){console.warn('Shared jackpot pool update failed:',e);showToast('공동 잭팟 서버 적립에 실패했습니다.','rose');return 0;}
+    }
     let casinoReelsBusy = false;
     function animateCasinoReels(ids, symbols, finalSymbols, duration=1100) {
       const nodes=ids.map(id=>document.getElementById(id));
@@ -6591,10 +6608,11 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const msg=document.getElementById('sea-msg');if(msg)msg.textContent='🌊 파도가 출렁입니다… 심해 그림 회전 중!';
       await animateCasinoReels(['sea-1','sea-2','sea-3'],symbols,final,1100);
       const [r1,r2,r3]=final;
-      if(r1==='🐋'&&r2==='🐋'&&r3==='🐋'){const win=casinoBet*15;msg.textContent=`🚨 대왕고래 15배 잭팟! ${formatKRW(win)}`;addGold(win,'🐋 바다 이야기 대왕고래 잭팟!');pushTownActivity('jackpot','🚨',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 대왕고래 잭팟 <strong>${formatKRW(win)}</strong> 당첨!`);}
+      if(r1==='🐋'&&r2==='🐋'&&r3==='🐋'){const pool=await settleCasinoSharedPool(casinoBet,true);const baseWin=casinoBet*15;const win=baseWin+pool;msg.textContent=`🚨 대왕고래 잭팟! 기본 ${formatKRW(baseWin)} + 공동 적립금 ${formatKRW(pool)} = ${formatKRW(win)}`;addGold(win,'🐋 바다 이야기 대왕고래 잭팟 + 공동 적립금');pushTownActivity('jackpot','🚨',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 대왕고래 잭팟으로 공동 적립금 포함 <strong>${formatKRW(win)}</strong> 당첨!`);}
       else if(r1===r2&&r2===r3){const win=casinoBet*6;msg.textContent=`🎉 같은 그림 3개! 6배 ${formatKRW(win)}`;addGold(win,'🐬 바다 이야기 3연속 당첨');pushTownActivity('jackpot','🎰',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 3연속 당첨!`);}
       else if(r1===r2||r2===r3||r1===r3){const win=Math.floor(casinoBet*1.6);msg.textContent=`✨ 해양 생물 페어! 1.6배 ${formatKRW(win)}`;addGold(win,'🐠 바다 이야기 페어 당첨');}
-      else msg.textContent='아쉽습니다! 심해 어군이 지나갔습니다.';
+      else {msg.textContent='아쉽습니다! 심해 어군이 지나갔습니다.';await settleCasinoSharedPool(casinoBet,false);}
+      refreshCasinoSharedPool('sea-jackpot-pool');
       casinoReelsBusy=false;if(button)button.disabled=false;
     }
     async function playSlotMachine() {
@@ -6747,24 +6765,27 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       }
     }
 
-    function playRoulette(pick) {
+    async function playRoulette(pick) {
       if (!consumeStamina(10, '🎡 로열 룰렛')) return;
       if (!spendGold(casinoBet, '🎡 로열 룰렛 베팅')) return;
-      const num = Math.floor(Math.random() * 37);
-      const color = num === 0 ? 'green' : (num % 2 === 1 ? 'red' : 'black');
-      const wheel = document.getElementById('roulette-wheel');
-      wheel.textContent = num;
-      wheel.className = `w-24 h-24 mx-auto rounded-full border-4 border-white flex items-center justify-center text-2xl font-black text-white shadow-lg ${color === 'green' ? 'bg-emerald-600' : (color === 'red' ? 'bg-rose-600' : 'bg-slate-800')}`;
-      const msg = document.getElementById('roulette-msg');
-      if (pick === color) {
-        const mult = color === 'green' ? 12 : 2;
-        const win = casinoBet * mult;
-        msg.textContent = `🎉 ${num}번 (${color.toUpperCase()}) 적중! ${formatKRW(win)} 당첨!`;
-        addGold(win, `🎡 로열 룰렛 적중 (${mult}배)`);
-        if (win >= 500000) pushTownActivity('jackpot', '🎡', `<strong>${currentUser.nickname}</strong>님이 로열 룰렛 ${num}번 적중으로 <strong>${formatKRW(win)}</strong>을 획득했습니다!`);
-      } else {
-        msg.textContent = `결과: ${num}번 (${color.toUpperCase()}) · 다음 스핀에 도전하세요!`;
+      const num=Math.floor(Math.random()*37);
+      const color=num===0?'green':(num%2===1?'red':'black');
+      const wheel=document.getElementById('roulette-wheel');wheel.textContent=num;
+      wheel.className=`w-24 h-24 mx-auto rounded-full border-4 border-white flex items-center justify-center text-2xl font-black text-white shadow-lg ${color==='green'?'bg-emerald-600':(color==='red'?'bg-rose-600':'bg-slate-800')}`;
+      const msg=document.getElementById('roulette-msg');
+      const won=pick===color||(pick==='odd'&&num>0&&num%2===1)||(pick==='even'&&num>0&&num%2===0)||(pick==='low'&&num>=1&&num<=18)||(pick==='high'&&num>=19&&num<=36);
+      if(won){
+        const mult=pick==='green'&&num===0?12:2;const baseWin=casinoBet*mult;let pool=0;
+        if(pick==='green'&&num===0)pool=await settleCasinoSharedPool(casinoBet,true);
+        const win=baseWin+pool;
+        msg.textContent=`🎉 ${num}번 (${color.toUpperCase()}) 적중! 기본 ${formatKRW(baseWin)} + 공동 잭팟 ${formatKRW(pool)} = ${formatKRW(win)} 당첨!`;
+        addGold(win,'🎡 로열 룰렛 적중 + 공동 잭팟');
+        if(win>=500000||pool>0)pushTownActivity('jackpot','🎡',`<strong>${currentUser.nickname}</strong>님이 로열 룰렛에서 공동 적립금 포함 <strong>${formatKRW(win)}</strong>을 획득했습니다!`);
+      }else{
+        await settleCasinoSharedPool(casinoBet,false);
+        msg.textContent=`결과: ${num}번 (${color.toUpperCase()}) · 베팅금이 회원 공동 잭팟에 적립됐습니다.`;
       }
+      refreshCasinoSharedPool('roulette-jackpot-pool');
     }
 
     function playHighLow(pick) {
