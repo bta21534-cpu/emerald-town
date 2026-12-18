@@ -44,7 +44,7 @@ service cloud.firestore {
       // The legacy shared document remains readable/writable only for one-time migration.
       allow read: if signedIn() && poolId in ['roulette', 'sea', 'slots', 'shared'];
       allow create, update: if signedIn()
-        && poolId in ['roulette', 'sea', 'shared']
+        && poolId in ['roulette', 'sea', 'slots', 'shared']
         && request.resource.data.amount is number
         && request.resource.data.amount >= 0
         && request.resource.data.lossRounds is number
