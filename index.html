@@ -5377,6 +5377,10 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         { id: 'sudoku', name: '스도쿠', icon: '🔢', cost: 20 },
         { id: 'shooting', name: '사격', icon: '🎯', cost: 15 },
         { id: 'soccer', name: '축구', icon: '⚽', cost: 20 },
+        { id: 'snake', name: '스네이크', icon: '🐍', cost: 15 },
+        { id: 'whack', name: '두더지 잡기', icon: '🔨', cost: 15 },
+        { id: 'memory', name: '카드 짝 맞추기', icon: '🃏', cost: 15 },
+        { id: 'reaction', name: '순발력 테스트', icon: '⚡', cost: 10 },
       ];
 
       container.innerHTML = `
@@ -5452,7 +5456,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       currentUser.stats.lastGamePlayedAt = Date.now();
       currentUser.stats.lastGameId = id;
       saveCurrentUser();
-      const gameNames = { watermelon:'수박 게임', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구' };
+      const gameNames = { watermelon:'수박 게임', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구', snake:'스네이크', whack:'두더지 잡기', memory:'카드 짝 맞추기', reaction:'순발력 테스트' };
       pushTownActivity('gameplay', '🎮', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(gameNames[id] || id)}</strong> 게임에 참여했습니다.`);
       renderMinigamesView();
     }
@@ -5467,7 +5471,52 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       else if (activeMiniGame === 'sudoku') initSudokuGame(stage);
       else if (activeMiniGame === 'shooting') initShootingGame(stage);
       else if (activeMiniGame === 'soccer') initSoccerGame(stage);
+      else if (activeMiniGame === 'snake') initArcadeSnake(stage);
+      else if (activeMiniGame === 'whack') initWhackMole(stage);
+      else if (activeMiniGame === 'memory') initArcadeMemory(stage);
+      else if (activeMiniGame === 'reaction') initReactionTest(stage);
     }
+
+
+    // 추가 오락실 게임 4종
+    let arcadeSnakeState=null, whackState=null, arcadeMemoryState=null, reactionState=null;
+    function initArcadeSnake(stage){
+      arcadeSnakeState=null;
+      stage.innerHTML='<div class="mx-auto max-w-md space-y-3 text-center"><h3 class="text-xl font-black">🐍 스네이크</h3><p class="text-xs text-slate-600">먹이를 먹고 몸을 키우세요. 벽이나 몸에 부딪히면 종료됩니다. ⚡15</p><b>점수 <span id="snake-score">0</span></b><canvas id="snake-canvas" width="320" height="320" class="mx-auto w-full max-w-[320px] rounded-xl bg-slate-950"></canvas><div class="grid grid-cols-3 gap-2 max-w-[220px] mx-auto"><span></span><button onclick="arcadeSnakeTurn(0,-1)" class="rounded-xl bg-slate-200 p-3">▲</button><span></span><button onclick="arcadeSnakeTurn(-1,0)" class="rounded-xl bg-slate-200 p-3">◀</button><button onclick="arcadeSnakeTurn(0,1)" class="rounded-xl bg-slate-200 p-3">▼</button><button onclick="arcadeSnakeTurn(1,0)" class="rounded-xl bg-slate-200 p-3">▶</button></div><button onclick="startArcadeSnake()" class="btn-gradient rounded-xl px-6 py-3 font-black">게임 시작</button><p id="snake-status" class="text-sm"></p></div>';
+    }
+    function startArcadeSnake(){
+      if(!consumeStamina(15,'스네이크'))return;clearActiveTimers();
+      const cv=document.getElementById('snake-canvas');if(!cv)return;const ctx=cv.getContext('2d');
+      const s=arcadeSnakeState={body:[{x:8,y:8},{x:7,y:8},{x:6,y:8}],dir:{x:1,y:0},next:{x:1,y:0},food:{x:12,y:8},score:0,over:false};
+      function draw(){ctx.fillStyle='#071b16';ctx.fillRect(0,0,320,320);ctx.fillStyle='#34d399';s.body.forEach(p=>ctx.fillRect(p.x*20+2,p.y*20+2,16,16));ctx.fillStyle='#fb7185';ctx.beginPath();ctx.arc(s.food.x*20+10,s.food.y*20+10,8,0,7);ctx.fill();const el=document.getElementById('snake-score');if(el)el.textContent=s.score;}
+      function finish(){if(s.over)return;s.over=true;clearActiveTimers();const el=document.getElementById('snake-status');if(el)el.textContent='게임 종료 · '+s.score+'점';if(s.score){addGold(s.score*1500,'스네이크 점수 보상');if(s.score>=5)recordGameVictory(s.score*10,'스네이크');}}
+      function tick(){if(s.over)return;s.dir=s.next;const h={x:s.body[0].x+s.dir.x,y:s.body[0].y+s.dir.y};if(h.x<0||h.x>=16||h.y<0||h.y>=16||s.body.some(p=>p.x===h.x&&p.y===h.y)){finish();return;}s.body.unshift(h);if(h.x===s.food.x&&h.y===s.food.y){s.score++;do{s.food={x:Math.floor(Math.random()*16),y:Math.floor(Math.random()*16)}}while(s.body.some(p=>p.x===s.food.x&&p.y===s.food.y));}else s.body.pop();draw();}
+      activeTimers.push(setInterval(tick,145));draw();const el=document.getElementById('snake-status');if(el)el.textContent='먹이를 찾아보세요!';
+    }
+    function arcadeSnakeTurn(x,y){const s=arcadeSnakeState;if(!s||s.over||(x===-s.dir.x&&y===-s.dir.y))return;s.next={x:x,y:y};}
+
+    function initWhackMole(stage){
+      whackState={score:0,left:20,active:-1,started:false,done:false};
+      stage.innerHTML='<div class="mx-auto max-w-md space-y-3 text-center"><h3 class="text-xl font-black">🔨 두더지 잡기</h3><p class="text-xs text-slate-600">20초 동안 나타나는 두더지를 눌러보세요. ⚡15</p><div class="flex justify-between font-black"><span>점수 <b id="mole-score">0</b></span><span>남은 시간 <b id="mole-time">20</b>초</span></div><div id="mole-grid" class="grid grid-cols-3 gap-2 rounded-2xl bg-amber-100 p-3">'+Array.from({length:9},(_,i)=>'<button onclick="hitWhackMole('+i+')" id="mole-'+i+'" class="aspect-square rounded-full border-4 border-amber-700 bg-amber-300 text-3xl">🕳️</button>').join('')+'</div><button onclick="startWhackMole()" class="btn-gradient rounded-xl px-6 py-3 font-black">시작</button><p id="mole-result"></p></div>';
+    }
+    function startWhackMole(){if(!whackState||whackState.started)return;if(!consumeStamina(15,'두더지 잡기'))return;clearActiveTimers();whackState.started=true;
+      const show=()=>{if(whackState.done)return;for(let i=0;i<9;i++){const b=document.getElementById('mole-'+i);if(b){b.textContent='🕳️';b.className='aspect-square rounded-full border-4 border-amber-700 bg-amber-300 text-3xl';}}whackState.active=Math.floor(Math.random()*9);const b=document.getElementById('mole-'+whackState.active);if(b){b.textContent='🐹';b.className='aspect-square rounded-full border-4 border-emerald-700 bg-emerald-300 text-3xl';}};
+      show();activeTimers.push(setInterval(show,650));activeTimers.push(setInterval(()=>{whackState.left--;const t=document.getElementById('mole-time');if(t)t.textContent=whackState.left;if(whackState.left<=0){clearActiveTimers();whackState.done=true;const r=document.getElementById('mole-result');if(r)r.textContent='최종 '+whackState.score+'점!';if(whackState.score)addGold(whackState.score*1200,'두더지 잡기 점수 보상');if(whackState.score>=10)recordGameVictory(whackState.score*8,'두더지 잡기');}},1000));
+    }
+    function hitWhackMole(i){if(!whackState||!whackState.started||whackState.done||whackState.active!==i)return;whackState.score++;whackState.active=-1;const s=document.getElementById('mole-score');if(s)s.textContent=whackState.score;const b=document.getElementById('mole-'+i);if(b)b.textContent='💥';}
+
+    function initArcadeMemory(stage){
+      const deck=['🍎','🍋','🍇','🍉','🍒','🍓','🍎','🍋','🍇','🍉','🍒','🍓'].sort(()=>Math.random()-.5);
+      arcadeMemoryState={deck:deck,open:[],matched:[],moves:0,locked:false,done:false,paid:false};
+      stage.innerHTML='<div class="mx-auto max-w-md space-y-3 text-center"><h3 class="text-xl font-black">🃏 카드 짝 맞추기</h3><p class="text-xs text-slate-600">같은 그림 카드 6쌍을 찾아보세요. ⚡15</p><div class="flex justify-between text-sm font-black"><span>시도 <b id="memory-moves">0</b>회</span><span>완성 <b id="memory-pairs">0</b>/6쌍</span></div><div class="grid grid-cols-4 gap-2">'+deck.map((_,i)=>'<button id="memory-'+i+'" onclick="flipArcadeMemory('+i+')" class="aspect-square rounded-xl border-2 border-violet-200 bg-violet-700 text-2xl text-white">?</button>').join('')+'</div><p id="memory-result" class="text-sm font-bold"></p><button onclick="initArcadeMemory(document.getElementById(\\'minigame-stage\\'))" class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold">새 게임</button></div>';
+    }
+    function flipArcadeMemory(i){const s=arcadeMemoryState;if(!s||s.done||s.locked||s.open.includes(i)||s.matched.includes(i))return;if(!s.paid){if(!consumeStamina(15,'카드 짝 맞추기'))return;s.paid=true;}s.open.push(i);const b=document.getElementById('memory-'+i);if(b){b.textContent=s.deck[i];b.className='aspect-square rounded-xl border-2 border-violet-300 bg-white text-2xl';}
+      if(s.open.length===2){s.moves++;const m=document.getElementById('memory-moves');if(m)m.textContent=s.moves;const a=s.open[0],z=s.open[1];if(s.deck[a]===s.deck[z]){s.matched.push(a,z);s.open=[];const p=document.getElementById('memory-pairs');if(p)p.textContent=s.matched.length/2;if(s.matched.length===12){s.done=true;const r=document.getElementById('memory-result');if(r)r.textContent='완료! '+s.moves+'번 만에 성공!';addGold(Math.max(5000,30000-(s.moves-6)*1000),'카드 짝 맞추기 완성 보상');recordGameVictory(100,'카드 짝 맞추기');}}else{s.locked=true;setTimeout(()=>{[a,z].forEach(k=>{const el=document.getElementById('memory-'+k);if(el){el.textContent='?';el.className='aspect-square rounded-xl border-2 border-violet-200 bg-violet-700 text-2xl text-white';}});s.open=[];s.locked=false;},750);}}
+    }
+
+    function initReactionTest(stage){reactionState={phase:'ready',paid:false,tries:0,total:0,timeout:null};stage.innerHTML='<div class="mx-auto max-w-md space-y-4 text-center"><h3 class="text-xl font-black">⚡ 순발력 테스트</h3><p class="text-xs text-slate-600">시작 후 화면이 초록색으로 바뀌면 바로 누르세요. ⚡10</p><button id="reaction-pad" onclick="tapReactionPad()" class="flex min-h-52 w-full items-center justify-center rounded-3xl bg-rose-500 p-5 text-2xl font-black text-white">준비됐나요?</button><button onclick="startReactionTest()" class="btn-gradient rounded-xl px-6 py-3 font-black">테스트 시작</button><p id="reaction-result" class="text-sm font-bold"></p></div>';}
+    function startReactionTest(){const s=reactionState;if(!s||s.phase==='waiting')return;if(!s.paid){if(!consumeStamina(10,'순발력 테스트'))return;s.paid=true;}const p=document.getElementById('reaction-pad');if(!p)return;s.phase='waiting';p.style.background='#dc2626';p.textContent='초록색이 될 때까지 기다리세요!';clearTimeout(s.timeout);s.timeout=setTimeout(()=>{if(s.phase!=='waiting')return;s.phase='go';s.start=Date.now();p.style.background='#16a34a';p.textContent='지금 누르세요!';},1200+Math.random()*2800);}
+    function tapReactionPad(){const s=reactionState;if(!s)return;const p=document.getElementById('reaction-pad');if(s.phase==='waiting'){clearTimeout(s.timeout);s.phase='ready';p.style.background='#f59e0b';p.textContent='너무 빨라요! 다시 시작하세요.';return;}if(s.phase!=='go')return;const ms=Date.now()-s.start;s.tries++;s.total+=ms;s.phase='ready';p.style.background='#0f766e';p.textContent=ms+'ms! 다시 도전해 보세요.';const r=document.getElementById('reaction-result');if(r)r.textContent='최근 '+ms+'ms · 평균 '+Math.round(s.total/s.tries)+'ms';if(ms<450){addGold(Math.max(1000,Math.round((450-ms)*60)),'순발력 테스트 기록 보상');recordGameVictory(Math.max(50,450-ms),'순발력 테스트');}}
 
     // 수박 게임: 과일을 떨어뜨려 같은 종류끼리 합치는 모바일 대응 미니게임
     let watermelonState=null;
