@@ -184,7 +184,7 @@
           </div>
           <div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="switchMainTab('home')" class="font-black text-sm sm:text-base text-sky-950 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-md cursor-pointer transition" title="메인 페이지로 이동" aria-label="에메랄드 타운 50층 메인 페이지로 이동">에메랄드 타운 50층</button>
+              <button type="button" onclick="switchMainTab('ranking')" class="font-black text-sm sm:text-base text-sky-950 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-md cursor-pointer transition" title="메인 페이지로 이동" aria-label="에메랄드 타운 50층 메인 페이지로 이동">에메랄드 타운 50층</button>
               <span id="header-job-badge" class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[10px] font-extrabold">시민</span>
               <span id="header-admin-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black shadow-sm">👑 관리자</span>
               <button id="admin-top-btn" onclick="switchMainTab('admin')" class="hidden ml-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 text-[11px] font-black shadow-sm">👑 관리자 탭</button>
@@ -1527,7 +1527,7 @@
     function enterGameCenter(welcomeMsg) {
       const authScreen = document.getElementById('auth-screen');
       const appShell = document.getElementById('app-shell');
-      const homeView = document.getElementById('view-home');
+      const mainView = document.getElementById('view-ranking');
       // Commit the screen transition first. Rendering and network work are never allowed
       // to put the login panel back over an authenticated session.
       if (authScreen) {
@@ -1541,20 +1541,20 @@
         appShell.setAttribute('aria-hidden', 'false');
       }
       document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
-      if (homeView) homeView.classList.remove('hidden');
-      activeTab = 'home';
+      if (mainView) mainView.classList.remove('hidden');
+      activeTab = 'ranking';
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.className = btn.dataset.tab === 'home'
+        btn.className = btn.dataset.tab === 'ranking'
           ? 'nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl bg-gradient-to-tr from-sky-500 to-emerald-500 text-white shadow-md transition'
           : 'nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition';
       });
       try { updateTopHeader(); }
       catch (headerError) { console.warn('Post-login header render warning:', headerError); }
       try {
-        if (typeof renderHomeView === 'function' && currentUser) renderHomeView();
+        if (typeof renderRankingView === 'function' && currentUser) renderRankingView();
       } catch (renderError) {
-        console.error('Home view rendering failed after successful login:', renderError);
-        if (homeView) homeView.innerHTML = `
+        console.error('Main plaza rendering failed after successful login:', renderError);
+        if (mainView) mainView.innerHTML = `
           <section class="glass-card rounded-3xl p-6 space-y-4">
             <h2 class="text-xl font-black text-sky-950">🏙️ 에메랄드 타운 메인 광장</h2>
             <p class="text-sm text-slate-600">${escapeProfileText(currentUser?.nickname || '회원')}님, 로그인되었습니다.</p>
@@ -2963,7 +2963,7 @@
       const ownedToolIds = u.home.craftingTools || [];
       u.home.craftingMaterials=u.home.craftingMaterials||{};
       const townMats=u.home.craftingMaterials;
-      const townMaterialsPanel=`<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4"><h3 class="font-black text-amber-950">🌳 에메랄 타운 공용 재료</h3><p class="mt-1 text-xs text-amber-900">모험에서 모은 재료를 기존 월드의 가구 제작에 사용하세요.</p><div class="my-2 text-xs font-bold">🪵 목재 ${'${townMats.wood||0}'} · 🪨 돌 ${'${townMats.stone||0}'} · ⛏️ 광석 ${'${townMats.ore||0}'} · 🌿 약초 ${'${townMats.herb||0}'} · 🔮 몬스터핵 ${'${townMats.monsterCore||0}'}</div><button onclick="craftWorldFurniture()" class="rounded-xl bg-amber-700 px-4 py-2 text-xs font-black text-white">목재 3 + 돌 2로 원목 협탁 제작</button></div>`;
+      const townMaterialsPanel=`<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4"><h3 class="font-black text-amber-950">🌳 에메랄 타운 공용 재료</h3><p class="mt-1 text-xs text-amber-900">모험에서 모은 재료를 기존 월드의 가구 제작에 사용하세요.</p><div class="my-2 text-xs font-bold">🪵 목재 ${townMats.wood||0} · 🪨 돌 ${townMats.stone||0} · ⛏️ 광석 ${townMats.ore||0} · 🌿 약초 ${townMats.herb||0} · 🔮 몬스터핵 ${townMats.monsterCore||0}</div><button onclick="craftWorldFurniture()" class="rounded-xl bg-amber-700 px-4 py-2 text-xs font-black text-white">목재 3 + 돌 2로 원목 협탁 제작</button></div>`;
       const filteredTools = CRAFTING_TOOLS_CATALOG.filter(t => !toolSearchQuery || t.name.includes(toolSearchQuery));
 
       container.innerHTML = `
