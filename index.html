@@ -6236,11 +6236,11 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
             <div class="casino-machine text-white space-y-4"><div class="text-xs font-black tracking-widest text-amber-200">DEEP SEA TREASURE</div>
               <div id="sea-reels" class="grid grid-cols-3 gap-2 sm:gap-3 p-3 rounded-2xl bg-sky-950/70">
                 <div id="sea-1" class="casino-reel">🐠</div><div id="sea-2" class="casino-reel">🐬</div><div id="sea-3" class="casino-reel">🐢</div>
-              </div><p id="sea-msg" class="text-sm font-black text-amber-200">🐋 대왕고래 3개가 모이면 15배 잭팟!</p>
+              </div><p id="sea-msg" class="text-sm font-black text-amber-200">🐋 대왕고래 3개가 모이면 20배 잭팟!</p>
               <button id="sea-play-button" onclick="playSeaStory()" class="btn-gradient px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg"><span id="sea-lever" class="casino-lever">🎣</span> 레버 당기기 · ${formatKRW(casinoBet)} · ⚡-10</button>
             </div>
             ${renderCasinoBetControls()}
-            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🐋 당첨 족보</b><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 text-xs"><div class="bg-white rounded-lg p-2">🐋🐋🐋 대왕고래 <b class="text-emerald-700">15배</b></div><div class="bg-white rounded-lg p-2">같은 그림 3개 <b class="text-emerald-700">6배</b></div><div class="bg-white rounded-lg p-2">같은 그림 2개 <b class="text-emerald-700">1.6배</b></div></div></div>
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🐋 당첨 족보</b><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 text-xs"><div class="bg-white rounded-lg p-2">🐋🐋🐋 대왕고래 <b class="text-emerald-700">20배</b></div><div class="bg-white rounded-lg p-2">같은 그림 3개 <b class="text-emerald-700">6.5배</b></div><div class="bg-white rounded-lg p-2">같은 그림 2개 <b class="text-emerald-700">1.7배</b></div></div></div>
             <p id="sea-jackpot-pool" class="text-xs font-black text-amber-700">공동 잭팟 적립액을 불러오는 중…</p>
           </div>`;
       } else if (activeCasinoGame === 'slots') {
@@ -6341,7 +6341,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       } else if (activeCasinoGame === 'roulette') {
         stage.innerHTML = `
           <div class="text-center space-y-4 max-w-lg mx-auto">
-            <h3 class="text-lg font-black text-sky-950">🎡 에메랄드 스카이 룰렛 (레드/블랙 2배 · 그린 제로 12배!)</h3>
+            <h3 class="text-lg font-black text-sky-950">🎡 에메랄드 스카이 룰렛 (레드/블랙 2배 · 그린 제로 36배!)</h3>
             <div class="p-6 rounded-3xl bg-slate-900 text-white space-y-3">
               <div id="roulette-wheel" class="w-24 h-24 mx-auto rounded-full border-4 border-emerald-400 flex items-center justify-center text-2xl font-black bg-slate-800 shadow-lg">
                 0~36
@@ -6352,14 +6352,14 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button onclick="playRoulette('red')" class="py-3 rounded-2xl bg-rose-600 text-white font-black text-xs">🔴 레드 · 2배</button>
               <button onclick="playRoulette('black')" class="py-3 rounded-2xl bg-slate-800 text-white font-black text-xs">⚫ 블랙 · 2배</button>
-              <button onclick="playRoulette('green')" class="py-3 rounded-2xl bg-emerald-600 text-white font-black text-xs">🟢 그린 0 · 12배</button>
+              <button onclick="playRoulette('green')" class="py-3 rounded-2xl bg-emerald-600 text-white font-black text-xs">🟢 그린 0 · 36배</button>
               <button onclick="playRoulette('odd')" class="py-3 rounded-2xl bg-violet-600 text-white font-black text-xs">홀수 · 2배</button>
               <button onclick="playRoulette('even')" class="py-3 rounded-2xl bg-indigo-600 text-white font-black text-xs">짝수 · 2배</button>
               <button onclick="playRoulette('low')" class="py-3 rounded-2xl bg-sky-700 text-white font-black text-xs">낮은 수 1~18 · 2배</button>
               <button onclick="playRoulette('high')" class="py-3 rounded-2xl bg-amber-600 text-white font-black text-xs">높은 수 19~36 · 2배</button>
             </div>
             <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🎯 룰렛 당첨 족보 · 7종</b><div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2 text-xs">
-              <div class="bg-white rounded-lg p-2">🔴 레드 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">⚫ 블랙 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">🟢 그린 0 <b class="text-emerald-700">12배 + 공동 잭팟</b></div><div class="bg-white rounded-lg p-2">홀수 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">짝수 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">낮은 수 1~18 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">높은 수 19~36 <b class="text-emerald-700">2배</b></div>
+              <div class="bg-white rounded-lg p-2">🔴 레드 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">⚫ 블랙 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">🟢 그린 0 <b class="text-emerald-700">36배 + 공동 잭팟</b></div><div class="bg-white rounded-lg p-2">홀수 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">짝수 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">낮은 수 1~18 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">높은 수 19~36 <b class="text-emerald-700">2배</b></div>
             </div><p class="text-[10px] text-slate-500 mt-2">0은 홀짝·고저 베팅에서 제외됩니다.</p></div>
             <p id="roulette-jackpot-pool" class="text-xs font-black text-amber-700">공동 잭팟 적립액을 불러오는 중…</p>
           </div>
@@ -6608,9 +6608,9 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const msg=document.getElementById('sea-msg');if(msg)msg.textContent='🌊 파도가 출렁입니다… 심해 그림 회전 중!';
       await animateCasinoReels(['sea-1','sea-2','sea-3'],symbols,final,1100);
       const [r1,r2,r3]=final;
-      if(r1==='🐋'&&r2==='🐋'&&r3==='🐋'){const pool=await settleCasinoSharedPool(casinoBet,true);const baseWin=casinoBet*15;const win=baseWin+pool;msg.textContent=`🚨 대왕고래 잭팟! 기본 ${formatKRW(baseWin)} + 공동 적립금 ${formatKRW(pool)} = ${formatKRW(win)}`;addGold(win,'🐋 바다 이야기 대왕고래 잭팟 + 공동 적립금');pushTownActivity('jackpot','🚨',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 대왕고래 잭팟으로 공동 적립금 포함 <strong>${formatKRW(win)}</strong> 당첨!`);}
-      else if(r1===r2&&r2===r3){const win=casinoBet*6;msg.textContent=`🎉 같은 그림 3개! 6배 ${formatKRW(win)}`;addGold(win,'🐬 바다 이야기 3연속 당첨');pushTownActivity('jackpot','🎰',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 3연속 당첨!`);}
-      else if(r1===r2||r2===r3||r1===r3){const win=Math.floor(casinoBet*1.6);msg.textContent=`✨ 해양 생물 페어! 1.6배 ${formatKRW(win)}`;addGold(win,'🐠 바다 이야기 페어 당첨');}
+      if(r1==='🐋'&&r2==='🐋'&&r3==='🐋'){const pool=await settleCasinoSharedPool(casinoBet,true);const baseWin=casinoBet*20;const win=baseWin+pool;msg.textContent=`🚨 대왕고래 잭팟! 기본 ${formatKRW(baseWin)} + 공동 적립금 ${formatKRW(pool)} = ${formatKRW(win)}`;addGold(win,'🐋 바다 이야기 대왕고래 잭팟 + 공동 적립금');pushTownActivity('jackpot','🚨',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 대왕고래 잭팟으로 공동 적립금 포함 <strong>${formatKRW(win)}</strong> 당첨!`);}
+      else if(r1===r2&&r2===r3){const win=casinoBet*6.5;msg.textContent=`🎉 같은 그림 3개! 6배 ${formatKRW(win)}`;addGold(win,'🐬 바다 이야기 3연속 당첨');pushTownActivity('jackpot','🎰',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 3연속 당첨!`);}
+      else if(r1===r2||r2===r3||r1===r3){const win=Math.floor(casinoBet*1.7);msg.textContent=`✨ 해양 생물 페어! 1.6배 ${formatKRW(win)}`;addGold(win,'🐠 바다 이야기 페어 당첨');}
       else {msg.textContent='아쉽습니다! 심해 어군이 지나갔습니다.';await settleCasinoSharedPool(casinoBet,false);}
       refreshCasinoSharedPool('sea-jackpot-pool');
       casinoReelsBusy=false;if(button)button.disabled=false;
@@ -6775,7 +6775,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const msg=document.getElementById('roulette-msg');
       const won=pick===color||(pick==='odd'&&num>0&&num%2===1)||(pick==='even'&&num>0&&num%2===0)||(pick==='low'&&num>=1&&num<=18)||(pick==='high'&&num>=19&&num<=36);
       if(won){
-        const mult=pick==='green'&&num===0?12:2;const baseWin=casinoBet*mult;let pool=0;
+        const mult=pick==='green'&&num===0?36:2;const baseWin=casinoBet*mult;let pool=0;
         if(pick==='green'&&num===0)pool=await settleCasinoSharedPool(casinoBet,true);
         const win=baseWin+pool;
         msg.textContent=`🎉 ${num}번 (${color.toUpperCase()}) 적중! 기본 ${formatKRW(baseWin)} + 공동 잭팟 ${formatKRW(pool)} = ${formatKRW(win)} 당첨!`;
