@@ -4442,28 +4442,21 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
     let garageVehicleSort = 'asc';
     let practicalState = { active: false, lane: 1, progress: 0, speedOffset: 0, obstacles: [], score: 100, mode: 'test', routeId: 'route_coast' };
 
-    // Keyboard WASD + Arrow keys support for Driving
+    // PC: WASD = 전진/후진/좌/우. 가속/브레이크 버튼은 모바일과 공통.
     window.addEventListener('keydown', (e) => {
-      if (!practicalState.active) return;
-      const key = e.key.toLowerCase();
-      if (key === 'a' || e.key === 'ArrowLeft') {
-        e.preventDefault();
-        practicalMoveLeft();
-      } else if (key === 'd' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        practicalMoveRight();
-      } else if (key === 'w' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        practicalAccelerate();
-      } else if (key === 's' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        practicalBrake();
-      } else if (e.code === 'Space') {
-        e.preventDefault();
-        practicalBrake();
-      }
+      if (!practicalState.active || practicalState.onFoot || e.repeat) return;
+      const key=e.key.toLowerCase(), st=practicalState;
+      if(['w','a','s','d'].includes(key)) e.preventDefault();
+      if(key==='a') practicalMoveLeft();
+      else if(key==='d') practicalMoveRight();
+      else if(key==='w') { if(Math.abs(st.speed||0)<1.8)st.reverse=false; practicalAccelerate(); }
+      else if(key==='s') { if(Math.abs(st.speed||0)<1.8)st.reverse=true; practicalAccelerate(); }
     });
-    window.addEventListener('keyup', (e) => { if (['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown'].includes(e.key.toLowerCase()) || e.code === 'Space') releaseDrivePedals(); });
+    window.addEventListener('keyup', (e) => {
+      const key=e.key.toLowerCase();
+      if(['w','s'].includes(key)) releaseDrivePedals();
+      if(['a','d'].includes(key)) practicalCenterSteering();
+    });
 
     function renderGarageView() {
       const container = document.getElementById('view-garage');
@@ -5044,7 +5037,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       panel.style.cssText='position:fixed;inset:0;z-index:10000;background:#080f18;color:white;overflow:hidden;isolation:isolate;touch-action:manipulation';
       panel.innerHTML=`
         <div style="position:absolute;inset:0;background:#111;overflow:hidden"><canvas id="road-cockpit-canvas" style="width:100%;height:100%;display:block;touch-action:none"></canvas><div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.22),transparent 12%,transparent 88%,rgba(0,0,0,.22)),linear-gradient(180deg,rgba(0,0,0,.16),transparent 18%,transparent 66%,rgba(0,0,0,.55) 100%)"></div></div>
-        <header style="position:absolute;top:env(safe-area-inset-top,8px);left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;z-index:3;gap:6px"><div style="background:rgba(7,18,30,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:7px 11px;max-width:52%;font-size:11px;font-weight:800;pointer-events:none"><span style="color:#7dd3fc">● OPEN WORLD</span><div style="font-size:12px;margin-top:2px">${title}</div></div><div style="display:flex;gap:6px"><span style="background:rgba(3,105,161,.94);border:1px solid #7dd3fc;border-radius:12px;padding:9px 11px;font-size:11px;font-weight:900;color:white">🗺️ 탑뷰 고정</span><button id="road-reverse-toggle" onclick="practicalReverse()" style="background:rgba(71,85,105,.94);border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:11px;font-weight:900;color:white">↙ 후진 기어 R</button><button id="road-parking-toggle" onclick="toggleRoadParking()" style="background:rgba(5,95,70,.94);border:1px solid #6ee7b7;border-radius:12px;padding:9px 11px;font-size:11px;font-weight:900;color:white">🅿️ 주차</button><button onclick="closeRoadCockpit()" style="background:rgba(153,27,27,.9);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:9px 11px;font-size:11px;font-weight:900;color:white">종료 ✕</button></div></header>
+        <header style="position:absolute;top:env(safe-area-inset-top,8px);left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;z-index:3;gap:6px"><div style="background:rgba(7,18,30,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:7px 11px;max-width:52%;font-size:11px;font-weight:800;pointer-events:none"><span style="color:#7dd3fc">● OPEN WORLD</span><div style="font-size:12px;margin-top:2px">${title}</div></div><div style="display:flex;gap:6px"><span style="background:rgba(3,105,161,.94);border:1px solid #7dd3fc;border-radius:12px;padding:9px 11px;font-size:11px;font-weight:900;color:white">🗺️ 탑뷰 고정</span><button onclick="closeRoadCockpit()" style="background:rgba(153,27,27,.9);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:9px 11px;font-size:11px;font-weight:900;color:white">종료 ✕</button></div></header>
         
         <div style="position:absolute;left:0;right:0;bottom:0;z-index:4;padding:0 10px calc(env(safe-area-inset-bottom,4px) + 7px);background:linear-gradient(180deg,rgba(9,15,22,.04),rgba(8,13,20,.94) 18%,#080d14 100%)">
           <div style="display:flex;justify-content:space-around;align-items:center;gap:5px;padding:10px 5px 7px;border-top:2px solid rgba(148,163,184,.38);border-radius:18px 18px 0 0">
@@ -5055,21 +5048,29 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
             <div style="text-align:center"><div id="cockpit-stamina" style="font-size:18px;font-weight:900;color:#7dd3fc">—</div><div style="font-size:9px;color:#94a3b8">체력</div></div>
           </div>
           <div style="height:4px;background:#334155;border-radius:8px;overflow:hidden;margin:0 8px 8px"><div id="cockpit-rpm-bar" style="height:100%;width:8%;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);transition:width .1s"></div></div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:760px;margin:0 auto 7px;padding:7px 10px;border:1px solid #64748b;border-radius:12px;background:#132536"><strong style="font-size:11px;color:#bfdbfe">🛣 다음 교차로 방향 선택</strong><span id="cockpit-junction-status" style="font-size:10px;color:#fde68a">다음 교차로까지 20%</span></div>
-        <div id="cockpit-turn-controls" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:760px;margin:0 auto 7px"><button onclick="selectRoadTurn('left')" style="background:#155e75;border:1px solid #67e8f9;border-radius:10px;padding:9px 2px;color:white;font-size:11px;font-weight:900">↰ 좌회전</button><button onclick="selectRoadTurn('straight')" style="background:#14532d;border:1px solid #86efac;border-radius:10px;padding:9px 2px;color:white;font-size:11px;font-weight:900">↑ 직진</button><button onclick="selectRoadTurn('right')" style="background:#155e75;border:1px solid #67e8f9;border-radius:10px;padding:9px 2px;color:white;font-size:11px;font-weight:900">↱ 우회전</button></div>
-        <div id="cockpit-controls" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:7px;max-width:760px;margin:0 auto">
-            <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointerleave="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" style="touch-action:none;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:14px 3px;color:white;font-size:14px;font-weight:950">◀ 좌회전</button>
-            <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointerleave="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" style="touch-action:none;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:14px 3px;color:white;font-size:14px;font-weight:950">우회전 ▶</button>
-            <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#b45309;border:1px solid #fbbf24;border-radius:13px;padding:14px 3px;color:white;font-size:14px;font-weight:950">■ 브레이크</button>
-            <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#047857;border:1px solid #34d399;border-radius:13px;padding:14px 3px;color:white;font-size:14px;font-weight:950">▲ 가속</button>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;max-width:560px;margin:7px auto 0"><button id="cockpit-walk" onclick="toggleRoadWalk()" style="background:#0f766e;border:1px solid #5eead4;border-radius:12px;padding:10px;color:white;font-size:11px;font-weight:900">🚶 내리기</button><button id="cockpit-building" onclick="interactRoadBuilding()" style="background:#1d4ed8;border:1px solid #93c5fd;border-radius:12px;padding:10px;color:white;font-size:11px;font-weight:900">🏢 건물 둘러보기</button><button id="cockpit-park" onclick="toggleRoadParking()" style="background:#334155;border:1px solid #94a3b8;border-radius:12px;padding:10px;color:white;font-size:11px;font-weight:900">🅿️ 주차하기</button>
-            <button id="cockpit-drift" onclick="toggleRoadDrift()" style="background:#86198f;border:1px solid #e879f9;border-radius:12px;padding:10px;color:white;font-size:12px;font-weight:900">〰 드리프트</button>
-            <button id="kart-boost" onclick="activateKartBoost()" style="background:#b45309;border:1px solid #fbbf24;border-radius:12px;padding:10px;color:white;font-size:12px;font-weight:900">⚡ 부스터</button>
+          <div id="cockpit-junction-status" style="display:none"></div>
+        <div id="cockpit-turn-controls" style="display:none"></div>
+        <div id="cockpit-controls" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin:0 auto">
+            <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#b45309;border:1px solid #fbbf24;border-radius:13px;padding:16px 6px;color:white;font-size:15px;font-weight:950">■ 브레이크</button>
+            <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#047857;border:1px solid #34d399;border-radius:13px;padding:16px 6px;color:white;font-size:15px;font-weight:950">▲ 가속</button>
           </div>
           <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 5px 0;font-size:10px;color:#cbd5e1"><span id="cockpit-progress">진행 0%</span><span id="cockpit-route-label">도로 주행</span><span>버튼을 누르고 있는 동안 조작</span></div>
         </div>`;
       document.body.appendChild(panel);
+      const driveCanvas=panel.querySelector('#road-cockpit-canvas');
+      let swipeStart=null,swipeHandled=false;
+      driveCanvas?.addEventListener('pointerdown',e=>{swipeStart={x:e.clientX,y:e.clientY,id:e.pointerId};swipeHandled=false;try{driveCanvas.setPointerCapture(e.pointerId);}catch(_){}},{passive:true});
+      driveCanvas?.addEventListener('pointerup',e=>{
+        if(!swipeStart||swipeHandled)return;
+        const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y,ax=Math.abs(dx),ay=Math.abs(dy);swipeHandled=true;
+        if(Math.max(ax,ay)<24){swipeStart=null;return;}
+        if(ax>ay){if(dx<0)practicalMoveLeft();else practicalMoveRight();setTimeout(()=>{if(practicalState.active)practicalCenterSteering();},420);}
+        else if(dy<0){if(Math.abs(practicalState.speed||0)<1.8)practicalState.reverse=false;else if(practicalState.reverse)practicalState.reverse=false;}
+        else {if(Math.abs(practicalState.speed||0)<1.8)practicalState.reverse=true;}
+        const gear=document.getElementById('cockpit-gear');if(gear)gear.textContent=practicalState.reverse?'R':'D';
+        swipeStart=null;
+      },{passive:true});
+      driveCanvas?.addEventListener('pointercancel',()=>{swipeStart=null;swipeHandled=false;practicalCenterSteering();},{passive:true});
       const mobileDrive=window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
       if(mobileDrive){
         panel.dataset.mobileDrive='1';
