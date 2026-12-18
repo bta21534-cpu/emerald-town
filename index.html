@@ -5081,7 +5081,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         const extraControls=panel.querySelector('#cockpit-walk')?.parentElement;if(extraControls)extraControls.remove();
         const oldHud=panel.querySelector('#cockpit-speed')?.parentElement;if(oldHud)oldHud.style.display='none';
         const cameraButton=panel.querySelector('#road-camera-toggle');if(cameraButton){cameraButton.style.display='block';cameraButton.style.background='rgba(15,35,58,.88)';cameraButton.style.border='1px solid rgba(255,255,255,.28)';cameraButton.style.fontSize='clamp(12px,3.2vw,16px)';cameraButton.style.padding='12px 13px';}
-        if(panel.children[2])panel.children[2].style.display='none';
+        // Keep the two-pedal control panel visible on mobile.
         const header=panel.querySelector('header');if(header){header.style.padding='max(10px,env(safe-area-inset-top)) 14px 8px';header.style.alignItems='flex-start';const titleBox=header.firstElementChild;if(titleBox){titleBox.style.maxWidth='56%';titleBox.style.padding='10px 13px';titleBox.style.fontSize='clamp(13px,3.5vw,17px)';titleBox.style.borderRadius='15px';titleBox.innerHTML='<span style="color:#7dd3fc">🏙️ 에메랄드 타운 · 오픈월드</span>';}}
         const bottom=panel.querySelector('#cockpit-controls')?.parentElement;
         if(bottom){bottom.style.position='absolute';bottom.style.left='0';bottom.style.right='0';bottom.style.bottom='0';bottom.style.padding='0 16px max(22px,env(safe-area-inset-bottom))';bottom.style.background='linear-gradient(180deg,transparent 0%,rgba(10,18,29,.12) 12%,rgba(10,18,29,.78) 100%)';bottom.style.borderTop='0';bottom.style.zIndex='6';}
