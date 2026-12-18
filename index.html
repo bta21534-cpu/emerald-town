@@ -5016,7 +5016,10 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
                       <div class="text-sm font-black text-sky-900 mt-2">구매 금액: ${formatKRW(car.price)}</div>
                       ${isBike ? `<div class="text-[11px] text-emerald-700 font-bold">기준 가격 ${formatKRW(car.marketPrice)} · 50% 적용</div>` : ''}
                     </div>
-                    <button onclick="buyCar('${car.id}')" ${owned?'disabled':''} class="w-full py-2.5 rounded-2xl text-xs font-extrabold ${owned?'bg-slate-200 text-slate-500':'btn-gradient shadow'}">${owned?'보유 완료':'차량 구매하기'}</button>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button onclick="buyCar('${car.id}')" ${owned?'disabled':''} class="py-2.5 rounded-2xl text-xs font-extrabold ${owned?'bg-slate-200 text-slate-500':'btn-gradient shadow'}">${owned?'보유 완료':'내 차고에 구매'}</button>
+                      <button onclick="openGiftCarPurchaseModal('${car.id}')" class="py-2.5 rounded-2xl text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow">🎁 회원에게 선물</button>
+                    </div>
                   </article>`;
               }).join('')}
             </div>
@@ -5416,6 +5419,77 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       saveCurrentUser();
       pushTownActivity('car_purchase', '🚗', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 ${car.icon || '🚘'} <strong>${escapeProfileText(car.name)}</strong> 차량을 <strong>${formatKRW(car.price)}</strong>에 구매했습니다!`);
       renderGarageSubContent();
+    }
+
+
+    function openGiftCarPurchaseModal(carId) {
+      const car = CARS_CATALOG.find(item => item && item.id === carId);
+      if (!car) { showToast('선물할 차량 정보를 찾을 수 없습니다.', 'rose'); return; }
+      if (car.licenseType === 'special' && !currentUser.license?.specialPracticalPassed) {
+        showToast('특수 면허 취득 후 해당 차량을 선물 구매할 수 있습니다.', 'amber'); return;
+      }
+      const members = Object.values(allServerUsersMap)
+        .filter(member => member && member.nickname && member.nickname !== currentUser.nickname)
+        .sort((a,b)=>a.nickname.localeCompare(b.nickname,'ko'));
+      if (!members.length) { showToast('선물 받을 다른 가입 회원이 아직 없습니다.', 'amber'); return; }
+      showModal(`🎁 [${escapeProfileText(car.name)}] 회원 선물 구매`, `
+        <div class="space-y-3">
+          <div class="rounded-2xl bg-sky-50 p-3"><div class="text-3xl">${car.icon || '🚗'}</div><b class="block mt-1">${escapeProfileText(car.name)}</b><span class="text-sm font-black text-sky-900">${formatKRW(car.price)}</span></div>
+          <label class="block text-xs font-extrabold text-sky-900">선물 받을 회원 선택</label>
+          <select id="gift-purchase-target-member" class="w-full px-3.5 py-3 rounded-xl border border-sky-200 text-sm font-bold">
+            ${members.map(member=>`<option value="${escapeProfileText(member.nickname)}">${escapeProfileText(member.displayName || member.nickname)} (${escapeProfileText(member.job?.title || '시민')})</option>`).join('')}
+          </select>
+          <p class="text-[11px] text-slate-500">구매 금액은 내 골드에서 차감되며, 차량은 내 차고를 거치지 않고 선택한 회원의 차고로 바로 전달됩니다.</p>
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">취소</button>
+        <button onclick="confirmGiftCarPurchase('${carId}')" class="btn-gradient px-5 py-2 rounded-xl text-xs font-bold">선물 구매 및 전달</button>
+      `);
+    }
+
+    async function confirmGiftCarPurchase(carId) {
+      const car = CARS_CATALOG.find(item => item && item.id === carId);
+      const targetNick = document.getElementById('gift-purchase-target-member')?.value;
+      const target = allServerUsersMap[targetNick];
+      if (!car || !target || !target.nickname || targetNick === currentUser.nickname) {
+        closeModal(); showToast('차량 또는 선물 받을 회원을 확인해 주세요.', 'rose'); return;
+      }
+      if (car.licenseType === 'special' && !currentUser.license?.specialPracticalPassed) {
+        closeModal(); showToast('특수 면허 취득 후 해당 차량을 선물 구매할 수 있습니다.', 'amber'); return;
+      }
+      target.cars = Array.isArray(target.cars) ? target.cars : [];
+      if (target.cars.some(item => item && item.id === car.id)) {
+        closeModal(); showToast('받을 회원이 이미 같은 차량을 보유하고 있습니다.', 'amber'); return;
+      }
+      if (currentUser.gold < Number(car.price || 0)) {
+        closeModal(); showToast(`골드가 부족합니다. (필요: ${formatKRW(car.price)})`, 'rose'); return;
+      }
+      closeModal();
+      if (!spendGold(car.price, `🎁 [${car.name}] 회원 선물 구매`)) return;
+      const now = Date.now();
+      const giftedCar = { ...car, giftedBy: currentUser.nickname, giftedAt: now };
+      target.cars.push(giftedCar);
+      target.carGiftHistory = Array.isArray(target.carGiftHistory) ? target.carGiftHistory : [];
+      target.carGiftHistory.unshift({ type: 'received', carId: car.id, carName: car.name, from: currentUser.nickname, at: now, purchasedGift: true });
+      currentUser.carGiftHistory = Array.isArray(currentUser.carGiftHistory) ? currentUser.carGiftHistory : [];
+      currentUser.carGiftHistory.unshift({ type: 'sent', carId: car.id, carName: car.name, to: targetNick, at: now, purchasedGift: true });
+      allServerUsersMap[targetNick] = target;
+      allServerUsersMap[currentUser.nickname] = currentUser;
+      saveLocalUsers(allServerUsersMap);
+      await saveCurrentUser();
+      if (db && fbUser) {
+        try {
+          await setDoc(getPlayerDocRef(targetNick), JSON.parse(JSON.stringify(target)));
+        } catch (err) {
+          console.error('Purchased car gift receiver sync failed:', err);
+          showToast('구매 금액은 저장했지만 받는 회원의 서버 동기화에 실패했습니다. 회원 데이터 확인이 필요합니다.', 'rose');
+          return;
+        }
+      }
+      await pushTownActivity('gift', '🚘', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 ${car.icon || '🚗'} <strong>${escapeProfileText(car.name)}</strong> 차량을 구매해 <strong>${escapeProfileText(targetNick)}</strong>님에게 바로 선물했습니다!`);
+      showToast(`🎁 ${escapeProfileText(targetNick)}님에게 [${escapeProfileText(car.name)}] 차량을 바로 선물했습니다.`, 'emerald');
+      if (activeTab === 'garage') renderGarageSubContent();
+      if (activeTab === 'ranking') renderRankingView();
     }
 
     function equipCar(carId) {
@@ -8077,6 +8151,59 @@ const STUDENT_QUIZ_BANK=[
       renderRankingView();
     }
 
+
+    function openMainMemberDishGiftModal(targetNick) {
+      const target = allServerUsersMap[targetNick];
+      const dishes = Array.isArray(currentUser?.cookedDishes) ? currentUser.cookedDishes : [];
+      if (!target || targetNick === currentUser.nickname) { showToast('선물 받을 회원을 찾을 수 없습니다.', 'rose'); return; }
+      if (!dishes.length) { showToast('선물할 완성 요리가 없습니다. 요리 탭에서 먼저 만들어 주세요.', 'amber'); return; }
+      showModal(`🍱 ${escapeProfileText(target.displayName || targetNick)}님에게 요리 선물`, `
+        <div class="space-y-3">
+          <p class="text-xs text-slate-600">선물할 요리를 선택하면 ${escapeProfileText(target.displayName || targetNick)}님의 요리 보관함으로 바로 전달됩니다.</p>
+          <label class="block text-xs font-extrabold text-sky-900">선물할 요리</label>
+          <select id="main-gift-dish-select" class="w-full px-3.5 py-3 rounded-xl border border-amber-200 text-sm font-bold">
+            ${dishes.map((dish,idx)=>`<option value="${idx}">${escapeProfileText(dish.icon || '🍽️')} ${escapeProfileText(dish.name || '요리')} · ${formatKRW(dish.sellPrice || 0)}</option>`).join('')}
+          </select>
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">취소</button>
+        <button onclick="confirmMainMemberDishGift('${escapeProfileText(targetNick)}')" class="btn-gradient px-5 py-2 rounded-xl text-xs font-bold">선택한 요리 선물</button>
+      `);
+    }
+
+    async function confirmMainMemberDishGift(targetNick) {
+      const idx = Number(document.getElementById('main-gift-dish-select')?.value);
+      const dish = currentUser?.cookedDishes?.[idx];
+      const target = allServerUsersMap[targetNick];
+      if (!Number.isInteger(idx) || !dish || !target || targetNick === currentUser.nickname) {
+        showToast('요리 또는 받을 회원 정보를 다시 확인해 주세요.', 'rose');
+        return;
+      }
+      const transferredDish = { ...dish, giftedBy: currentUser.nickname, giftedAt: Date.now() };
+      target.cookedDishes = Array.isArray(target.cookedDishes) ? target.cookedDishes : [];
+      target.cookedDishes.push(transferredDish);
+      allServerUsersMap[targetNick] = target;
+      currentUser.cookedDishes.splice(idx, 1);
+      allServerUsersMap[currentUser.nickname] = currentUser;
+      saveLocalUsers(allServerUsersMap);
+      closeModal();
+      await saveCurrentUser();
+      if (db && fbUser) {
+        try {
+          await setDoc(getPlayerDocRef(targetNick), JSON.parse(JSON.stringify(target)));
+        } catch (err) {
+          console.error('Main plaza dish gift receiver sync failed:', err);
+          showToast('선물 내역은 저장했지만 받는 회원의 서버 동기화에 실패했습니다. 잠시 후 회원 목록을 새로고침해 주세요.', 'rose');
+          if (activeTab === 'ranking') renderRankingView();
+          return;
+        }
+      }
+      await pushTownActivity('gift', '🍱', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(targetNick)}</strong>님에게 <strong>${escapeProfileText(dish.name)}</strong> 요리를 선물했습니다!`);
+      showToast(`🍱 ${escapeProfileText(targetNick)}님에게 [${escapeProfileText(dish.name)}] 요리를 선물했습니다.`, 'emerald');
+      if (activeTab === 'ranking') renderRankingView();
+      if (activeTab === 'cooking') renderCookingView();
+    }
+
     function sendQuickGiftFromMain() {
       if (!currentUser.cookedDishes || currentUser.cookedDishes.length === 0) {
         showToast('선물할 완성된 요리가 없습니다! [요리] 탭에서 먼저 요리를 만들어 주세요.', 'amber');
@@ -8143,6 +8270,23 @@ const STUDENT_QUIZ_BANK=[
               </div>
             </div>
           ` : ''}
+
+
+          <!-- Main Plaza Member Dish Gifting -->
+          <section class="glass-card rounded-3xl p-4 sm:p-5 border border-amber-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div><h3 class="text-base font-black text-amber-950">🍱 광장 회원에게 요리 선물하기</h3><p class="text-[11px] text-slate-600 mt-1">회원 카드를 선택하고 보낼 요리를 직접 골라 선물하세요.</p></div>
+              <span class="text-[11px] font-bold text-amber-800">보유 요리 ${u.cookedDishes.length}개</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              ${allMembers.filter(m => m.nickname !== u.nickname).sort((a,b)=>a.nickname.localeCompare(b.nickname,'ko')).map(m => `
+                <article class="rounded-2xl border border-amber-100 bg-white p-3 flex items-center justify-between gap-2">
+                  <div class="min-w-0"><div class="text-sm font-black text-slate-900 truncate">👤 ${escapeProfileText(m.displayName || m.nickname)}</div><div class="text-[10px] text-slate-500">${escapeProfileText(m.job?.title || '50F 입주민')}</div></div>
+                  <button onclick="openMainMemberDishGiftModal('${escapeProfileText(m.nickname)}')" ${u.cookedDishes.length ? '' : 'disabled'} class="shrink-0 rounded-xl px-3 py-2 text-xs font-black bg-amber-500 text-white disabled:bg-slate-200 disabled:text-slate-400">🍱 요리 주기</button>
+                </article>
+              `).join('') || '<p class="col-span-full text-xs text-slate-500 text-center py-4">선물할 다른 회원이 아직 없습니다.</p>'}
+            </div>
+          </section>
 
           <!-- Real-Time 50F Town Live Activity Feed -->
           <div class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200">
@@ -8349,6 +8493,8 @@ const STUDENT_QUIZ_BANK=[
       startSecondClassPracticalTest,
       startSpecialLicenseTest,
       buyCar,
+      openGiftCarPurchaseModal,
+      confirmGiftCarPurchase,
       equipCar,
       setGarageVehicleCategory,
       setGarageVehicleSort,
@@ -8406,6 +8552,8 @@ const STUDENT_QUIZ_BANK=[
       singAtKaraoke,
       setMainFeedFilter,
       sendQuickGiftFromMain,
+      openMainMemberDishGiftModal,
+      confirmMainMemberDishGift,
       openExternalPublishGuide,
       buyStoreDecoration,
       updateStoreRoomDimension,
