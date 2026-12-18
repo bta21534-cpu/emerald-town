@@ -444,6 +444,7 @@
     let townLiveFeed = [];
     let unsubscribeUsersListener = null;
     let unsubscribeFeedListener = null;
+    let unsubscribeCasinoPoolListener = null;
 
     let currentUser = null;
     let activeTab = 'profile';
@@ -583,6 +584,19 @@
       if (!db || !fbUser) { adminUsersSyncStatus='error'; adminUsersSyncError='Firebase 인증 또는 데이터베이스 연결이 없습니다.'; if(currentUser&&activeTab==='admin')renderAdminView(); return; }
       if (unsubscribeUsersListener) unsubscribeUsersListener();
       if (unsubscribeFeedListener) unsubscribeFeedListener();
+      if (unsubscribeCasinoPoolListener) unsubscribeCasinoPoolListener();
+      unsubscribeCasinoPoolListener = onSnapshot(
+        casinoPoolDocRef(),
+        (snap) => {
+          const data = snap.exists() ? snap.data() : {};
+          casinoSharedPoolCache = Math.max(0, Number(data.amount) || 0);
+          updateCasinoPoolDisplays();
+        },
+        (err) => {
+          console.warn('Casino shared loss live update failed:', err);
+          updateCasinoPoolDisplays('🌟 회원 손실 누적액 실시간 연결을 확인해 주세요.');
+        }
+      );
 
       const isFirebaseAdmin = String(fbUser?.email || '').trim().toLowerCase() === 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com';
       const playerSource = isFirebaseAdmin
@@ -6342,6 +6356,11 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         stage.innerHTML = `
           <div class="text-center space-y-4 max-w-lg mx-auto">
             <h3 class="text-lg font-black text-sky-950">🎡 에메랄드 스카이 룰렛 (레드/블랙 2배 · 그린 제로 36배!)</h3>
+            <div class="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-center shadow-sm">
+              <div class="text-[11px] font-black tracking-wide text-amber-900">💰 회원 공동 손실 누적액 · 실시간</div>
+              <div id="roulette-jackpot-pool" class="mt-1 text-xl font-black tabular-nums text-amber-700">서버에서 누적액을 불러오는 중…</div>
+              <div class="mt-1 text-[10px] font-semibold text-amber-800">룰렛 및 바다 이야기에서 회원들이 잃은 베팅 금액</div>
+            </div>
             <div class="p-6 rounded-3xl bg-slate-900 text-white space-y-3">
               <div id="roulette-wheel" class="w-24 h-24 mx-auto rounded-full border-4 border-emerald-400 flex items-center justify-center text-2xl font-black bg-slate-800 shadow-lg">
                 0~36
@@ -6567,10 +6586,24 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
 
     let casinoSharedPoolCache = 0;
     function casinoPoolDocRef(){return doc(db,'artifacts',appId,'public','data','casino_pools','shared');}
+    function updateCasinoPoolDisplays(fallbackText){
+      ['roulette-jackpot-pool','sea-jackpot-pool'].forEach((id)=>{
+        const node=document.getElementById(id);if(!node)return;
+        if(fallbackText){node.textContent=fallbackText;return;}
+        const prefix=id==='roulette-jackpot-pool'?'회원 공동 손실 누적액':'회원 공동 잭팟 적립액';
+        node.textContent=prefix+': '+formatKRW(casinoSharedPoolCache);
+      });
+    }
     async function refreshCasinoSharedPool(elementId){
-      const node=document.getElementById(elementId);if(!node)return;
-      try{if(!db)throw new Error('offline');const snap=await getDoc(casinoPoolDocRef());casinoSharedPoolCache=snap.exists()?Math.max(0,Number(snap.data().amount)||0):0;node.textContent='🌟 회원 공동 잭팟 적립액: '+formatKRW(casinoSharedPoolCache);}
-      catch(e){node.textContent='🌟 공동 잭팟 서버 연결 대기 중';}
+      try{
+        if(!db)throw new Error('offline');
+        const snap=await getDoc(casinoPoolDocRef());
+        casinoSharedPoolCache=snap.exists()?Math.max(0,Number(snap.data().amount)||0):0;
+        updateCasinoPoolDisplays();
+      }catch(e){
+        const node=document.getElementById(elementId);
+        if(node)node.textContent='🌟 공동 손실 누적액 서버 연결 대기 중';
+      }
     }
     async function settleCasinoSharedPool(amount,isJackpot){
       const contribution=Math.max(0,Math.floor(Number(amount)||0));if(!db||!firebaseModulesReady)return 0;
