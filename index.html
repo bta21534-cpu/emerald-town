@@ -6294,6 +6294,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       renderCasinoStage();
       if(activeCasinoGame==='sea')refreshCasinoSharedPool('sea');
       if(activeCasinoGame==='roulette')refreshCasinoSharedPool('roulette');
+      if(activeCasinoGame==='slots')refreshCasinoSharedPool('slots');
     }
 
     function setCasinoBet(amt) {
@@ -6331,6 +6332,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       } else if (activeCasinoGame === 'slots') {
         stage.innerHTML = `
           <div class="text-center space-y-4 max-w-md mx-auto"><h3 class="text-lg font-black text-sky-950">🎰 에메랄드 777 · 회전 슬롯머신</h3>
+            <div id="slot-jackpot-pool" class="rounded-xl border-2 border-amber-300 bg-amber-50 px-3 py-2 text-sm font-black text-amber-900">🎰 슬롯머신 누적 잭팟: 서버 연결 중…</div>
             <div class="casino-machine space-y-4"><div class="text-xs font-black tracking-[.25em] text-amber-200">EMERALD JACKPOT</div>
               <div class="grid grid-cols-3 gap-2 sm:gap-3 p-3 rounded-2xl bg-slate-950/80">
                 <div id="slot-1" class="casino-reel">🍒</div><div id="slot-2" class="casino-reel">🔔</div><div id="slot-3" class="casino-reel">💎</div>
@@ -6655,13 +6657,14 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       else if(msg)msg.textContent='이번 패는 하이카드입니다. 다음 판에 도전하세요!';
     }
 
-    let casinoSharedPoolCache = { roulette: 0, sea: 0 };
+    let casinoSharedPoolCache = { roulette: 0, sea: 0, slots: 0 };
     function casinoPoolDocRef(game='roulette'){return doc(db,'artifacts',appId,'public','data','casino_pools',game);}
     function casinoLegacyPoolDocRef(){return doc(db,'artifacts',appId,'public','data','casino_pools','shared');}
     function updateCasinoPoolDisplays(fallbackText){
       const entries=[
         ['roulette-jackpot-pool','🎡 룰렛 누적 잭팟','roulette'],
-        ['sea-jackpot-pool','🐋 바다 이야기 누적 잭팟','sea']
+        ['sea-jackpot-pool','🐋 바다 이야기 누적 잭팟','sea'],
+        ['slot-jackpot-pool','🎰 슬롯머신 누적 잭팟','slots']
       ];
       entries.forEach(([id,prefix,game])=>{
         const node=document.getElementById(id);if(!node)return;
@@ -6670,7 +6673,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       });
     }
     async function refreshCasinoSharedPool(game='roulette'){
-      const id=game==='sea'?'sea-jackpot-pool':'roulette-jackpot-pool';
+      const id=game==='sea'?'sea-jackpot-pool':(game==='slots'?'slot-jackpot-pool':'roulette-jackpot-pool');
       try{
         if(!db||!firebaseModulesReady)throw new Error('Firebase not ready');
         const snap=await getDoc(casinoPoolDocRef(game));
@@ -6804,10 +6807,26 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const msg=document.getElementById('slot-msg');if(msg)msg.textContent='🎰 릴 회전 중… 그림이 차례대로 멈춥니다!';
       await animateCasinoReels(['slot-1','slot-2','slot-3'],icons,final,950);
       const [x,y,z]=final;
-      if(x==='7️⃣'&&y==='7️⃣'&&z==='7️⃣'){const win=casinoBet*20;msg.textContent=`🎉 777 슈퍼 잭팟! 20배 · ${formatKRW(win)}`;addGold(win,'🎰 777 트리플 슈퍼 잭팟 (20배)!');pushTownActivity('jackpot','🎰',`<strong>${currentUser.nickname}</strong>님이 777 슈퍼 잭팟 <strong>${formatKRW(win)}</strong> 당첨!`);}
+      if(x==='7️⃣'&&y==='7️⃣'&&z==='7️⃣'){
+        const settled=await settleCasinoSharedPool('slots',0,true);
+        const baseWin=casinoBet*20;
+        if(settled.ok){
+          const totalWin=baseWin+settled.payout;
+          msg.textContent=`🎉 777 슈퍼 잭팟! 기본 20배 ${formatKRW(baseWin)} + 누적 잭팟 ${formatKRW(settled.payout)} · 총 ${formatKRW(totalWin)}`;
+          addGold(totalWin,'🎰 777 슈퍼 잭팟 및 회원 누적 잭팟');
+          pushTownActivity('jackpot','🎰',`<strong>${currentUser.nickname}</strong>님이 슬롯머신 777 슈퍼 잭팟 총 <strong>${formatKRW(totalWin)}</strong> 당첨!`);
+        }else{
+          msg.textContent='🎉 777 슈퍼 잭팟! 기본 20배만 지급되었습니다. 누적 잭팟은 서버 연결 복구 후 다시 확인해 주세요.';
+          addGold(baseWin,'🎰 777 트리플 슈퍼 잭팟 (20배)');
+        }
+      }
       else if(x===y&&y===z){const win=casinoBet*5;msg.textContent=`💎 트리플 심볼! 5배 · ${formatKRW(win)}`;addGold(win,'💎 트리플 심볼 당첨 (5배)');pushTownActivity('jackpot','💎',`<strong>${currentUser.nickname}</strong>님이 슬롯머신 트리플 당첨!`);}
       else if(x===y||y===z||x===z){const win=Math.floor(casinoBet*1.5);msg.textContent=`🍒 페어 당첨! 1.5배 · ${formatKRW(win)}`;addGold(win,'🍒 페어 당첨 (1.5배)');}
-      else msg.textContent='이번에는 꽝입니다. 다시 레버를 당겨보세요!';
+      else {
+        const settled=await settleCasinoSharedPool('slots',casinoBet,false);
+        msg.textContent=settled.ok?'이번에는 꽝입니다. 잃은 베팅금 '+formatKRW(casinoBet)+'이 슬롯 잭팟에 적립되었습니다.':'이번에는 꽝입니다. 잭팟 적립은 서버 연결 문제로 처리되지 않았습니다.';
+      }
+      refreshCasinoSharedPool('slots');
       casinoReelsBusy=false;if(button)button.disabled=false;
     }
 
