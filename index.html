@@ -5555,18 +5555,15 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-xl font-black text-sky-950">🎮 50층 아케이드 미니게임 존</h2>
-                <p class="text-xs text-slate-500">미니게임 플레이 시 체력이 소모됩니다. (보유 체력: <strong class="text-sky-700">⚡ ${u.stamina}/${u.maxStamina}</strong> · 자정 00:00 자동 완충)</p>
+                <p class="text-xs text-slate-500">다양한 아케이드 게임을 즐겨보세요!</p>
               </div>
-              <button onclick="switchMainTab('lobby')" class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                🏢 로비 3층 가게에서 체력 회복 →
-              </button>
             </div>
-            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+            <div class="w-full overflow-x-auto pb-2" style="display:grid;grid-template-rows:repeat(2,minmax(58px,auto));grid-auto-flow:column;grid-auto-columns:130px;gap:8px;align-items:stretch;-webkit-overflow-scrolling:touch;">
               ${games.map(g => `
                 <button onclick="selectMiniGame('${g.id}')"
-                  class="p-2.5 rounded-2xl border text-center transition flex flex-col items-center gap-0.5 ${activeMiniGame === g.id ? 'btn-gradient border-transparent shadow-md' : 'bg-white border-sky-100 hover:bg-sky-50 text-slate-700'}">
-                  <span class="text-sm sm:text-base font-extrabold leading-tight min-h-[2.5em] max-h-[2.5em] overflow-hidden whitespace-normal break-keep line-clamp-2 flex items-center justify-center">${g.name}</span>
-                  <span class="text-[10px] font-bold opacity-80">${g.id === 'growth' ? '6가지 육성 콘텐츠' : `⚡-${g.cost}`}</span>
+                  class="min-w-0 px-3 py-2 rounded-2xl border text-left transition flex flex-row items-center justify-start gap-2 ${activeMiniGame === g.id ? 'btn-gradient border-transparent shadow-md' : 'bg-white border-sky-100 hover:bg-sky-50 text-slate-700'}">
+                  <span class="text-xl shrink-0">${g.icon || '🎮'}</span>
+                  <span class="text-xs sm:text-sm font-extrabold leading-tight whitespace-normal break-keep line-clamp-2">${g.name}</span>
                 </button>
               `).join('')}
             </div>
@@ -6433,13 +6430,14 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               </div>
               <div class="rounded-xl bg-white/10 px-3 py-2 text-xs font-bold">현재 베팅액: ${formatKRW(casinoBet)}</div>
             </div>
-            <p class="text-[11px] text-sky-200">카지노 게임 참여 시 1회당 ⚡ 체력 10이 소모됩니다. (보유 체력: ⚡ ${u.stamina}/${u.maxStamina})</p>
+            <p class="text-[11px] text-sky-200">다양한 카지노 게임을 즐겨보세요.</p>
 
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div class="w-full overflow-x-auto pb-2" style="display:grid;grid-template-rows:repeat(2,minmax(58px,auto));grid-auto-flow:column;grid-auto-columns:130px;gap:8px;align-items:stretch;-webkit-overflow-scrolling:touch;">
               ${tabs.map(t => `
                 <button onclick="selectCasinoGame('${t.id}')"
-                  class="p-2.5 rounded-2xl text-center transition flex flex-col items-center gap-1 ${activeCasinoGame === t.id ? 'bg-white text-sky-950 shadow-lg font-black' : 'bg-white/10 text-white hover:bg-white/20 font-bold'}">
-                  <span class="text-sm font-extrabold leading-tight min-h-[2.5em] max-h-[2.5em] overflow-hidden whitespace-normal break-keep line-clamp-2 flex items-center justify-center">${t.name}</span>
+                  class="min-w-0 px-3 py-2 rounded-2xl text-left transition flex flex-row items-center justify-start gap-2 ${activeCasinoGame === t.id ? 'bg-white text-sky-950 shadow-lg font-black' : 'bg-white/10 text-white hover:bg-white/20 font-bold'}">
+                  <span class="text-xl shrink-0">${t.icon || '🎰'}</span>
+                  <span class="text-xs font-extrabold leading-tight whitespace-normal break-keep line-clamp-2">${t.name}</span>
                 </button>
               `).join('')}
             </div>
