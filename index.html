@@ -4984,7 +4984,7 @@ async function buildRoad3D(canvas,st){
  if(zone===2){for(const side of [-1,1]){box(side*17,1.1,-90,.45,2.2,.45,mat('#64748b'));box(side*17,2.25,-90,7,1.2,.22,mat('#0f766e'));box(side*17,2.25,-90,6.5,.08,.08,white);}for(const side of [-1,1]){box(side*15,.45,-175,8,.35,55,mat('#737b80'));box(side*19,.8,-175,.35,1.6,55,white);}}
  if(zone===3){for(const side of [-1,1]){box(side*8,4,-65,1,8,1,mat('#59636d'));box(side*8,8,-65,16,.7,1,mat('#59636d'));}}
  const traffic=new Map(),trafficColors=['#e7e9ec','#b83f38','#276c9e','#d4b24b','#424b52','#4c8066','#b9c3ca','#7b5c8b'];
- for(let i=0;i<8;i++){const lane=[-5,0,5][i%3],npc=makeTraffic(trafficColors[i],i%4);npc.position.set(lane,.05,-38-Math.floor(i/3)*62-(i%3)*12);npc.userData={lane,speed:28+(i%4)*6,stopped:false};G.add(npc);traffic.set('npc'+i,npc);}
+ for(let i=0;i<8;i++){const lane=[-5,0,5][i%3],npc=makeTraffic(trafficColors[i],i%4);npc.position.set(lane,.05,-38-Math.floor(i/3)*62-(i%3)*12);npc.userData={lane,speed:10+(i%4)*2,stopped:false};G.add(npc);traffic.set('npc'+i,npc);}
  return {R,S,C,G,player,playerPedestrian,memberPedestrians,zone,w:0,h:0,traffic,makeTraffic,signalLamps,lastRenderAt:0,lastTrafficAt:0};
 }
 function drawDrivingCanvas3D(canvas,st){
@@ -4997,7 +4997,7 @@ function drawDrivingCanvas3D(canvas,st){
  if(now-o.lastTrafficAt>100){const dt=Math.min(.2,(now-(o.lastTrafficAt||now))/1000);o.lastTrafficAt=now;
   for(const npc of o.traffic.values()){const data=npc.userData,nearJunction=npc.position.z>-142&&npc.position.z<-112,stopForLight=nearJunction&&(signalMode==='red'||signalMode==='amber'),ahead=Math.abs(data.lane-o.player.position.x)<2.5&&npc.position.z>o.player.position.z-28&&npc.position.z<o.player.position.z-8,carAhead=[...o.traffic.values()].some(other=>other!==npc&&Math.abs(other.position.x-npc.position.x)<2&&other.position.z>npc.position.z&&other.position.z-npc.position.z<12);
    data.stopped=stopForLight||carAhead;let velocity=data.speed*.035;if((stopForLight&&npc.position.z>-124)||carAhead)velocity=0;if(ahead&&st.speed>12)st.trafficBrake=true;npc.position.z+=velocity*dt*20;
-   if(npc.position.z>18){npc.position.z=-300-Math.random()*45;data.lane=[-5,0,5][Math.floor(Math.random()*3)];npc.position.x=data.lane;data.speed=28+Math.random()*18;}
+   if(npc.position.z>18){npc.position.z=-300-Math.random()*45;data.lane=[-5,0,5][Math.floor(Math.random()*3)];npc.position.x=data.lane;data.speed=10+Math.random()*5;}
   }
  }for(const lamps of o.signalLamps||[]){for(const [key,on] of [['red',signalMode==='red'],['amber',signalMode==='amber'],['green',signalMode==='green']]){const m=lamps[key].material;m.emissiveIntensity=on?1.8:.02;m.color.set(on?({red:'#e4473d',amber:'#f4b942',green:'#39a86b'}[key]):'#30383c');}}
  o.player.visible=true;o.C.up.set(0,0,-1);o.C.position.set(o.player.position.x,34,o.player.position.z+8);o.C.lookAt(o.player.position.x,0,o.player.position.z-2);
@@ -5050,9 +5050,12 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
           <div style="height:4px;background:#334155;border-radius:8px;overflow:hidden;margin:0 8px 8px"><div id="cockpit-rpm-bar" style="height:100%;width:8%;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);transition:width .1s"></div></div>
           <div id="cockpit-junction-status" style="display:none"></div>
         <div id="cockpit-turn-controls" style="display:none"></div>
-        <div id="cockpit-controls" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin:0 auto">
-            <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#b45309;border:1px solid #fbbf24;border-radius:13px;padding:16px 6px;color:white;font-size:15px;font-weight:950">■ 브레이크</button>
-            <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#047857;border:1px solid #34d399;border-radius:13px;padding:16px 6px;color:white;font-size:15px;font-weight:950">▲ 가속</button>
+        <div id="cockpit-controls" style="display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-width:760px;margin:0 auto">
+            <button onclick="practicalMoveLeft();setTimeout(practicalCenterSteering,650)" style="touch-action:manipulation;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">◀ 좌회전</button>
+            <button onclick="practicalReverse()" style="touch-action:manipulation;background:#713f12;border:1px solid #fbbf24;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">↕ 후진</button>
+            <button onclick="practicalMoveRight();setTimeout(practicalCenterSteering,650)" style="touch-action:manipulation;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">우회전 ▶</button>
+            <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#b45309;border:1px solid #fbbf24;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">■ 브레이크</button>
+            <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#047857;border:1px solid #34d399;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">▲ 가속</button>
           </div>
           <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 5px 0;font-size:10px;color:#cbd5e1"><span id="cockpit-progress">진행 0%</span><span id="cockpit-route-label">도로 주행</span><span>버튼을 누르고 있는 동안 조작</span></div>
         </div>`;
@@ -5087,13 +5090,13 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         if(bottom){bottom.style.position='absolute';bottom.style.left='0';bottom.style.right='0';bottom.style.bottom='0';bottom.style.padding='0 16px max(22px,env(safe-area-inset-bottom))';bottom.style.background='linear-gradient(180deg,transparent 0%,rgba(10,18,29,.12) 12%,rgba(10,18,29,.78) 100%)';bottom.style.borderTop='0';bottom.style.zIndex='6';}
         const controls=panel.querySelector('#cockpit-controls');
         if(controls){
-          controls.style.display='grid';controls.style.gridTemplateColumns='1fr 1fr';controls.style.alignItems='end';controls.style.gap='clamp(7px,2vw,14px)';controls.style.maxWidth='none';controls.style.width='100%';controls.style.margin='0 auto';controls.style.padding='0';
+          controls.style.display='grid';controls.style.gridTemplateColumns='repeat(6,minmax(0,1fr))';controls.style.alignItems='end';controls.style.gap='clamp(7px,2vw,14px)';controls.style.maxWidth='none';controls.style.width='100%';controls.style.margin='0 auto';controls.style.padding='0';
           const buttons=[...controls.querySelectorAll('button')];
           const specs=[
-            ['●','브레이크','linear-gradient(145deg,#e5e7eb,#64748b)','rgba(255,255,255,.85)'],
-            ['╱','가속','linear-gradient(145deg,#f8fafc,#64748b)','rgba(125,211,252,.95)']
+            ['◀','좌회전','#075985','#38bdf8'],['↕','후진','#713f12','#fbbf24'],['▶','우회전','#075985','#38bdf8'],
+            ['●','브레이크','linear-gradient(145deg,#e5e7eb,#64748b)','#fff'],['╱','가속','linear-gradient(145deg,#f8fafc,#64748b)','#7dd3fc']
           ];
-          buttons.forEach((b,i)=>{const spec=specs[i];b.innerHTML='<span style="display:block;font-size:clamp(30px,8vw,48px);line-height:1.05;font-weight:1000">'+spec[0]+'</span><span style="display:block;font-size:clamp(12px,3.4vw,17px);font-weight:950;margin-top:5px">'+spec[1]+'</span>';b.style.cssText+=';touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#172033;background:'+spec[2]+';border:2px solid '+spec[3]+';box-shadow:0 8px 22px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.35);font-weight:950;';b.style.width='100%';b.style.minWidth='0';b.style.minHeight='clamp(88px,16vh,142px)';b.style.borderRadius='22px';b.style.padding='10px 3px';});
+          buttons.forEach((b,i)=>{const spec=specs[i];b.innerHTML='<span style="display:block;font-size:clamp(25px,7vw,40px);line-height:1.05;font-weight:1000">'+spec[0]+'</span><span style="display:block;font-size:clamp(11px,3vw,15px);font-weight:950;margin-top:5px">'+spec[1]+'</span>';b.style.cssText+=';touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;color:'+(i<3?'#fff':'#172033')+';background:'+spec[2]+';border:2px solid '+spec[3]+';box-shadow:0 8px 22px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.35);font-weight:950;';b.style.width='100%';b.style.minWidth='0';b.style.gridColumn=i<3?'span 2':'span 3';b.style.minHeight=i<3?'clamp(62px,11vh,88px)':'clamp(76px,14vh,110px)';b.style.borderRadius='18px';b.style.padding='8px 3px';});
         }
         panel.insertAdjacentHTML('beforeend',`
           <div id="mobile-drive-speed" style="position:absolute;z-index:5;top:calc(env(safe-area-inset-top,8px) + 78px);left:14px;min-width:145px;padding:10px 15px;border-radius:0 15px 15px 0;background:rgba(12,34,57,.78);border:1px solid rgba(255,255,255,.2);box-shadow:0 5px 18px #0004;backdrop-filter:blur(8px);pointer-events:none">
