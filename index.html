@@ -2964,14 +2964,10 @@
       const container = document.getElementById('view-furniture');
       const u = currentUser;
       const ownedToolIds = u.home.craftingTools || [];
-      u.home.craftingMaterials=u.home.craftingMaterials||{};
-      const townMats=u.home.craftingMaterials;
-      const townMaterialsPanel=`<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4"><h3 class="font-black text-amber-950">🌳 에메랄 타운 공용 재료</h3><p class="mt-1 text-xs text-amber-900">모험에서 모은 재료를 기존 월드의 가구 제작에 사용하세요.</p><div class="my-2 text-xs font-bold">🪵 목재 ${townMats.wood||0} · 🪨 돌 ${townMats.stone||0} · ⛏️ 광석 ${townMats.ore||0} · 🌿 약초 ${townMats.herb||0} · 🔮 몬스터핵 ${townMats.monsterCore||0}</div><button onclick="craftWorldFurniture()" class="rounded-xl bg-amber-700 px-4 py-2 text-xs font-black text-white">목재 3 + 돌 2로 원목 협탁 제작</button></div>`;
       const filteredTools = CRAFTING_TOOLS_CATALOG.filter(t => !toolSearchQuery || t.name.includes(toolSearchQuery));
 
       container.innerHTML = `
         <div class="space-y-4">
-          ${townMaterialsPanel}
           <div class="glass-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-emerald-50 via-white to-sky-50">
             <div>
               <h2 class="text-xl font-black text-sky-950">🪚 에메랄드 50층 가구 제작 공방</h2>
