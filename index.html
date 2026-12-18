@@ -5065,8 +5065,8 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y,ax=Math.abs(dx),ay=Math.abs(dy);swipeHandled=true;
         if(Math.max(ax,ay)<24){swipeStart=null;return;}
         if(ax>ay){if(dx<0)practicalMoveLeft();else practicalMoveRight();setTimeout(()=>{if(practicalState.active)practicalCenterSteering();},420);}
-        else if(dy<0){if(Math.abs(practicalState.speed||0)<1.8)practicalState.reverse=false;else if(practicalState.reverse)practicalState.reverse=false;}
-        else {if(Math.abs(practicalState.speed||0)<1.8)practicalState.reverse=true;}
+        else if(dy<0&&!practicalState.reverse)practicalReverse();
+        else if(dy>0&&practicalState.reverse)practicalReverse();
         const gear=document.getElementById('cockpit-gear');if(gear)gear.textContent=practicalState.reverse?'R':'D';
         swipeStart=null;
       },{passive:true});
@@ -5087,15 +5087,13 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         if(bottom){bottom.style.position='absolute';bottom.style.left='0';bottom.style.right='0';bottom.style.bottom='0';bottom.style.padding='0 16px max(22px,env(safe-area-inset-bottom))';bottom.style.background='linear-gradient(180deg,transparent 0%,rgba(10,18,29,.12) 12%,rgba(10,18,29,.78) 100%)';bottom.style.borderTop='0';bottom.style.zIndex='6';}
         const controls=panel.querySelector('#cockpit-controls');
         if(controls){
-          controls.style.display='grid';controls.style.gridTemplateColumns='1fr 1fr 1.05fr .82fr';controls.style.alignItems='end';controls.style.gap='clamp(7px,2vw,14px)';controls.style.maxWidth='none';controls.style.width='100%';controls.style.margin='0 auto';controls.style.padding='0';
+          controls.style.display='grid';controls.style.gridTemplateColumns='1fr 1fr';controls.style.alignItems='end';controls.style.gap='clamp(7px,2vw,14px)';controls.style.maxWidth='none';controls.style.width='100%';controls.style.margin='0 auto';controls.style.padding='0';
           const buttons=[...controls.querySelectorAll('button')];
           const specs=[
-            ['◀','좌회전','rgba(25,31,43,.78)','rgba(255,255,255,.45)'],
-            ['▶','우회전','rgba(25,31,43,.78)','rgba(255,255,255,.45)'],
             ['●','브레이크','linear-gradient(145deg,#e5e7eb,#64748b)','rgba(255,255,255,.85)'],
             ['╱','가속','linear-gradient(145deg,#f8fafc,#64748b)','rgba(125,211,252,.95)']
           ];
-          buttons.forEach((b,i)=>{const s=specs[i];b.innerHTML='<span style="display:block;font-size:'+(i<2?'clamp(34px,10vw,58px)':'clamp(30px,8vw,48px)')+';line-height:1.05;font-weight:1000">'+s[0]+'</span><span style="display:block;font-size:clamp(12px,3.4vw,17px);font-weight:950;margin-top:5px">'+s[1]+'</span>';b.style.cssText+=';touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;color:'+(i<2?'#fff':'#172033')+';background:'+s[2]+';border:2px solid '+s[3]+';box-shadow:0 8px 22px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.35);font-weight:950;';b.style.width='100%';b.style.minWidth='0';b.style.minHeight=i===3?'clamp(126px,23vh,190px)':'clamp(88px,16vh,142px)';b.style.borderRadius=i<2?'50%':(i===3?'28px':'22px');b.style.padding='10px 3px';if(i===3)b.style.transform='translateY(-9px)';});
+          buttons.forEach((b,i)=>{const spec=specs[i];b.innerHTML='<span style="display:block;font-size:clamp(30px,8vw,48px);line-height:1.05;font-weight:1000">'+spec[0]+'</span><span style="display:block;font-size:clamp(12px,3.4vw,17px);font-weight:950;margin-top:5px">'+spec[1]+'</span>';b.style.cssText+=';touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#172033;background:'+spec[2]+';border:2px solid '+spec[3]+';box-shadow:0 8px 22px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.35);font-weight:950;';b.style.width='100%';b.style.minWidth='0';b.style.minHeight='clamp(88px,16vh,142px)';b.style.borderRadius='22px';b.style.padding='10px 3px';});
         }
         panel.insertAdjacentHTML('beforeend',`
           <div id="mobile-drive-speed" style="position:absolute;z-index:5;top:calc(env(safe-area-inset-top,8px) + 78px);left:14px;min-width:145px;padding:10px 15px;border-radius:0 15px 15px 0;background:rgba(12,34,57,.78);border:1px solid rgba(255,255,255,.2);box-shadow:0 5px 18px #0004;backdrop-filter:blur(8px);pointer-events:none">
