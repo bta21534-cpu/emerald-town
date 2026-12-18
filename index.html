@@ -390,7 +390,7 @@
     let activeTab = 'profile';
     let activeTimers = [];
     let presenceHeartbeatTimer=null;
-    async function updateMemberPresence(){if(!currentUser)return;currentUser.lastSeenAt=Date.now();allServerUsersMap[currentUser.nickname]=currentUser;saveLocalUsers(allServerUsersMap);if(db&&fbUser&&!cloudProfileWriteBlocked){try{await setDoc(getPlayerDocRef(currentUser.nickname),cloudSafeUser(currentUser,fbUser.uid),{merge:true});}catch(e){adminUsersSyncError=(e?.code?e.code+': ':'')+(e?.message||'회원 저장 실패');console.warn('Presence update failed',e);}}if(activeTab==='admin')renderAdminView();}
+    async function updateMemberPresence(){if(!currentUser)return;currentUser.lastSeenAt=Date.now();allServerUsersMap[currentUser.nickname]=currentUser;saveLocalUsers(allServerUsersMap);if(db&&fbUser&&!cloudProfileWriteBlocked){try{await setDoc(getPlayerDocRef(currentUser.nickname),cloudSafeUser(currentUser,fbUser.uid),{merge:true});}catch(e){adminUsersSyncError=(e?.code?e.code+': ':'')+(e?.message||'회원 저장 실패');console.warn('Presence update failed',e);}}/* Admin UI is not rebuilt by the 20-second presence heartbeat; this was stealing focus and interrupting button taps. */}
     function startMemberPresence(){if(presenceHeartbeatTimer)clearInterval(presenceHeartbeatTimer);updateMemberPresence();presenceHeartbeatTimer=setInterval(updateMemberPresence,20000);}
     window.addEventListener('pagehide',()=>{if(currentUser&&db&&fbUser){try{setDoc(getPlayerDocRef(currentUser.nickname),{nickname:currentUser.nickname,lastSeenAt:0},{merge:true});}catch(e){}}});
     function visitHospitalMember(nickname){const member=allServerUsersMap[nickname];if(!member?.hospital?.hospitalized){showToast('해당 회원은 현재 입원 중이 아닙니다.','amber');return;}pushTownActivity('visit','🏥',`<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(nickname)}</strong>님을 병문안했습니다.`);showToast(nickname+'님에게 병문안을 전했습니다.','emerald');}
@@ -640,13 +640,13 @@
           }
           if (currentUser && activeTab === 'ranking') renderRankingView();
           if (currentUser && activeTab === 'profile') renderProfileView();
-          if (currentUser && activeTab === 'admin') renderAdminView();
+          /* Keep the admin DOM stable while live member data updates; the manual refresh button redraws it on demand. */
         },
         (err) => {
           adminUsersSyncStatus = 'error';
           adminUsersSyncError = err?.message || '회원 목록을 서버에서 불러오지 못했습니다.';
           console.warn('Users snapshot error:', err);
-          if (currentUser && activeTab === 'admin') renderAdminView();
+          /* Do not rebuild the admin DOM on listener errors; preserve active controls and entered values. */
         }
       );
 
