@@ -7984,9 +7984,10 @@ const STUDENT_QUIZ_BANK=[
         allServerUsersMap[currentUser.nickname] = currentUser;
         saveLocalUsers(allServerUsersMap);
         writeRememberedNickname(currentUser.nickname);
-        enterGameCenter(fbUser
-          ? \`다시 오신 것을 환영합니다, \${currentUser.nickname}님!\`
-          : \`\${currentUser.nickname}님, 저장된 세션으로 접속했습니다. 서버 연결을 복구하면 온라인 기능이 다시 동기화됩니다.\`);
+        const welcome = fbUser
+          ? '다시 오신 것을 환영합니다, ' + currentUser.nickname + '님!'
+          : currentUser.nickname + '님, 저장된 세션으로 접속했습니다. 서버 연결을 복구하면 온라인 기능이 다시 동기화됩니다.';
+        enterGameCenter(welcome);
         if (fbUser) {
           saveCurrentUser().catch(err => console.warn('Restored-session cloud sync warning:', err));
           try { startRealtimeListeners(); }
@@ -8001,46 +8002,11 @@ const STUDENT_QUIZ_BANK=[
         if (fallback) {
           currentUser = migrateUserSchema({ ...fallback });
           allServerUsersMap[currentUser.nickname] = currentUser;
-          enterGameCenter(\`\${currentUser.nickname}님, 저장된 세션으로 접속했습니다.\`);
+          enterGameCenter(currentUser.nickname + '님, 저장된 세션으로 접속했습니다.');
           showToast('회원 정보는 이 기기에 보존되어 있습니다. 서버 연결은 복구 중입니다.', 'amber');
           return true;
         }
         return false;
-      }
-    }
-
-= String(expectedEmail).toLowerCase()) {
-        try { localStorage.removeItem(LOGIN_SESSION_KEY); } catch (e) {}
-        return;
-      }
-      try {
-        const localUsers = loadLocalUsers();
-        allServerUsersMap = { ...allServerUsersMap, ...localUsers };
-        let savedUser = findLocalUserByNickname(allServerUsersMap, rememberedNickname);
-        if (!savedUser && db && fbUser && firebaseModulesReady) {
-          const snap = await getDoc(getPlayerDocRef(rememberedNickname));
-          if (snap.exists()) savedUser = snap.data();
-        }
-        if (!savedUser) {
-          try { localStorage.removeItem(LOGIN_SESSION_KEY); } catch (e) {}
-          return;
-        }
-        currentUser = migrateUserSchema({ ...savedUser });
-        checkMidnightStaminaReset(currentUser, false);
-        allServerUsersMap[currentUser.nickname] = currentUser;
-        saveLocalUsers(allServerUsersMap);
-        enterGameCenter(`다시 오신 것을 환영합니다, ${currentUser.nickname}님!`);
-        saveCurrentUser().catch(err => console.warn('Restored-session cloud sync warning:', err));
-        try { startRealtimeListeners(); }
-        catch (listenerError) { console.warn('Restored-session realtime listener warning:', listenerError); }
-      } catch (err) {
-        console.warn('Remembered login restore failed:', err);
-        // Keep the remembered session so a temporary network failure does not sign the player out.
-        const fallback = findLocalUserByNickname(loadLocalUsers(), rememberedNickname);
-        if (fallback) {
-          currentUser = migrateUserSchema({ ...fallback });
-          enterGameCenter(`다시 오신 것을 환영합니다, ${currentUser.nickname}님!`);
-        }
       }
     }
 
