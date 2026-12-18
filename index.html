@@ -2458,7 +2458,7 @@
         updateTopHeader();
         if (activeTab === 'ranking') renderRankingView();
         setAdminGoldStatus(statusId, '지급 완료 · ' + formatKRW(amount) + ' 골드 · 소식통 등록 완료', 'success');
-        const goldRowMatch = String(statusId || '').match(/^admin-gold-status-(\\d+)$/);
+        const goldRowMatch = String(statusId || '').match(/^admin-gold-status-(\d+)$/);
         if (goldRowMatch) {
           const goldCell = document.getElementById('admin-member-gold-' + goldRowMatch[1]);
           if (goldCell) goldCell.textContent = formatKRW(committedUser.gold);
@@ -2623,7 +2623,7 @@
         allServerUsersMap[targetNick] = migrateUserSchema(updated);
         if (targetNick === currentUser.nickname) { Object.assign(currentUser, staminaPatch); updateTopHeader(); }
         saveLocalUsers(allServerUsersMap);
-        const staminaCell = statusId?.match(/^admin-member-status-(\\d+)$/);
+        const staminaCell = statusId?.match(/^admin-member-status-(\d+)$/);
         if (staminaCell) {
           const cell = document.getElementById('admin-member-stamina-' + staminaCell[1]);
           if (cell) cell.textContent = maxStamina + '/' + maxStamina;
