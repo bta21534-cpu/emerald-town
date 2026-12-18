@@ -4918,7 +4918,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
 
     const road3DScenes=new WeakMap();let threeModulePromise=null;
 async function buildRoad3D(canvas,st){
- const zone=((Math.floor((st.progress||0)/10)+(st.worldSector||0))%5+5)%5;
+ const zone=1;
  if(!canvas||!canvas.getContext)throw new Error('Canvas를 사용할 수 없습니다.');
  if(!threeModulePromise)threeModulePromise=import('https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js');
  const T=await threeModulePromise,mobile3D=window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;const gl=canvas.getContext('webgl2',{alpha:false,antialias:!mobile3D,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:!mobile3D,powerPreference:'high-performance'});if(!gl)throw new Error('이 기기에서 WebGL 3D 그래픽을 사용할 수 없습니다. 브라우저 하드웨어 가속을 확인해 주세요.');const R=new T.WebGLRenderer({canvas,context:gl,antialias:!mobile3D,alpha:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});R.setPixelRatio(Math.min(window.devicePixelRatio||1,mobile3D?.95:1.25));R.shadowMap.enabled=false;R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
@@ -5002,8 +5002,8 @@ function drawDrivingCanvas3D(canvas,st){
  o.G.position.z=0;if(st.onFoot){o.player.visible=false;o.playerPedestrian.visible=true;o.playerPedestrian.position.set(Math.max(-12,Math.min(12,(st.worldX||0)*.12)),0,4+(st.worldY||0)*.08);o.playerPedestrian.rotation.y=st.heading||0;o.C.position.set(o.playerPedestrian.position.x+Math.sin(st.heading||0)*3,3.1,o.playerPedestrian.position.z+6);o.C.lookAt(o.playerPedestrian.position.x,1.15,o.playerPedestrian.position.z-3);o.R.render(o.S,o.C);return;}o.playerPedestrian.visible=false;o.player.position.x=Math.max(-7.2,Math.min(7.2,(st.worldX||0)*.12));o.player.rotation.y=st.heading||0;
  const now=performance.now(),signalPhase=(Date.now()%18000)/18000,signalMode=signalPhase<.62?'green':signalPhase<.69?'amber':'red';st.signalMode=signalMode;
  if(now-o.lastTrafficAt>100){const dt=Math.min(.2,(now-(o.lastTrafficAt||now))/1000);o.lastTrafficAt=now;
-  for(const npc of o.traffic.values()){const data=npc.userData,nearJunction=npc.position.z>-142&&npc.position.z<-112,stopForLight=nearJunction&&(signalMode==='red'||signalMode==='amber'),ahead=Math.abs(data.lane-o.player.position.x)<2.5&&npc.position.z>o.player.position.z-28&&npc.position.z<o.player.position.z-8;
-   data.stopped=stopForLight;let velocity=data.speed*.035;if(stopForLight&&npc.position.z>-124)velocity=0;if(ahead&&st.speed>12)st.trafficBrake=true;npc.position.z+=velocity*dt*20;
+  for(const npc of o.traffic.values()){const data=npc.userData,nearJunction=npc.position.z>-142&&npc.position.z<-112,stopForLight=nearJunction&&(signalMode==='red'||signalMode==='amber'),ahead=Math.abs(data.lane-o.player.position.x)<2.5&&npc.position.z>o.player.position.z-28&&npc.position.z<o.player.position.z-8,carAhead=[...o.traffic.values()].some(other=>other!==npc&&Math.abs(other.position.x-npc.position.x)<2&&other.position.z>npc.position.z&&other.position.z-npc.position.z<12);
+   data.stopped=stopForLight||carAhead;let velocity=data.speed*.035;if((stopForLight&&npc.position.z>-124)||carAhead)velocity=0;if(ahead&&st.speed>12)st.trafficBrake=true;npc.position.z+=velocity*dt*20;
    if(npc.position.z>18){npc.position.z=-300-Math.random()*45;data.lane=[-5,0,5][Math.floor(Math.random()*3)];npc.position.x=data.lane;data.speed=28+Math.random()*18;}
   }
  }for(const lamps of o.signalLamps||[]){for(const [key,on] of [['red',signalMode==='red'],['amber',signalMode==='amber'],['green',signalMode==='green']]){const m=lamps[key].material;m.emissiveIntensity=on?1.8:.02;m.color.set(on?({red:'#e4473d',amber:'#f4b942',green:'#39a86b'}[key]):'#30383c');}}
