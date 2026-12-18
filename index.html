@@ -4079,6 +4079,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
 
       container.innerHTML = `
         <div class="space-y-5">
+          <div class="grid grid-cols-2 gap-2"><a href="#store-decor-section" class="rounded-xl bg-violet-100 border border-violet-200 px-3 py-3 text-center text-sm font-black text-violet-950">가게 꾸리기</a><a href="#store-open-section" class="rounded-xl bg-amber-100 border border-amber-200 px-3 py-3 text-center text-sm font-black text-amber-950">가게 오픈</a></div>
           <!-- Store Header -->
           <div class="glass-card rounded-3xl p-5 bg-gradient-to-r from-sky-600 to-emerald-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
             <div>
@@ -4100,11 +4101,11 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
             <h3 class="font-black text-violet-950">🏬 가게 성장 · ${u.store.level||1}단계</h3>
             <div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-violet-50 p-3"><b>${u.store.level||1}/3</b><div class="text-[10px]">단계</div></div><div class="rounded-xl bg-sky-50 p-3"><b>${formatKRW(u.store.sales||0)}</b><div class="text-[10px]">누적 매출</div></div><div class="rounded-xl bg-emerald-50 p-3"><b>${u.store.servedCustomers||0}명</b><div class="text-[10px]">응대한 손님</div></div></div>
             <p class="text-xs">2단계: 매출 500,000원 + 손님 25명 → 2층 매장 · 3단계: 매출 5,000,000원 + 손님 150명 → 건물 전체 사용</p>
-            ${renderStoreDecoratorEditor(u)}
+            <div id="store-decor-section">${renderStoreDecoratorEditor(u)}</div>
             <div class="rounded-xl bg-amber-50 p-3"><b>🏬 분점</b><p class="text-xs">2단계부터 개설 가능 · 1개당 250,000원 · 최대 3개</p><button onclick="openStoreBranch()" ${(u.store.level||1)<2||(u.store.branches||[]).length>=3?'disabled':''} class="mt-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-black disabled:opacity-40">분점 개설하기</button><div class="text-xs mt-2">${(u.store.branches||[]).map(b=>'🏪 '+escapeProfileText(b.name)).join(' · ')||'개설된 분점 없음'}</div></div>
           </section>
           ${!isStoreOpen ? `
-                <button onclick="prepareAndOpenStore()" class="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow-lg">
+                <button id="store-open-section" onclick="prepareAndOpenStore()" class="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow-lg">
                   🧹 가게 오픈 준비하기 (⚡ 체력 50 소모)
                 </button>
               ` : `
