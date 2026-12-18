@@ -6237,6 +6237,8 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               </div><p id="sea-msg" class="text-sm font-black text-amber-200">🐋 대왕고래 3개가 모이면 15배 잭팟!</p>
               <button id="sea-play-button" onclick="playSeaStory()" class="btn-gradient px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg"><span id="sea-lever" class="casino-lever">🎣</span> 레버 당기기 · ${formatKRW(casinoBet)} · ⚡-10</button>
             </div>
+            ${renderCasinoBetControls()}
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left"><b class="text-xs text-amber-950">🐋 당첨 족보</b><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 text-xs"><div class="bg-white rounded-lg p-2">🐋🐋🐋 대왕고래 <b class="text-emerald-700">15배</b></div><div class="bg-white rounded-lg p-2">같은 그림 3개 <b class="text-emerald-700">6배</b></div><div class="bg-white rounded-lg p-2">같은 그림 2개 <b class="text-emerald-700">1.6배</b></div></div></div>
             <p id="sea-jackpot-pool" class="text-xs font-black text-amber-700">공동 잭팟 적립액을 불러오는 중…</p>
           </div>`;
       } else if (activeCasinoGame === 'slots') {
@@ -6358,6 +6360,896 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               <div class="bg-white rounded-lg p-2">🔴 레드 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">⚫ 블랙 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">🟢 그린 0 <b class="text-emerald-700">12배 + 공동 잭팟</b></div><div class="bg-white rounded-lg p-2">홀수 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">짝수 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">낮은 수 1~18 <b class="text-emerald-700">2배</b></div><div class="bg-white rounded-lg p-2">높은 수 19~36 <b class="text-emerald-700">2배</b></div>
             </div><p class="text-[10px] text-slate-500 mt-2">0은 홀짝·고저 베팅에서 제외됩니다.</p></div>
             <p id="roulette-jackpot-pool" class="text-xs font-black text-amber-700">공동 잭팟 적립액을 불러오는 중…</p>
+          </div>
+        `;
+      } else if (activeCasinoGame === 'poker') {
+        const payoutRows=[['로열 스트레이트 플러시','100배'],['스트레이트 플러시','50배'],['포카드','25배'],['풀하우스','10배'],['플러시','7배'],['스트레이트','5배'],['트리플','3배'],['투페어','2배'],['원페어','1.2배'],['하이카드','당첨 없음']];
+        stage.innerHTML = `<div class="max-w-2xl mx-auto space-y-4"><div class="text-center"><h3 class="text-lg font-black text-sky-950">🂡 에메랄드 5장 포커 · 족보 맞히기</h3><p class="text-xs text-slate-500 mt-1">카드 5장을 뽑아 가장 높은 족보에 해당하면 게임 머니를 획득합니다.</p></div><div id="poker-hand" class="flex flex-wrap justify-center gap-2 p-5 rounded-3xl bg-emerald-900 text-4xl min-h-28 items-center"><span class="text-white text-sm">카드를 뽑아보세요.</span></div><div id="poker-result" class="text-center text-sm font-black text-emerald-800">베팅 후 카드 5장을 공개합니다.</div><button onclick="playPokerHand()" class="btn-gradient w-full py-3 rounded-2xl text-sm font-black">🃏 포커 시작 (${formatKRW(casinoBet)} · ⚡-10)</button><div class="rounded-2xl border border-amber-200 bg-amber-50 p-4"><b class="text-sm text-amber-950">🏆 포커 족보 및 당첨 배당표</b><div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">${payoutRows.map(([name,mult])=>`<div class="rounded-xl bg-white p-2 flex justify-between gap-2 text-xs"><span class="font-bold">${name}</span><b class="text-emerald-700">${mult}</b></div>`).join('')}</div><p class="text-[10px] text-slate-500 mt-2">당첨금은 게임 내 골드로만 지급되며 현금 환전은 제공하지 않습니다.</p></div></div>`;
+      } else if (activeCasinoGame === 'highlow') {
+        stage.innerHTML = `
+          <div class="text-center space-y-4 max-w-md mx-auto">
+            <h3 class="text-lg font-black text-sky-950">🂡 하이로우 카드 예측 (적중 시 2배!)</h3>
+            <p class="text-xs text-slate-500">기준 숫자 <strong>7</strong>보다 다음 카드가 높을지(HIGH) 낮을지(LOW) 맞혀보세요!</p>
+            <div class="p-6 rounded-3xl bg-sky-50 border-2 border-sky-200 space-y-2">
+              <div id="hl-card" class="text-5xl font-black text-sky-950">7</div>
+              <div id="hl-msg" class="text-xs font-bold text-emerald-700">HIGH (8~13) 또는 LOW (1~6) 선택!</div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <button onclick="playHighLow('high')" class="btn-gradient py-3 rounded-2xl font-black text-xs">▲ HIGH (8 ~ 13)</button>
+              <button onclick="playHighLow('low')" class="bg-sky-700 hover:bg-sky-800 text-white py-3 rounded-2xl font-black text-xs">▼ LOW (1 ~ 6)</button>
+            </div>
+          </div>
+        `;
+      } else if (activeCasinoGame === 'dice') {
+        stage.innerHTML = `
+          <div class="text-center space-y-4 max-w-md mx-auto">
+            <h3 class="text-lg font-black text-sky-950">🎲 다이아몬드 주사위 홀짝 & 더블 (홀짝 2배 · 더블 5배!)</h3>
+            <div class="p-6 rounded-3xl bg-emerald-50 border-2 border-emerald-200 space-y-2">
+              <div id="dice-display" class="text-5xl">🎲 🎲</div>
+              <div id="dice-msg" class="text-xs font-bold text-sky-900">두 주사위의 합이 홀수일까요, 짝수일까요?</div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="playDiceGame('odd')" class="py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs">홀수 (2배)</button>
+              <button onclick="playDiceGame('even')" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs">짝수 (2배)</button>
+              <button onclick="playDiceGame('double')" class="py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs">같은 눈 더블 (5배)</button>
+            </div>
+          </div>
+        `;
+      } else if (activeCasinoGame === 'bank') {
+        const bank = currentUser.bank || { balance: 0, lastInterestTime: Date.now(), totalEarnedInterest: 0 };
+        const now = Date.now();
+        const msInDay = 24 * 60 * 60 * 1000;
+        const elapsedMs = Math.max(0, now - (bank.lastInterestTime || now));
+        const daysPassed = Math.floor(elapsedMs / msInDay);
+        const pendingInterest = daysPassed > 0 && bank.balance > 0 ? Math.floor(bank.balance * 0.10 * daysPassed) : 0;
+        const maxDepositAllowed = Math.floor(currentUser.gold * 0.80);
+
+        stage.innerHTML = `
+          <div class="max-w-xl mx-auto space-y-4">
+            <div class="p-5 rounded-3xl bg-gradient-to-br from-sky-50 to-emerald-50 border-2 border-emerald-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">매일 10% 복리/단리 특별 예금</span>
+                  <h3 class="text-lg font-black text-sky-950 mt-1">🏦 카지노 에메랄드 VIP 은행</h3>
+                </div>
+                <div class="text-right">
+                  <div class="text-[11px] text-slate-500">현재 예금 잔액</div>
+                  <div class="text-xl font-black text-emerald-700">${formatKRW(bank.balance)}</div>
+                </div>
+              </div>
+              <p class="text-xs text-slate-600">
+                현재 보유 중인 골드의 <strong>최대 80% (${formatKRW(maxDepositAllowed)})</strong>까지 예금할 수 있으며, 하루(24시간)마다 예금액의 <strong>10% 이자</strong>가 지급됩니다!
+              </p>
+
+              <div class="p-3 rounded-2xl bg-white border border-sky-100 flex items-center justify-between text-xs">
+                <span>수령 가능 누적 이자 (${daysPassed}일 경과): <strong class="text-emerald-700">${formatKRW(pendingInterest)}</strong></span>
+                <button onclick="claimBankDailyInterest()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold">
+                  이자 수령하기
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-4 rounded-2xl bg-white border border-sky-200 space-y-2.5">
+                <div class="text-xs font-black text-sky-900">💰 예금 입금 (최대 80%: ${formatKRW(maxDepositAllowed)})</div>
+                <input id="bank-deposit-input" type="number" min="1000" step="10000" value="${Math.min(100000, maxDepositAllowed)}"
+                  class="w-full px-3 py-2 rounded-xl border border-sky-200 text-xs font-bold outline-none focus:border-emerald-500" />
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button onclick="depositToBank()" class="btn-gradient py-2 rounded-xl text-xs font-extrabold">입금하기</button>
+                  <button onclick="depositMax80ToBank()" class="py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">최대 80% 입금</button>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-white border border-emerald-200 space-y-2.5">
+                <div class="text-xs font-black text-emerald-900">🏧 예금 출금 (보유 골드로 인출)</div>
+                <input id="bank-withdraw-input" type="number" min="1000" step="10000" value="${Math.min(100000, bank.balance)}"
+                  class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-bold outline-none focus:border-sky-500" />
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button onclick="withdrawFromBank()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-extrabold">출금하기</button>
+                  <button onclick="withdrawAllFromBank()" class="bg-slate-700 hover:bg-slate-800 text-white py-2 rounded-xl text-xs font-extrabold">전액 출금</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function depositToBank() {
+      const inp = document.getElementById('bank-deposit-input');
+      const amt = Math.floor(Number(inp ? inp.value : 0));
+      const maxAllowed = Math.floor(currentUser.gold * 0.80);
+      if (amt <= 0) {
+        showToast('입금할 금액을 입력해 주세요.', 'amber');
+        return;
+      }
+      if (amt > maxAllowed) {
+        showToast(`예금 한도는 현재 보유 금액의 80%(${formatKRW(maxAllowed)})까지입니다!`, 'rose');
+        return;
+      }
+      if (!spendGold(amt, '🏦 에메랄드 은행 예금 입금')) return;
+      if (currentUser.bank.balance === 0) currentUser.bank.lastInterestTime = Date.now();
+      currentUser.bank.balance += amt;
+      saveCurrentUser();
+      renderCasinoStage();
+    }
+
+    function depositMax80ToBank() {
+      const maxAllowed = Math.floor(currentUser.gold * 0.80);
+      if (maxAllowed <= 0) {
+        showToast('입금 가능한 보유 골드가 부족합니다.', 'rose');
+        return;
+      }
+      if (!spendGold(maxAllowed, '🏦 보유 골드 80% 한도 전액 예금')) return;
+      if (currentUser.bank.balance === 0) currentUser.bank.lastInterestTime = Date.now();
+      currentUser.bank.balance += maxAllowed;
+      saveCurrentUser();
+      renderCasinoStage();
+    }
+
+    function withdrawFromBank() {
+      const inp = document.getElementById('bank-withdraw-input');
+      const amt = Math.floor(Number(inp ? inp.value : 0));
+      if (amt <= 0 || amt > currentUser.bank.balance) {
+        showToast('출금 가능한 예금 잔액이 부족합니다.', 'rose');
+        return;
+      }
+      currentUser.bank.balance -= amt;
+      addGold(amt, '🏧 에메랄드 은행 예금 출금');
+      renderCasinoStage();
+    }
+
+    function withdrawAllFromBank() {
+      const amt = currentUser.bank.balance;
+      if (amt <= 0) {
+        showToast('출금할 예금 잔액이 없습니다.', 'amber');
+        return;
+      }
+      currentUser.bank.balance = 0;
+      addGold(amt, '🏧 에메랄드 은행 예금 전액 출금');
+      renderCasinoStage();
+    }
+
+    function claimBankDailyInterest() {
+      const bank = currentUser.bank;
+      if (!bank || bank.balance <= 0) {
+        showToast('예금 잔액이 있어야 이자를 받을 수 있습니다.', 'amber');
+        return;
+      }
+      const msInDay = 24 * 60 * 60 * 1000;
+      const daysPassed = Math.floor((Date.now() - (bank.lastInterestTime || Date.now())) / msInDay);
+      if (daysPassed < 1) {
+        showToast('아직 예금 후 24시간(1일)이 경과하지 않았습니다!', 'sky');
+        return;
+      }
+      const interest = Math.floor(bank.balance * 0.10 * daysPassed);
+      bank.balance += interest;
+      bank.totalEarnedInterest = (bank.totalEarnedInterest || 0) + interest;
+      bank.lastInterestTime = Date.now();
+      saveCurrentUser();
+      showToast(`🎉 일 10% 예금 이자 ${formatKRW(interest)} (${daysPassed}일분) 지급 완료!`, 'emerald');
+      renderCasinoStage();
+    }
+
+
+    function evaluatePokerHand(cards){
+      const values=cards.map(c=>c.value).sort((a,b)=>b-a),counts={};values.forEach(v=>counts[v]=(counts[v]||0)+1);
+      const groups=Object.entries(counts).map(([v,n])=>({value:Number(v),count:n})).sort((a,b)=>b.count-a.count||b.value-a.value);
+      const flush=cards.every(c=>c.suit===cards[0].suit);
+      const unique=[...new Set(values)].sort((a,b)=>a-b);
+      let straight=unique.length===5&&unique[4]-unique[0]===4?unique[4]:0;
+      if(unique.join(',')==='2,3,4,5,14')straight=5;
+      if(flush&&straight===14&&unique[0]===10)return {rank:9,name:'로열 스트레이트 플러시',mult:100};
+      if(flush&&straight)return {rank:8,name:'스트레이트 플러시',mult:50};
+      if(groups[0].count===4)return {rank:7,name:'포카드',mult:25};
+      if(groups[0].count===3&&groups[1].count===2)return {rank:6,name:'풀하우스',mult:10};
+      if(flush)return {rank:5,name:'플러시',mult:7};
+      if(straight)return {rank:4,name:'스트레이트',mult:5};
+      if(groups[0].count===3)return {rank:3,name:'트리플',mult:3};
+      if(groups[0].count===2&&groups[1].count===2)return {rank:2,name:'투페어',mult:2};
+      if(groups[0].count===2)return {rank:1,name:'원페어',mult:1.2};
+      return {rank:0,name:'하이카드',mult:0};
+    }
+    function playPokerHand(){
+      if(!consumeStamina(10,'🂡 포커 족보 게임'))return;
+      if(!spendGold(casinoBet,'🂡 포커 베팅'))return;
+      const suits=['♠','♥','♦','♣'],deck=[];for(const suit of suits)for(let value=2;value<=14;value++)deck.push({suit,value});
+      for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+      const cards=deck.slice(0,5),label=v=>v===14?'A':v===13?'K':v===12?'Q':v===11?'J':String(v);
+      const result=evaluatePokerHand(cards),hand=document.getElementById('poker-hand'),msg=document.getElementById('poker-result');
+      if(hand)hand.innerHTML=cards.map(c=>'<span class="bg-white rounded-xl px-3 py-4 shadow text-3xl '+(['♥','♦'].includes(c.suit)?'text-rose-600':'text-slate-900')+'">'+label(c.value)+c.suit+'</span>').join('');
+      if(result.mult>0){const win=Math.floor(casinoBet*result.mult);if(msg)msg.textContent='🎉 '+result.name+'! '+result.mult+'배 당첨 · '+formatKRW(win)+' 획득!';addGold(win,'🂡 포커 '+result.name+' 당첨 ('+result.mult+'배)');if(result.mult>=10)pushTownActivity('jackpot','🂡','<strong>'+currentUser.nickname+'</strong>님이 포커 '+result.name+'로 <strong>'+formatKRW(win)+'</strong>을 획득했습니다!');}
+      else if(msg)msg.textContent='이번 패는 하이카드입니다. 다음 판에 도전하세요!';
+    }
+
+    let casinoReelsBusy = false;
+    function animateCasinoReels(ids, symbols, finalSymbols, duration=1100) {
+      const nodes=ids.map(id=>document.getElementById(id));
+      if(nodes.some(n=>!n))return Promise.resolve(false);
+      const timers=[];
+      nodes.forEach((node,index)=>{
+        node.classList.add('spinning');
+        timers[index]=setInterval(()=>{node.textContent=symbols[Math.floor(Math.random()*symbols.length)];},65+index*12);
+      });
+      return new Promise(resolve=>{
+        ids.forEach((id,index)=>setTimeout(()=>{
+          clearInterval(timers[index]);nodes[index].textContent=finalSymbols[index];nodes[index].classList.remove('spinning');
+          if(index===ids.length-1)resolve(true);
+        },duration+index*260));
+      });
+    }
+    async function playSeaStory() {
+      if(casinoReelsBusy)return;
+      if(!consumeStamina(10,'🐋 바다 이야기'))return;
+      if(!spendGold(casinoBet,'🐋 바다 이야기 베팅'))return;
+      casinoReelsBusy=true;
+      const button=document.getElementById('sea-play-button');if(button)button.disabled=true;
+      const lever=document.getElementById('sea-lever');if(lever){lever.classList.remove('pull');void lever.offsetWidth;lever.classList.add('pull');}
+      townAudio.sound('spin');
+      const symbols=['🐠','🐡','🐢','🐬','🦈','🐋'];
+      const final=Array.from({length:3},()=>symbols[Math.floor(Math.random()*symbols.length)]);
+      const msg=document.getElementById('sea-msg');if(msg)msg.textContent='🌊 파도가 출렁입니다… 심해 그림 회전 중!';
+      await animateCasinoReels(['sea-1','sea-2','sea-3'],symbols,final,1100);
+      const [r1,r2,r3]=final;
+      if(r1==='🐋'&&r2==='🐋'&&r3==='🐋'){const win=casinoBet*15;msg.textContent=`🚨 대왕고래 15배 잭팟! ${formatKRW(win)}`;addGold(win,'🐋 바다 이야기 대왕고래 잭팟!');pushTownActivity('jackpot','🚨',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 대왕고래 잭팟 <strong>${formatKRW(win)}</strong> 당첨!`);}
+      else if(r1===r2&&r2===r3){const win=casinoBet*6;msg.textContent=`🎉 같은 그림 3개! 6배 ${formatKRW(win)}`;addGold(win,'🐬 바다 이야기 3연속 당첨');pushTownActivity('jackpot','🎰',`<strong>${currentUser.nickname}</strong>님이 바다 이야기 3연속 당첨!`);}
+      else if(r1===r2||r2===r3||r1===r3){const win=Math.floor(casinoBet*1.6);msg.textContent=`✨ 해양 생물 페어! 1.6배 ${formatKRW(win)}`;addGold(win,'🐠 바다 이야기 페어 당첨');}
+      else msg.textContent='아쉽습니다! 심해 어군이 지나갔습니다.';
+      casinoReelsBusy=false;if(button)button.disabled=false;
+    }
+    async function playSlotMachine() {
+      if(casinoReelsBusy)return;
+      if(!consumeStamina(10,'🎰 777 슬롯머신'))return;
+      if(!spendGold(casinoBet,'🎰 슬롯머신 베팅'))return;
+      casinoReelsBusy=true;
+      const button=document.getElementById('slot-play-button');if(button)button.disabled=true;
+      const lever=document.getElementById('slot-lever');if(lever){lever.classList.remove('pull');void lever.offsetWidth;lever.classList.add('pull');}
+      townAudio.sound('spin');
+      const icons=['🍒','🍋','🔔','💎','7️⃣'];
+      const final=Array.from({length:3},()=>icons[Math.floor(Math.random()*icons.length)]);
+      const msg=document.getElementById('slot-msg');if(msg)msg.textContent='🎰 릴 회전 중… 그림이 차례대로 멈춥니다!';
+      await animateCasinoReels(['slot-1','slot-2','slot-3'],icons,final,950);
+      const [x,y,z]=final;
+      if(x==='7️⃣'&&y==='7️⃣'&&z==='7️⃣'){const win=casinoBet*20;msg.textContent=`🎉 777 슈퍼 잭팟! 20배 · ${formatKRW(win)}`;addGold(win,'🎰 777 트리플 슈퍼 잭팟 (20배)!');pushTownActivity('jackpot','🎰',`<strong>${currentUser.nickname}</strong>님이 777 슈퍼 잭팟 <strong>${formatKRW(win)}</strong> 당첨!`);}
+      else if(x===y&&y===z){const win=casinoBet*5;msg.textContent=`💎 트리플 심볼! 5배 · ${formatKRW(win)}`;addGold(win,'💎 트리플 심볼 당첨 (5배)');pushTownActivity('jackpot','💎',`<strong>${currentUser.nickname}</strong>님이 슬롯머신 트리플 당첨!`);}
+      else if(x===y||y===z||x===z){const win=Math.floor(casinoBet*1.5);msg.textContent=`🍒 페어 당첨! 1.5배 · ${formatKRW(win)}`;addGold(win,'🍒 페어 당첨 (1.5배)');}
+      else msg.textContent='이번에는 꽝입니다. 다시 레버를 당겨보세요!';
+      casinoReelsBusy=false;if(button)button.disabled=false;
+    }
+
+    function startHorseRace(pickedIdx) {
+      if (!consumeStamina(10, '🏇 스카이 경마 레이스')) return;
+      if (!spendGold(casinoBet, `🏇 ${pickedIdx + 1}번 경주마 베팅`)) return;
+      clearActiveTimers();
+      const pos = [4, 4, 4, 4, 4];
+      const raceTimer = setInterval(() => {
+        let winner = -1;
+        for (let i = 0; i < 5; i++) {
+          pos[i] = Math.min(100, pos[i] + 2 + Math.random() * 6);
+          const bar = document.getElementById(`horse-bar-${i}`);
+          const pct = document.getElementById(`horse-pct-${i}`);
+          if (bar) bar.style.width = pos[i] + '%';
+          if (pct) pct.textContent = Math.floor(pos[i]) + '%';
+          if (pos[i] >= 100 && winner === -1) winner = i;
+        }
+        if (winner !== -1) {
+          clearActiveTimers();
+          if (winner === pickedIdx) addGold(casinoBet * 4, `🏆 ${winner + 1}번 말 1등 우승 적중! (4배)`);
+          else showToast(`🏁 ${winner + 1}번 말이 1등으로 결승선을 통과했습니다.`, 'sky');
+        }
+      }, 90);
+      activeTimers.push(raceTimer);
+    }
+
+    function buyScratchTicket() {
+      if (!consumeStamina(10, '🎟️ 즉석 복권')) return;
+      if (!spendGold(20000, '🎟️ 즉석 복권 구매')) return;
+      const roll = Math.random();
+      let prize = 0;
+      if (roll < 0.03) prize = 2000000;
+      else if (roll < 0.12) prize = 500000;
+      else if (roll < 0.35) prize = 50000;
+      const box = document.getElementById('scratch-box');
+      if (prize > 0) {
+        box.innerHTML = `🎉 축하합니다! 즉석 복권 <span class="text-emerald-600">${formatKRW(prize)}</span> 당첨!`;
+        addGold(prize, '🎟️ 즉석 복권 당첨금');
+        if (prize >= 500000) {
+          pushTownActivity('jackpot', '🎟️', `<strong>${currentUser.nickname}</strong>님이 즉석 복권에서 <strong>${formatKRW(prize)}</strong> 고액 당첨의 행운을 잡았습니다!`);
+        }
+      } else {
+        box.textContent = '아쉽게도 꽝입니다. 다음 기회를 노려보세요!';
+      }
+    }
+
+    function playSpeedLottery() {
+      if (!consumeStamina(10, '🎱 스피드 로또')) return;
+      if (!spendGold(30000, '🎱 스피드 로또 구매')) return;
+      const pick = () => Array.from({ length: 3 }, () => Math.floor(Math.random() * 9) + 1);
+      const myNums = pick();
+      const winNums = pick();
+      let match = 0;
+      myNums.forEach((n, i) => { if (n === winNums[i]) match++; });
+      const prize = match === 3 ? 900000 : (match === 2 ? 150000 : (match === 1 ? 30000 : 0));
+      const box = document.getElementById('lottery-result-box');
+      box.innerHTML = `내 번호: [${myNums.join(', ')}] vs 당첨 번호: [${winNums.join(', ')}] → <strong>${match}개 일치!</strong>`;
+      if (prize > 0) {
+        addGold(prize, `🎱 스피드 로또 ${match}개 일치 당첨!`);
+        if (match >= 2) {
+          pushTownActivity('jackpot', '🎱', `<strong>${currentUser.nickname}</strong>님이 50F 스피드 로또 ${match}개 일치로 <strong>${formatKRW(prize)}</strong> 대박을 터트렸습니다!`);
+        }
+      }
+    }
+
+    let bjPlayer = 0;
+    let bjDealer = 0;
+    let bjActive = false;
+
+    function drawCardVal() {
+      return Math.min(10, Math.floor(Math.random() * 13) + 1);
+    }
+
+    function startBlackjack() {
+      if (!consumeStamina(10, '🃏 블랙잭')) return;
+      if (!spendGold(casinoBet, '🃏 블랙잭 베팅')) return;
+      townAudio.sound('card');
+      bjPlayer = drawCardVal() + drawCardVal();
+      bjDealer = drawCardVal() + drawCardVal();
+      bjActive = true;
+      document.getElementById('bj-player-score').textContent = bjPlayer;
+      document.getElementById('bj-dealer-score').textContent = '?';
+      document.getElementById('bj-status').textContent = '카드를 더 받거나(Hit) 멈추세요(Stand)!';
+    }
+
+    function bjHit() {
+      if (!bjActive) return;
+      bjPlayer += drawCardVal();
+      document.getElementById('bj-player-score').textContent = bjPlayer;
+      if (bjPlayer > 21) {
+        bjActive = false;
+        document.getElementById('bj-dealer-score').textContent = bjDealer;
+        document.getElementById('bj-status').textContent = '💥 21 초과 (Bust)! 딜러 승리!';
+      }
+    }
+
+    function bjStand() {
+      if (!bjActive) return;
+      bjActive = false;
+      while (bjDealer < 17) bjDealer += drawCardVal();
+      document.getElementById('bj-dealer-score').textContent = bjDealer;
+      if (bjDealer > 21 || bjPlayer > bjDealer) {
+        document.getElementById('bj-status').textContent = '🎉 플레이어 승리! 2배 지급!';
+        addGold(casinoBet * 2, '🃏 블랙잭 승리 상금');
+      } else if (bjPlayer === bjDealer) {
+        document.getElementById('bj-status').textContent = '🤝 무승부! 베팅금 반환';
+        addGold(casinoBet, '🃏 블랙잭 무승부 반환');
+      } else {
+        document.getElementById('bj-status').textContent = '딜러 승리! 다음 판에 도전하세요.';
+      }
+    }
+
+    function playBaccarat(pick) {
+      if (!consumeStamina(10, '🎴 바카라')) return;
+      if (!spendGold(casinoBet, '🎴 바카라 베팅')) return;
+      const pScore = Math.floor(Math.random() * 10);
+      const bScore = Math.floor(Math.random() * 10);
+      document.getElementById('bac-player').textContent = pScore;
+      document.getElementById('bac-banker').textContent = bScore;
+      const outcome = pScore > bScore ? 'player' : (bScore > pScore ? 'banker' : 'tie');
+      const msg = document.getElementById('bac-msg');
+      if (pick === outcome) {
+        const mult = pick === 'tie' ? 8 : 2;
+        const win = casinoBet * mult;
+        msg.textContent = `🎉 적중! ${outcome.toUpperCase()} 승리로 ${formatKRW(win)} 획득!`;
+        addGold(win, `🎴 바카라 적중 상금 (${mult}배)`);
+        if (win >= 500000) pushTownActivity('jackpot', '🎴', `<strong>${currentUser.nickname}</strong>님이 바카라에서 <strong>${formatKRW(win)}</strong> 대박 배당을 적중시켰습니다!`);
+      } else {
+        msg.textContent = `아쉽습니다! 결과는 ${outcome.toUpperCase()} 였습니다.`;
+      }
+    }
+
+    function playRoulette(pick) {
+      if (!consumeStamina(10, '🎡 로열 룰렛')) return;
+      if (!spendGold(casinoBet, '🎡 로열 룰렛 베팅')) return;
+      const num = Math.floor(Math.random() * 37);
+      const color = num === 0 ? 'green' : (num % 2 === 1 ? 'red' : 'black');
+      const wheel = document.getElementById('roulette-wheel');
+      wheel.textContent = num;
+      wheel.className = `w-24 h-24 mx-auto rounded-full border-4 border-white flex items-center justify-center text-2xl font-black text-white shadow-lg ${color === 'green' ? 'bg-emerald-600' : (color === 'red' ? 'bg-rose-600' : 'bg-slate-800')}`;
+      const msg = document.getElementById('roulette-msg');
+      if (pick === color) {
+        const mult = color === 'green' ? 12 : 2;
+        const win = casinoBet * mult;
+        msg.textContent = `🎉 ${num}번 (${color.toUpperCase()}) 적중! ${formatKRW(win)} 당첨!`;
+        addGold(win, `🎡 로열 룰렛 적중 (${mult}배)`);
+        if (win >= 500000) pushTownActivity('jackpot', '🎡', `<strong>${currentUser.nickname}</strong>님이 로열 룰렛 ${num}번 적중으로 <strong>${formatKRW(win)}</strong>을 획득했습니다!`);
+      } else {
+        msg.textContent = `결과: ${num}번 (${color.toUpperCase()}) · 다음 스핀에 도전하세요!`;
+      }
+    }
+
+    function playHighLow(pick) {
+      if (!consumeStamina(10, '🂡 하이로우')) return;
+      if (!spendGold(casinoBet, '🂡 하이로우 베팅')) return;
+      const card = Math.floor(Math.random() * 13) + 1;
+      document.getElementById('hl-card').textContent = card;
+      const msg = document.getElementById('hl-msg');
+      if ((pick === 'high' && card >= 8) || (pick === 'low' && card <= 6)) {
+        const win = casinoBet * 2;
+        msg.textContent = `🎉 카드 [${card}] 적중! ${formatKRW(win)} 획득!`;
+        addGold(win, '🂡 하이로우 승리 상금');
+      } else {
+        msg.textContent = card === 7 ? '💥 기준 숫자 7이 나와 하우스 승리!' : `아쉽습니다! 나온 카드는 [${card}] 입니다.`;
+      }
+    }
+
+
+    // AI MATGO: simplified 48-card two-player match game
+    let matgoState=null;
+    const MATGO_MONTHS=['','1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+    function makeMatgoDeck(){const d=[];for(let m=1;m<=12;m++)for(let k=0;k<4;k++){let type='junk',icon='🟤',label='피';
+      if(k===0&&[1,3,8,11,12].includes(m)){type='bright';icon=({1:'🌅',3:'🌸',8:'🌕',11:'🕊️',12:'🏯'})[m];label='광';}
+      else if(k===1&&[2,4,5,6,7,9,10,11].includes(m)){type='animal';icon='🦋';label='열끗';}
+      else if(k===2&&m<=10){type='ribbon';icon='🎀';label='띠';}
+      d.push({id:m+'-'+k,month:m,type,icon,label});}return d;}
+    function matgoShuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+    function startMatgo(){if(!consumeStamina(10,'맞고'))return;if(!spendGold(casinoBet,'맞고 판돈'))return;const d=matgoShuffle(makeMatgoDeck());matgoState={hand:d.splice(0,10),aiHand:d.splice(0,10),table:d.splice(0,8),deck:d,playerTaken:[],aiTaken:[],turn:'player',over:false,bet:casinoBet,log:'내 차례입니다. 같은 달 카드를 선택하세요.'};renderMatgoStage(document.getElementById('casino-stage'));}
+    function matgoValue(c){return c.type==='bright'?5:c.type==='animal'?3:c.type==='ribbon'?2:1;}
+    function matgoScore(cards){const n=t=>cards.filter(c=>c.type===t).length;const b=n('bright'),a=n('animal'),r=n('ribbon'),j=n('junk');return (b>=3?3+(b-3)*2:0)+(a>=5?1+Math.floor((a-5)/2):0)+(r>=5?1+Math.floor((r-5)/2):0)+(j>=10?1+Math.floor((j-10)/5):0);}
+    function matgoCardButton(c,i,disabled){return '<button '+(disabled?'disabled':'')+' onclick="matgoPlay('+i+')" class="hwatu-card flex flex-col items-center justify-center gap-1 px-1 py-1"><span class="text-[9px]">'+MATGO_MONTHS[c.month]+'</span><span class="text-2xl">'+c.icon+'</span><span class="text-[9px]">'+c.label+'</span></button>';}
+    function renderMatgoStage(stage){if(!stage)return;const g=matgoState;if(!g){stage.innerHTML='<div class="max-w-xl mx-auto text-center space-y-4"><div class="text-5xl">🌸</div><h3 class="text-xl font-black text-sky-950">에메랄드 맞고 · AI 1대1</h3><p class="text-sm text-slate-600">48장의 화투로 AI와 겨루는 간편 맞고입니다. 같은 달 카드를 모아 광·열끗·띠·피 점수를 올리세요. 먼저 7점에 도달하거나 패가 끝났을 때 높은 점수가 승리합니다.</p><p class="text-xs text-slate-500">판돈 '+formatKRW(casinoBet)+' · 시작 시 체력 10 소모</p><button onclick="startMatgo()" class="btn-gradient px-7 py-3 rounded-xl text-sm font-black">대국 시작</button></div>';return;}
+      const p=matgoScore(g.playerTaken),a=matgoScore(g.aiTaken);
+      stage.innerHTML='<div class="max-w-2xl mx-auto space-y-4"><div class="flex items-center justify-between"><h3 class="text-lg font-black text-sky-950">🌸 AI 맞고 대국</h3><span class="text-xs font-bold text-slate-500">남은 패 '+g.deck.length+'장</span></div><div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-sky-50 p-3 text-center"><b>🤖 AI</b><div class="text-xl font-black">'+a+'점</div><small>획득 '+g.aiTaken.length+'장</small></div><div class="rounded-xl bg-emerald-50 p-3 text-center"><b>🙂 나</b><div class="text-xl font-black">'+p+'점</div><small>획득 '+g.playerTaken.length+'장</small></div></div><div class="rounded-2xl bg-emerald-900 p-3"><div class="text-xs text-white mb-2">바닥 패 ('+g.table.length+'장)</div><div class="flex flex-wrap justify-center gap-2">'+g.table.map(c=>'<div class="hwatu-card flex flex-col items-center justify-center px-1 py-1"><small>'+MATGO_MONTHS[c.month]+'</small><span class="text-2xl">'+c.icon+'</span><small>'+c.label+'</small></div>').join('')+'</div></div><div class="rounded-2xl bg-amber-50 p-3"><div class="text-xs font-black mb-2">내 손패 · 카드 선택</div><div class="flex flex-wrap justify-center gap-2">'+g.hand.map((c,i)=>matgoCardButton(c,i,g.over||g.turn!=='player')).join('')+'</div></div><p class="text-center text-xs font-bold text-slate-600">'+g.log+'</p>'+(g.over?'<button onclick="startMatgo()" class="btn-gradient w-full py-3 rounded-xl text-sm font-black">다시 대국하기</button>':'<p class="text-center text-[10px] text-slate-400">같은 달 카드가 있으면 가져오고, 없으면 바닥에 놓습니다. AI도 점수 가치가 높은 패를 우선 선택합니다.</p>')+'</div>';}
+    function matgoTake(card,owner){const g=matgoState,m=g.table.filter(c=>c.month===card.month),taken=owner==='player'?g.playerTaken:g.aiTaken;if(m.length){const chosen=m.length===1?m[0]:m.slice().sort((x,y)=>matgoValue(y)-matgoValue(x))[0];g.table=g.table.filter(c=>c.id!==chosen.id);taken.push(card,chosen);}else g.table.push(card);}
+    function matgoCheckEnd(){const g=matgoState,p=matgoScore(g.playerTaken),a=matgoScore(g.aiTaken);if(p>=7||a>=7||g.deck.length===0){g.over=true;if(p>a){g.log='🎉 승리! '+p+'점으로 AI('+a+'점)를 이겼습니다.';addGold(g.bet*2,'맞고 AI 승리 상금');recordGameVictory(150,'맞고');}else if(a>p)g.log='AI 승리. AI '+a+'점 · 나 '+p+'점. 다음 판에 도전하세요.';else{g.log='무승부! 판돈을 돌려받았습니다.';addGold(g.bet,'맞고 무승부 반환');}return true;}return false;}
+    function matgoPlay(i){const g=matgoState;if(!g||g.over||g.turn!=='player')return;const c=g.hand.splice(i,1)[0];if(!c)return;matgoTake(c,'player');const draw=g.deck.shift();if(draw)matgoTake(draw,'player');if(matgoCheckEnd()){renderMatgoStage(document.getElementById('casino-stage'));return;}g.turn='ai';
+      const ranked=g.aiHand.map((c,i)=>({c,i,match:g.table.some(t=>t.month===c.month),value:matgoValue(c)})).sort((x,y)=>(Number(y.match)-Number(x.match))||y.value-x.value);const pick=ranked[0];const ac=g.aiHand.splice(pick.i,1)[0];matgoTake(ac,'ai');const ad=g.deck.shift();if(ad)matgoTake(ad,'ai');if(!matgoCheckEnd()){g.turn='player';g.log='AI가 수를 두었습니다. 다시 내 차례입니다.';}renderMatgoStage(document.getElementById('casino-stage'));}
+    function playDiceGame(pick) {
+      if (!consumeStamina(10, '🎲 주사위 홀짝')) return;
+      if (!spendGold(casinoBet, '🎲 주사위 베팅')) return;
+      const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+      const d1 = Math.floor(Math.random() * 6) + 1;
+      const d2 = Math.floor(Math.random() * 6) + 1;
+      const sum = d1 + d2;
+      document.getElementById('dice-display').textContent = `${faces[d1 - 1]} ${faces[d2 - 1]} (${sum})`;
+      const msg = document.getElementById('dice-msg');
+      const isDouble = d1 === d2;
+      const isOdd = sum % 2 === 1;
+      if ((pick === 'double' && isDouble) || (pick === 'odd' && isOdd) || (pick === 'even' && !isOdd)) {
+        const mult = pick === 'double' ? 5 : 2;
+        const win = casinoBet * mult;
+        msg.textContent = `🎉 합계 ${sum} (${isDouble ? '더블!' : (isOdd ? '홀수' : '짝수')}) 적중! ${formatKRW(win)} 지급!`;
+        addGold(win, `🎲 다이아몬드 주사위 적중 (${mult}배)`);
+      } else {
+        msg.textContent = `합계 ${sum} (${isOdd ? '홀수' : '짝수'}) · 아쉽게 빗나갔습니다!`;
+      }
+    }
+
+    /*************************************************************************
+     * 12. CAREERS & REALISTIC SALARIES (11 JOBS)
+     *************************************************************************/
+    const JOBS_CATALOG=[
+{id:'job_chairman',title:'회장',workplace:'사무실',icon:'👔',salary:2000000,staminaCost:15,desc:'회사 경영 전략을 결정하고 주요 사업과 임원 회의를 총괄합니다.',task:'경영 전략 검토와 주요 임원 회의를 마쳤습니다.'},
+{id:'job_office',title:'회사원',workplace:'사무실',icon:'🏢',salary:750000,staminaCost:15,desc:'기획안 작성, 자료 정리, 회의 준비와 업무 보고를 담당합니다.',task:'기획 자료와 업무 보고서를 정리했습니다.'},
+{id:'job_secretary',title:'비서',workplace:'사무실',icon:'📋',salary:950000,staminaCost:14,desc:'회장 일정 관리, 회의 준비, 문서와 업무 연락을 담당합니다.',task:'일정 조율과 회의 자료 및 업무 연락을 처리했습니다.'},
+{id:'job_hospital',title:'의사',workplace:'병원',icon:'🩺',salary:1400000,staminaCost:18,desc:'환자를 진료하고 건강 상태를 확인하며 치료 계획을 세웁니다.',task:'환자 진료와 건강 상태 확인을 마쳤습니다.'},
+{id:'job_nurse',title:'간호사',workplace:'병원',icon:'👩‍⚕️',salary:1000000,staminaCost:17,desc:'환자 상태를 살피고 간호 및 진료 지원 업무를 수행합니다.',task:'환자 간호와 진료 지원 업무를 마쳤습니다.'},
+{id:'job_port',title:'항구 무역 직원',workplace:'항구',icon:'⚓',salary:850000,staminaCost:20,desc:'화물 확인, 수출입 서류 작성, 선적과 물류 관리.',task:'입항 화물과 수출입 물류 서류를 처리했습니다.'},
+{id:'job_importer',title:'항구 수입업자',workplace:'항구',icon:'🚢',salary:1100000,staminaCost:20,desc:'해외 상품을 수입하고 통관, 계약, 입고와 유통을 관리합니다.',task:'수입 상품 계약과 통관 및 입고 업무를 마쳤습니다.'},
+{id:'job_studio',title:'모델',workplace:'스튜디오',icon:'📸',salary:900000,staminaCost:16,desc:'광고 및 패션 촬영에 참여하고 콘셉트에 맞춰 촬영합니다.',task:'광고와 패션 화보 촬영을 마쳤습니다.'},
+{id:'job_bar',title:'바텐더',workplace:'바',icon:'🍸',salary:600000,staminaCost:16,desc:'손님 주문을 받고 음료와 칵테일을 준비.',task:'손님 주문과 음료 서비스를 완료했습니다.'},
+{id:'job_school',title:'학교 교사',workplace:'학교',icon:'🏫',salary:750000,staminaCost:17,desc:'수업 자료 준비, 학생 지도, 과제 확인.',task:'수업을 진행하고 학생들의 학습을 지도했습니다.'},
+{id:'job_gym',title:'체육교사',workplace:'체육관',icon:'🏋️',salary:700000,staminaCost:18,desc:'체육 수업을 진행하고 운동 자세와 체력 향상을 지도합니다.',task:'체육 수업과 학생들의 운동 지도를 마쳤습니다.'},
+{id:'job_bookstore',title:'서점 직원',workplace:'서점',icon:'📚',salary:500000,staminaCost:12,desc:'도서 진열, 재고 확인, 계산과 고객 도서 추천.',task:'신간 진열과 재고 및 주문 정리를 마쳤습니다.'},
+{id:'job_university',title:'대학생',workplace:'대학교',icon:'🎓',salary:0,staminaCost:5,desc:'하루 30회 무작위 퀴즈에 도전합니다. 1회 체력 5, 정답 장학금 지급.',task:'캠퍼스 학습 퀴즈에 도전합니다.'}
+];
+const STUDENT_QUIZ_BANK=[
+{q:'대한민국의 수도는?',a:['부산','서울','인천','대전'],c:1},{q:'물의 화학식은?',a:['CO2','O2','H2O','NaCl'],c:2},{q:'1시간은 몇 분일까요?',a:['30분','45분','60분','90분'],c:2},{q:'태양계에서 가장 큰 행성은?',a:['지구','목성','화성','금성'],c:1},{q:'한글을 창제한 왕은?',a:['세종대왕','정조','태조','광해군'],c:0},{q:'광합성에 사용하는 기체는?',a:['산소','질소','이산화탄소','수소'],c:2},{q:'삼각형 내각의 합은?',a:['90도','180도','270도','360도'],c:1},{q:'지구의 자연 위성은?',a:['태양','달','화성','금성'],c:1},{q:'대한민국 화폐 단위는?',a:['엔','달러','위안','원'],c:3},{q:'일주일은 며칠일까요?',a:['5일','6일','7일','8일'],c:2},{q:'15×4의 값은?',a:['45','50','60','75'],c:2},{q:'가장 넓은 대양은?',a:['대서양','인도양','태평양','북극해'],c:2},{q:'컴퓨터 중앙처리장치 약자는?',a:['RAM','CPU','USB','URL'],c:1},{q:'얼음이 녹는 상태 변화는?',a:['응고','기화','융해','승화'],c:2},{q:'직각은 몇 도일까요?',a:['45도','90도','120도','180도'],c:1},{q:'지구가 태양을 한 바퀴 도는 시간은?',a:['하루','한 달','1년','10년'],c:2},{q:'책을 빌려 읽는 공공 시설은?',a:['도서관','항구','공항','체육관'],c:0},{q:'빛의 삼원색이 아닌 것은?',a:['빨강','초록','파랑','노랑'],c:3}
+];let activeStudentQuiz=null;
+    function getKoreaDateKey() {
+      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+      const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      return `${values.year}-${values.month}-${values.day}`;
+    }
+
+    function getStudentQuizProgress(u=currentUser){const day=getKoreaDateKey();return u.studentQuizDate===day?{date:day,count:Math.min(30,Math.max(0,Number(u.studentQuizCount)||0))}:{date:day,count:0};}
+    function renderJobsView(){
+      const el=document.getElementById('view-jobs'),u=currentUser,activeJob=u.job&&JOBS_CATALOG.find(j=>j.id===u.job.id),student=u.job&&u.job.id==='job_university',p=getStudentQuizProgress(u),worked=u.job&&u.job.id!=='job_university'&&u.jobLastWorkDate===getKoreaDateKey(),wait=172800000,remain=Math.max(0,wait-(u.job&&u.jobSelectedAt?Date.now()-u.jobSelectedAt:wait)),hrs=Math.ceil(remain/3600000),cool=hrs>=24?Math.floor(hrs/24)+'일 '+(hrs%24)+'시간 후 이직 가능':hrs+'시간 후 이직 가능';
+      const quiz=student?`<section class="glass-card rounded-3xl p-5 border-2 border-violet-200 bg-violet-50 space-y-3"><div class="flex justify-between gap-2"><div><h3 class="font-black">🎓 대학교 학습 퀴즈</h3><p class="text-xs">정답 장학금 ₩20,000 · 오답 보상 없음</p></div><b class="text-xs">오늘 ${p.count}/30회 · 체력 5/회</b></div>${activeStudentQuiz?`<div class="bg-white rounded-2xl p-4 space-y-3"><p class="font-black text-sm">${escapeProfileText(activeStudentQuiz.q.q)}</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${activeStudentQuiz.q.a.map((x,i)=>`<button onclick="submitStudentQuiz(${i})" class="p-3 rounded-xl border bg-violet-50 text-left text-sm font-bold">${i+1}. ${escapeProfileText(x)}</button>`).join('')}</div></div>`:`<button onclick="startStudentQuiz()" ${p.count>=30||u.stamina<5?'disabled':''} class="w-full bg-violet-700 text-white rounded-xl py-3 font-black disabled:opacity-40">${p.count>=30?'오늘 퀴즈 30회 완료':u.stamina<5?'체력이 부족합니다':'퀴즈 시작하기 · 체력 5 사용'}</button>`}<p class="text-[11px]">한국 시간 자정에 횟수가 초기화되고 문제가 무작위로 출제됩니다.</p></section>`:'';
+      el.innerHTML=`<div class="space-y-4"><div class="glass-card rounded-3xl p-5"><h2 class="text-xl font-black">💼 에메랄드 타운 직업 센터 · 9개 근무 장소 · 13개 직업</h2><p class="text-xs mt-2">사무실·병원·항구·스튜디오·바·학교·체육관·서점·대학교에서 장소에 맞는 업무로 수입을 얻으세요.</p><p class="text-xs font-bold mt-2">체력 ⚡ ${u.stamina}/${u.maxStamina} · 이직은 취직 48시간 후 가능</p></div>${u.job?`<div class="glass-card rounded-2xl p-4 flex justify-between items-center gap-2"><div><div class="text-xs">현재 근무 장소</div><b class="text-lg">${u.job.icon} ${escapeProfileText((activeJob&&activeJob.workplace)||u.job.workplace||u.job.title)}</b><div class="text-xs">${escapeProfileText((activeJob&&activeJob.title)||u.job.title)}</div></div>${student?'':`<button onclick="workAtJob()" ${worked?'disabled':''} class="btn-gradient p-3 rounded-xl text-xs font-black disabled:opacity-40">${worked?'오늘 업무 완료':`업무 수행 +${formatKRW(u.job.salary)} · 체력 -${u.job.staminaCost}`}</button>`}</div>`:''}${quiz}${u.job&&remain>0?`<p class="p-3 rounded-xl bg-amber-50 text-xs font-bold">⏳ ${cool}</p>`:''}<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${JOBS_CATALOG.map(j=>{const cur=u.job&&u.job.id===j.id,locked=!!u.job&&!cur&&remain>0;return `<article class="glass-card rounded-3xl p-4 space-y-3 border ${cur?'border-emerald-400':'border-sky-100'}"><div class="flex gap-3"><span class="text-3xl">${j.icon}</span><div><b class="text-xs text-sky-700">${j.workplace}</b><div class="font-black">${j.title}</div><div class="text-xs text-emerald-700 font-bold">${j.id==='job_university'?'정답 보상 ₩12,000/회':`1회 급여 ${formatKRW(j.salary)}`}</div><div class="text-xs text-sky-700">체력 ${j.id==='job_university'?'5/퀴즈':j.staminaCost+'/일'}</div></div></div><p class="text-xs text-slate-500">${j.desc}</p><button onclick="selectJob('${j.id}')" ${cur||locked?'disabled':''} class="w-full rounded-xl p-2.5 text-xs font-bold ${cur?'bg-emerald-600 text-white':locked?'bg-slate-200':'bg-sky-600 text-white'}">${cur?'✓ 현재 직업':locked?'🔒 '+cool:u.job?'이직하기':'직업 선택'}</button></article>`}).join('')}</div></div>`;
+    }
+    function selectJob(id){const j=JOBS_CATALOG.find(x=>x.id===id);if(!j)return;if(currentUser.job&&currentUser.job.id===id){currentUser.job={...j};saveCurrentUser();showToast('이미 선택한 직업입니다.','sky');renderJobsView();return;}if(currentUser.job&&currentUser.jobSelectedAt&&Date.now()-currentUser.jobSelectedAt<172800000){showToast('이직은 취직 48시간 후 가능합니다.','amber');return;}currentUser.job={...j};currentUser.jobSelectedAt=Date.now();activeStudentQuiz=null;saveCurrentUser();showToast(j.icon+' '+j.workplace+' 취직 완료!','emerald');renderJobsView();}
+    function workAtJob(){if(!currentUser.job){showToast('먼저 직업을 선택해 주세요.','amber');return;}if(currentUser.job.id==='job_university'){showToast('대학생은 퀴즈로 학습 활동을 진행해 주세요.','sky');return;}if(currentUser.jobLastWorkDate===getKoreaDateKey()){showToast('오늘 업무를 완료했습니다. 자정 이후 다시 근무할 수 있습니다.','amber');return;}const j=JOBS_CATALOG.find(x=>x.id===currentUser.job.id);if(!j)return;if(!consumeStamina(j.staminaCost,j.workplace+' 업무'))return;currentUser.jobLastWorkDate=getKoreaDateKey();currentUser.jobWorkCount=(currentUser.jobWorkCount||0)+1;saveCurrentUser();showToast(j.task+' 급여 '+formatKRW(j.salary)+' 지급!','emerald');addGold(j.salary,j.icon+' '+j.workplace+' 업무 급여');renderJobsView();}
+    function startStudentQuiz(){if(!currentUser.job||currentUser.job.id!=='job_university'){showToast('대학교 대학생 직업을 먼저 선택해 주세요.','amber');return;}const p=getStudentQuizProgress();if(p.count>=30){showToast('오늘 퀴즈 30회를 모두 완료했습니다.','amber');return;}if(!consumeStamina(5,'대학교 학습 퀴즈'))return;currentUser.studentQuizDate=p.date;currentUser.studentQuizCount=p.count+1;activeStudentQuiz={q:STUDENT_QUIZ_BANK[Math.floor(Math.random()*STUDENT_QUIZ_BANK.length)]};saveCurrentUser();renderJobsView();}
+    function submitStudentQuiz(i){if(!activeStudentQuiz||!currentUser.job||currentUser.job.id!=='job_university')return;const q=activeStudentQuiz.q;activeStudentQuiz=null;if(Number(i)===q.c){addGold(20000,'대학교 퀴즈 정답 장학금');showToast('정답! 장학금 ₩20,000을 받았습니다.','emerald');}else showToast('오답입니다. 정답은 '+q.a[q.c]+'입니다.','amber');saveCurrentUser();renderJobsView();}
+
+    const UNIVERSITY_QUIZ_BANK = STUDENT_QUIZ_BANK.concat([
+      {q:'세상에서 가장 뜨거운 과일은?',a:['불수박','천도복숭아','핫바나나','열대망고'],c:0},
+      {q:'왕이 넘어지면?',a:['킹콩','왕창','왕뚜껑','킹받네'],c:0},
+      {q:'소가 웃으면?',a:['우하하','소소한 웃음','음메리카노','소름'],c:0},
+      {q:'세상에서 가장 지루한 중학교는?',a:['로딩중','시험중','공부중','방학중'],c:0},
+      {q:'오리가 얼면?',a:['언덕','꽁오리','빙수','얼음새'],c:0},
+      {q:'가장 뜨거운 전화는?',a:['화상전화','국제전화','장난전화','수신자부담'],c:0},
+      {q:'신발이 화가 나면?',a:['신발끈','발끈','운동화','슬리퍼'],c:1},
+      {q:'세상에서 가장 빠른 닭은?',a:['후다닥','치킨런','번개닭','꼬꼬레이서'],c:1},
+      {q:'깨가 죽으면?',a:['주근깨','깨소금','참깨','들깨'],c:0},
+      {q:'세상에서 가장 뜨거운 바다는?',a:['열받아','동해','홍해','남해'],c:0},
+      {q:'바나나가 웃으면?',a:['바나나킥','바나나 하하','바나나우유','웃음바나나'],c:1},
+      {q:'책이 넘어지면?',a:['북치기','책상','독서','페이지'],c:0},
+      {q:'자동차가 싫어하는 빵은?',a:['소보로빵','브레이크빵','단팥빵','크림빵'],c:1},
+      {q:'세종대왕이 만든 것은?',a:['한글','컴퓨터','자동차','전화기'],c:0},
+      {q:'식물이 햇빛으로 양분을 만드는 과정은?',a:['호흡','광합성','증발','응고'],c:1},
+      {q:'소금의 주성분 화학식은?',a:['NaCl','H2O','CO2','O2'],c:0},
+      {q:'지구에서 가장 가까운 별은?',a:['시리우스','태양','북극성','베가'],c:1},
+      {q:'9의 제곱은?',a:['18','72','81','99'],c:2},
+      {q:'표준 대기압에서 물이 끓는 온도는?',a:['0도','50도','100도','150도'],c:2},
+      {q:'지구 대기에서 가장 많은 기체는?',a:['산소','질소','이산화탄소','수소'],c:1},
+      {q:'피아노의 표준 건반 수는?',a:['66개','76개','88개','100개'],c:2},
+      {q:'빛이 진공에서 이동하는 속도는?',a:['초속 300km','초속 3만km','초속 30만km','초속 300만km'],c:2},
+      {q:'컴퓨터가 감기에 걸리면?',a:['바이러스','콧물','키보드','마우스'],c:0}
+    ]);
+    let activeUniversityQuiz=null;
+    let poopDodgeGame={started:false,over:false,lane:1,obstacle:1,score:0};
+    function getUniversityQuizProgress(u=currentUser){const date=getKoreaDateKey();return u.universityQuizDate===date?{date,count:Math.min(30,Math.max(0,Number(u.universityQuizCount)||0))}:{date,count:0};}
+    function renderUniversityView(){
+      const el=document.getElementById('view-university');if(!el||!currentUser)return;
+      const p=getUniversityQuizProgress(),q=activeUniversityQuiz,g=poopDodgeGame,lanes=['왼쪽','가운데','오른쪽'];
+      let quizHtml='';
+      if(q){quizHtml='<div class="text-center"><div class="text-4xl mb-3">❔</div><p class="font-black text-base sm:text-lg text-slate-800">'+escapeProfileText(q.q.q)+'</p></div><div class="grid grid-cols-2 gap-2">'+q.q.a.map((a,i)=>'<button onclick="submitUniversityQuiz('+i+')" class="min-h-[54px] rounded-xl border border-violet-200 bg-white p-2 text-xs sm:text-sm font-bold text-slate-800">'+(i+1)+'. '+escapeProfileText(a)+'</button>').join('')+'</div>';}
+      else{quizHtml='<div class="text-center space-y-3"><div class="text-5xl">🎓</div><h4 class="font-black text-lg">'+(p.count>=30?'오늘의 학습을 완료했어요!':'퀴즈에 도전해 볼까요?')+'</h4><p class="text-xs text-slate-500">'+(p.count>=30?'내일 자정 이후 새로운 30문제가 열립니다.':'문제 1개마다 체력 5가 소모됩니다.')+'</p><button onclick="startUniversityQuiz()" '+(p.count>=30||currentUser.stamina<5?'disabled':'')+' class="w-full max-w-[230px] mx-auto rounded-xl bg-violet-700 text-white py-3 font-black text-sm disabled:opacity-40">'+(p.count>=30?'오늘 퀴즈 완료':currentUser.stamina<5?'체력이 부족합니다':'문제 시작하기 · ⚡5')+'</button></div>';}
+      const gameLanes=lanes.map((name,i)=>'<div class="rounded-xl bg-white/80 border border-amber-200 flex flex-col items-center justify-between py-2"><span class="text-[10px] text-slate-500">'+name+'</span><span class="text-2xl">'+(g.started&&!g.over&&g.obstacle===i?'💩':'')+'</span><span class="text-2xl">'+(g.started&&g.lane===i?'🙂':'')+'</span></div>').join('');
+      const gameButtons=g.started&&!g.over?lanes.map((name,i)=>'<button onclick="movePoopDodge('+i+')" class="px-4 py-3 rounded-xl bg-amber-700 text-white text-xs font-black">'+name+'</button>').join(''):'<button onclick="startPoopDodge()" class="px-6 py-3 rounded-xl bg-amber-700 text-white text-sm font-black">'+(g.over?'다시 하기':'게임 시작')+'</button>';
+      el.innerHTML='<div class="max-w-3xl mx-auto space-y-4 pb-4"><header class="glass-card rounded-3xl p-4 text-center border-2 border-amber-200 bg-gradient-to-br from-indigo-50 via-white to-amber-50"><div class="flex items-center justify-center gap-3"><svg viewBox="0 0 72 82" width="58" height="66" aria-label="에메랄드 대학 문양"><path d="M36 3 65 14v24c0 19-12 32-29 41C19 70 7 57 7 38V14Z" fill="#075b48" stroke="#c89b42" stroke-width="3"/><path d="M15 20h42v5H15zM20 29h32v25H20z" fill="#f8e7b0"/><path d="M25 34h22v15H25z" fill="#075b48"/><path d="M31 36h10v13H31z" fill="#f8e7b0"/><path d="M22 60h28M28 65h16" stroke="#f8e7b0" stroke-width="2"/></svg><div class="text-left"><div class="text-[10px] tracking-[.3em] font-black text-emerald-700">EMERALD UNIVERSITY</div><h2 class="text-2xl sm:text-3xl font-black text-emerald-950">에메랄 대학</h2><p class="text-xs text-slate-500">지식과 재치가 자라는 캠퍼스</p></div></div></header>'+
+      '<section class="glass-card rounded-3xl p-4 border border-violet-200 space-y-3"><div class="flex justify-between items-center"><div><h3 class="font-black text-lg">📚 오늘의 랜덤 퀴즈</h3><p class="text-xs text-slate-500">상식 퀴즈와 넌센스 문제</p></div><div class="text-right"><b class="text-sm text-violet-800">'+p.count+'/30</b><div class="text-[10px] text-slate-500">남은 '+(30-p.count)+'문제</div></div></div><div class="h-2 rounded-full bg-violet-100 overflow-hidden"><div class="h-full bg-violet-600" style="width:'+(p.count/30*100)+'%"></div></div>'+
+      '<div class="mx-auto w-full max-w-[390px] aspect-square rounded-3xl border-2 border-violet-200 bg-gradient-to-br from-white to-violet-50 p-4 flex flex-col justify-between shadow-inner"><div class="flex justify-between text-[10px] font-black text-violet-700"><span>EMERALD QUIZ</span><span>⚡ 문제당 체력 5</span></div><div class="space-y-3">'+quizHtml+'</div><div class="flex justify-between text-[10px] text-slate-400"><span>이번 문제 정답 보상 '+(q?'₩'+Number(q.reward||0).toLocaleString('ko-KR'):'₩20,000~₩900,000')+'</span><span>매일 30문제</span></div></div><p class="text-xs text-slate-500 text-center">현재 체력 ⚡ '+currentUser.stamina+'/'+currentUser.maxStamina+' · 오답은 정답을 알려드립니다.</p></section>'+
+      '<section class="glass-card rounded-3xl p-3 border border-amber-200 space-y-3"><div class="flex justify-between items-center"><div><h3 class="font-black">💩 똥 피하기</h3><p class="text-[10px] text-slate-500">똥이 떨어지는 칸을 피해 안전한 칸으로 이동하세요.</p></div><span class="text-xs font-black text-amber-800">점수 '+g.score+'</span></div><div class="grid grid-cols-3 gap-2 h-28 rounded-2xl bg-gradient-to-b from-sky-100 to-amber-50 p-2">'+gameLanes+'</div><div class="flex gap-2 justify-center flex-wrap">'+gameButtons+'</div><p class="text-center text-[10px] text-slate-500">'+(g.over?'게임 종료! 최종 점수 '+g.score+'점':g.started?'똥이 있는 칸을 피해 이동하세요.':'3차선 회피 게임 · 체력 소모 없음')+'</p></section></div>';
+    }
+    function startUniversityQuiz(){if(!currentUser)return;const p=getUniversityQuizProgress();if(p.count>=30)return showToast('오늘의 퀴즈 30문제를 모두 완료했습니다.','amber');if(!consumeStamina(5,'에메랄 대학 퀴즈'))return;const used=currentUser.universityQuizUsedDate===p.date&&Array.isArray(currentUser.universityQuizUsed)?currentUser.universityQuizUsed:[];let available=UNIVERSITY_QUIZ_BANK.map((q,i)=>i).filter(i=>!used.includes(i));if(!available.length)available=UNIVERSITY_QUIZ_BANK.map((q,i)=>i);const idx=available[Math.floor(Math.random()*available.length)];currentUser.universityQuizDate=p.date;currentUser.universityQuizCount=p.count+1;currentUser.universityQuizUsedDate=p.date;currentUser.universityQuizUsed=used.concat([idx]);if(currentUser.universityQuizRewardsDate!==p.date){currentUser.universityQuizRewardsDate=p.date;currentUser.universityQuizRewardValues=[];}const rewardUsed=Array.isArray(currentUser.universityQuizRewardValues)?currentUser.universityQuizRewardValues:[];let rewardPool=Array.from({length:89},(_,n)=>20000+n*10000).filter(v=>!rewardUsed.includes(v));if(!rewardPool.length)rewardPool=Array.from({length:89},(_,n)=>20000+n*10000);const reward=rewardPool[Math.floor(Math.random()*rewardPool.length)];currentUser.universityQuizRewardValues=rewardUsed.concat([reward]);activeUniversityQuiz={q:UNIVERSITY_QUIZ_BANK[idx],reward};saveCurrentUser();renderUniversityView();}
+    async function submitUniversityQuiz(i){if(!activeUniversityQuiz)return;const attempt=activeUniversityQuiz;const q=attempt.q;activeUniversityQuiz=null;if(Number(i)===q.c){const reward=Number(attempt.reward)||20000;addGold(reward,'에메랄 대학 퀴즈 정답 장학금');showToast('정답! '+formatKRW(reward)+' 지급!','emerald');if(reward>=500000){await pushTownActivity('university_quiz_reward','🎓','<strong>'+escapeProfileText(currentUser.nickname)+'</strong>님이 에메랄 대학 퀴즈에서 <strong>'+formatKRW(reward)+'</strong>을 획득했습니다! 맞힌 문제: <strong>'+escapeProfileText(q.q)+'</strong>');}}else showToast('아쉬워요! 정답은 '+q.a[q.c]+'입니다.','amber');saveCurrentUser();renderUniversityView();}
+    function startPoopDodge(){poopDodgeGame={started:true,over:false,lane:1,obstacle:Math.floor(Math.random()*3),score:0};renderUniversityView();}
+    function movePoopDodge(lane){const g=poopDodgeGame;if(!g.started||g.over)return;if(lane===g.obstacle){g.over=true;showToast('똥을 밟았어요! 최종 점수 '+g.score,'amber');}else{g.lane=lane;g.score+=10;g.obstacle=Math.floor(Math.random()*3);}renderUniversityView();}
+
+    let activeLobbyFloor = '3F';
+
+    const FLOOR3_STORE_FOODS = [
+      { id: 'f3_ramen', name: '50층 해물 차돌 라면', icon: '🍜', price: 12000, heal: 45 },
+      { id: 'f3_kimbap', name: '에메랄드 참치 왕김밥 세트', icon: '🍙', price: 9000, heal: 35 },
+      { id: 'f3_tonkatsu', name: '수제 치즈 등심 돈까스 정식', icon: '🍛', price: 18000, heal: 70 },
+      { id: 'f3_steak', name: '스카이 한우 채끝 스테이크 도시락', icon: '🥩', price: 45000, heal: 160 },
+      { id: 'f3_sushi', name: '특선 모둠 초밥 12피스', icon: '🍣', price: 32000, heal: 115 },
+      { id: 'f3_energy', name: '로열 타우린 홍삼 에너지 보양탕', icon: '🍲', price: 65000, heal: 250 }
+    ];
+
+    function renderLobbyView() {
+      const container = document.getElementById('view-lobby');
+      const u = currentUser;
+      const todayStr = getTodayDateString();
+      const checkedInToday = u.lastAttendanceDate === todayStr;
+      const floors = [
+        { id: '1F', name: '1층 카페', icon: '☕' },
+        { id: '2F', name: '2층 헬스장', icon: '🏋️' },
+        { id: '3F', name: '3층 가게 (식당)', icon: '🍱' },
+        { id: '4F', name: '4층 노래방', icon: '🎤' },
+        { id: '5F', name: '5층 주거층', icon: '🏠' },
+        { id: 'ROOF', name: '옥상 흡연실', icon: '🚬' }
+      ];
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Midnight Daily Attendance Check-in Banner -->
+          <div class="glass-card rounded-3xl p-4 sm:p-5 border-2 ${checkedInToday ? 'border-emerald-300 bg-emerald-50/70' : 'border-amber-400 bg-gradient-to-r from-amber-50 via-white to-emerald-50'} flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow">
+            <div class="flex items-center gap-3">
+              <span class="text-4xl">📅</span>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black">매일 밤 자정(00:00) 초기화</span>
+                  <span class="text-xs font-extrabold text-sky-900">로비 일일 행운 출석 체크</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-0.5">
+                  매일 자정마다 출석 체크 버튼을 누르면 <strong>최소 ₩ 10,000 ~ 최대 ₩ 1,000,000</strong> 랜덤 지원금을 드립니다! (₩ 500,000 이상 당첨 시 메인 전광판 광고!)
+                </p>
+              </div>
+            </div>
+            <button onclick="claimDailyAttendance()" ${checkedInToday ? 'disabled' : ''}
+              class="px-5 py-3 rounded-2xl text-xs font-black whitespace-nowrap shadow ${checkedInToday ? 'bg-emerald-600 text-white opacity-90' : 'btn-gradient animate-pulse'}">
+              ${checkedInToday ? '✅ 오늘 출석 체크 완료' : '🎁 오늘 출석 체크 받기'}
+            </button>
+          </div>
+
+          <div class="glass-card rounded-3xl p-5 bg-gradient-to-r from-sky-600 via-teal-500 to-emerald-500 text-white space-y-3 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="px-3 py-0.5 rounded-full bg-white/20 text-xs font-extrabold">EMERALD TOWER LOBBY & FACILITIES</span>
+                <h2 class="text-xl sm:text-2xl font-black mt-1">🏢 에메랄드 타운 중앙 로비 층별 안내</h2>
+                <p class="text-xs text-sky-100">현재 체력: <strong>⚡ ${u.stamina} / ${u.maxStamina}</strong> · 내 주거 호수: <strong>${u.roomNumber || '미등록 (프로필에서 입력)'}</strong></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+              ${floors.map(fl => `
+                <button onclick="selectLobbyFloor('${fl.id}')"
+                  class="p-3 rounded-2xl text-center transition flex flex-col items-center gap-1 ${activeLobbyFloor === fl.id ? 'bg-white text-sky-950 shadow-lg font-black' : 'bg-white/15 text-white hover:bg-white/25 font-bold'}">
+                  <span class="text-2xl">${fl.icon}</span>
+                  <span class="text-xs">${fl.name}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div id="lobby-floor-content"></div>
+
+          <!-- Lobby Lounge Member Directory (Click any member's name to view their Driver's License) -->
+          <div class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200 bg-gradient-to-br from-white via-sky-50/40 to-emerald-50/40">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-black text-sky-950 flex items-center gap-1.5">
+                  🪪 로비 라운지 방문자 & 입주민 명부 (이름을 누르면 면허증 열람)
+                </h3>
+                <p class="text-xs text-slate-500">다른 사람의 이름을 클릭하면 사진·획득 날짜·호수·이름이 기재된 운전면허증을 확인할 수 있습니다.</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-black">
+                전체 회원 ${Object.values({ ...allServerUsersMap, [u.nickname]: u }).filter(m => m && m.nickname).length}명
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+              ${Object.values({ ...allServerUsersMap, [u.nickname]: u })
+                .filter(m => m && m.nickname)
+                .map(member => {
+                  const hasLic = Boolean(member.license?.practicalPassed);
+                  const isSelf = member.nickname === u.nickname;
+                  return `
+                    <button onclick="openMemberLicenseModal('${member.nickname}')"
+                      class="p-3 rounded-2xl border ${isSelf ? 'bg-emerald-50/80 border-emerald-300' : 'bg-white border-sky-100 hover:border-sky-400 hover:shadow'} text-left flex items-center justify-between gap-2.5 transition">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        ${renderAvatarVisual(member, 'w-11 h-11', 'text-xl')}
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-xs sm:text-sm font-black text-sky-950 underline decoration-sky-300 underline-offset-2 truncate">${member.nickname}</span>
+                            ${isSelf ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-black">나</span>' : ''}
+                          </div>
+                          <div class="text-[11px] text-slate-500 truncate">
+                            ${member.roomNumber ? `5층 ${member.roomNumber}` : '호수 미등록'} · ${member.job ? member.job.title : '입주민'}
+                          </div>
+                        </div>
+                      </div>
+                      <span class="px-2 py-1 rounded-xl text-[10px] font-black whitespace-nowrap ${hasLic ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+                        ${hasLic ? '🪪 면허보기' : '미취득'}
+                      </span>
+                    </button>
+                  `;
+                }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      renderLobbyFloorContent();
+    }
+
+    async function claimDailyAttendance() {
+      const todayStr = getTodayDateString();
+      if (currentUser.lastAttendanceDate === todayStr) {
+        showToast('오늘 출석 체크를 이미 완료했습니다! 밤 자정(00:00) 이후 다시 참여하세요.', 'sky');
+        return;
+      }
+      const reward = (Math.floor(Math.random() * 100) + 1) * 10000;
+      currentUser.lastAttendanceDate = todayStr;
+      addGold(reward, `📅 일일 행운 출석 체크 보상 당첨!`);
+
+      if (reward >= 500000) {
+        await pushTownActivity(
+          'attendance_bonus',
+          '🎁',
+          `[고액 출석 보상] <strong>${escapeProfileText(currentUser.nickname)}</strong>님이 출석 보상 <strong>${formatKRW(reward)}</strong>에 당첨되었습니다!`
+        );
+        showModal(
+          '📣 메인 전광판 광고 축하 · 출석 체크 대박!',
+          `축하합니다, <strong>${currentUser.nickname}</strong>님!<br>오늘 로비 출석 체크에서 50만 원 이상인 <strong class="text-emerald-700 text-lg">${formatKRW(reward)}</strong>에 당첨되어 <strong>메인 광장 실시간 전광판</strong>에 축하 광고가 게시되었습니다!`
+        );
+      }
+      renderLobbyView();
+    }
+
+    function selectLobbyFloor(floorId) {
+      activeLobbyFloor = floorId;
+      renderLobbyView();
+    }
+
+    function renderLobbyFloorContent() {
+      const box = document.getElementById('lobby-floor-content');
+      if (!box) return;
+      const u = currentUser;
+
+      if (activeLobbyFloor === '1F') {
+        box.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 space-y-4 border border-sky-200 max-w-2xl mx-auto text-center">
+            <div class="text-5xl">☕</div>
+            <h3 class="text-xl font-black text-sky-950">1층 · 에메랄드 로비 스카이 카페</h3>
+            <p class="text-xs text-slate-500">향긋한 스페셜티 커피와 디저트를 즐기며 지친 체력을 회복하세요!</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button onclick="useLobbyFacility('cafe_ameri', 6000, 25)" class="p-4 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-left space-y-1">
+                <div class="text-sm font-black text-sky-900">🧊 아이스 아메리카노 (₩ 6,000)</div>
+                <div class="text-xs text-emerald-700 font-bold">⚡ 체력 +25 즉시 회복</div>
+              </button>
+              <button onclick="useLobbyFacility('cafe_set', 16000, 65)" class="p-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-left space-y-1">
+                <div class="text-sm font-black text-emerald-900">🍰 클라우드 라떼 & 케이크 세트 (₩ 16,000)</div>
+                <div class="text-xs text-emerald-700 font-bold">⚡ 체력 +65 즉시 회복</div>
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (activeLobbyFloor === '2F') {
+        box.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 space-y-4 border border-emerald-200 max-w-2xl mx-auto text-center">
+            <div class="text-5xl">🏋️</div>
+            <h3 class="text-xl font-black text-sky-950">2층 · 에메랄드 피트니스 & 헬스장</h3>
+            <p class="text-xs text-slate-500">꾸준한 근력 및 유산소 트레이닝으로 <strong>최대 체력 한도</strong>를 영구적으로 늘릴 수 있습니다! (현재 최대 체력: ${u.maxStamina})</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button onclick="trainAtGym(50000, 10)" class="p-4 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-left space-y-1">
+                <div class="text-sm font-black text-sky-900">🏃 유산소 러닝 트레이닝 (₩ 50,000)</div>
+                <div class="text-xs text-emerald-700 font-bold">⚡ 최대 체력 +10 영구 증가</div>
+              </button>
+              <button onclick="trainAtGym(150000, 35)" class="p-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-left space-y-1">
+                <div class="text-sm font-black text-emerald-900">💪 1:1 VIP 전담 PT 패키지 (₩ 150,000)</div>
+                <div class="text-xs text-emerald-700 font-bold">⚡ 최대 체력 +35 영구 증가</div>
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (activeLobbyFloor === '3F') {
+        box.innerHTML = `
+          <div class="space-y-4">
+            <div class="glass-card rounded-3xl p-5 space-y-3 border border-emerald-200">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-sky-950">🍱 3층 · 푸드코트 & 식당 음식 사먹기 (즉시 체력 회복)</h3>
+                <span class="text-xs font-extrabold text-emerald-700">⚡ 현재 체력: ${u.stamina}/${u.maxStamina}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${FLOOR3_STORE_FOODS.map(f => `
+                  <div class="p-4 rounded-2xl bg-white border border-sky-100 flex items-center justify-between gap-2 shadow-sm">
+                    <div class="flex items-center gap-2.5">
+                      <span class="text-3xl">${f.icon}</span>
+                      <div>
+                        <div class="text-xs font-black text-slate-900">${f.name}</div>
+                        <div class="text-[11px] font-bold text-emerald-700">⚡ 체력 +${f.heal} 회복</div>
+                        <div class="text-xs font-extrabold text-sky-800">${formatKRW(f.price)}</div>
+                      </div>
+                    </div>
+                    <button onclick="buyAndEatFloor3Food('${f.id}')" class="btn-gradient px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap">
+                      사먹기
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-sky-950">👨‍🍳 내가 직접 요리한 음식 먹기 (${u.cookedDishes.length}개 보유)</h3>
+                <button onclick="switchMainTab('cooking')" class="text-xs font-bold text-emerald-700 hover:underline">요리하러 가기 →</button>
+              </div>
+              ${u.cookedDishes.length === 0 ? `
+                <p class="text-xs text-slate-500">보유 중인 직접 만든 요리가 없습니다. [요리] 탭에서 요리를 만들면 무료로 체력을 대량 회복할 수 있습니다!</p>
+              ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  ${u.cookedDishes.map((dish, idx) => {
+                    const healAmt = Math.min(200, Math.max(35, Math.floor(dish.sellPrice / 350)));
+                    return `
+                      <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="text-2xl">${dish.icon}</span>
+                          <div class="min-w-0">
+                            <div class="text-xs font-black text-slate-900 truncate">${dish.name}</div>
+                            <div class="text-[11px] font-bold text-sky-700">⚡ 무료 섭취 · 체력 +${healAmt}</div>
+                          </div>
+                        </div>
+                        <button onclick="eatCookedDish(${idx})" class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap">
+                          🍽️ 먹기
+                        </button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      } else if (activeLobbyFloor === '4F') {
+        box.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 space-y-4 border border-sky-200 text-center max-w-xl mx-auto">
+            <div class="text-5xl">🎤</div>
+            <h3 class="text-xl font-black text-sky-950">4층 · 에메랄드 코인 & 럭셔리 노래방</h3>
+            <p class="text-xs text-slate-500">신나게 노래를 부르며 스트레스를 풀고 체력도 회복하세요!</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button onclick="singAtKaraoke(5000, 30)" class="p-4 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-left space-y-1">
+                <div class="text-sm font-black text-sky-900">🎶 3곡 코인 노래방 (₩ 5,000)</div>
+                <div class="text-xs text-emerald-700 font-bold">⚡ 체력 +30 회복</div>
+              </button>
+              <button onclick="singAtKaraoke(20000, 80)" class="p-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-left space-y-1">
+                <div class="text-sm font-black text-emerald-900">👑 VIP 룸 1시간 이용 (₩ 20,000)</div>
+                <div class="text-xs text-emerald-700 font-bold">⚡ 체력 +80 회복 & 100점 팁 찬스!</div>
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (activeLobbyFloor === '5F') {
+        const residents = Object.values({ ...allServerUsersMap, [u.nickname]: u })
+          .filter(m => m && m.nickname && m.roomNumber)
+          .sort((a, b) => (a.roomNumber || '').localeCompare(b.roomNumber || '', 'ko'));
+
+        box.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 space-y-4 border-2 border-sky-200 bg-gradient-to-br from-sky-50/70 via-white to-emerald-50/70">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 pb-3">
+              <div class="flex items-center gap-3">
+                <span class="text-4xl">🏠</span>
+                <div>
+                  <h3 class="text-lg font-black text-sky-950">5층 · 에메랄드 스카이 주거층</h3>
+                  <p class="text-xs text-slate-500">프로필에서 직접 입력한 호수로 입주하여 휴식을 취하고 이웃 주민 명부를 확인할 수 있습니다.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-black">
+                  내 호수: ${u.roomNumber || '미등록'}
+                </span>
+                <button onclick="switchMainTab('profile')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">
+                  프로필에서 호수 입력/수정 →
+                </button>
+              </div>
+            </div>
+
+            ${u.roomNumber ? `
+              <div class="p-4 rounded-2xl bg-white border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-black text-emerald-900">🚪 5층 ${u.roomNumber} (${u.nickname}님의 자택)</div>
+                  <div class="text-xs text-slate-500">내 집 거실에서 편안하게 휴식하며 체력을 회복할 수 있습니다.</div>
+                </div>
+                <button onclick="restAtFifthFloorRoom()" class="btn-gradient px-4 py-2.5 rounded-xl text-xs font-extrabold whitespace-nowrap">
+                  🛏️ ${u.roomNumber} 침실에서 휴식 (무료 · ⚡+40)
+                </button>
+              </div>
+            ` : `
+              <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
+                <span>아직 로비 5층 호수가 등록되지 않았습니다. <strong>[프로필]</strong> 탭에서 원하는 호수(예: 501호)를 입력해 주세요!</span>
+                <button onclick="switchMainTab('profile')" class="btn-gradient px-3.5 py-2 rounded-xl font-extrabold whitespace-nowrap">호수 입력하러 가기</button>
+              </div>
+            `}
+
+            <div class="space-y-2">
+              <h4 class="text-xs font-black text-sky-900">📋 5층 주거층 입주민 호수 현황 (${residents.length}세대 입주)</h4>
+              ${residents.length === 0 ? `
+                <p class="text-xs text-slate-400">아직 호수를 등록한 입주민이 없습니다. 첫 번째로 5층 호수를 등록해 보세요!</p>
+              ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                  ${residents.map(res => `
+                    <button onclick="openMemberLicenseModal('${res.nickname}')"
+                      class="p-3 rounded-2xl border ${res.nickname === u.nickname ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-sky-100 hover:border-sky-400'} text-left flex items-center justify-between gap-2 transition">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        ${renderAvatarVisual(res, 'w-10 h-10', 'text-lg')}
+                        <div class="min-w-0">
+                          <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-black">${res.roomNumber}</span>
+                          <div class="text-xs font-black text-sky-950 underline decoration-sky-300 mt-1 truncate">${res.nickname}</div>
+                        </div>
+                      </div>
+                      <span class="text-[10px] font-extrabold text-emerald-700 whitespace-nowrap">🪪 면허증</span>
+                    </button>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      } else {
+        const now = new Date();
+        const todayKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+        const isStarfallTime = now.getHours() >= 23;
+        const alreadyCollected = currentUser.rooftopStarDate === todayKey;
+        box.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 space-y-4 border border-indigo-300 text-center max-w-xl mx-auto bg-gradient-to-b from-slate-950 via-indigo-950 to-sky-950 text-white overflow-hidden relative">
+            <div class="absolute inset-x-0 top-3 flex justify-around text-2xl opacity-80 pointer-events-none"><span class="rooftop-star">🌠</span><span class="rooftop-star" style="animation-delay:.8s">✨</span><span class="rooftop-star" style="animation-delay:1.6s">🌟</span></div>
+            <div class="text-5xl relative">🌃</div><h3 class="text-xl font-black relative">옥상 · 에메랄드 별빛 전망대</h3>
+            <p class="text-xs text-indigo-100">매일 밤 11시(23:00, 한국 시간)에 별똥별이 떨어집니다. 밤 11시부터 자정 전까지 옥상에서 별빛 조각을 주울 수 있어요.</p>
+            <div class="rounded-2xl bg-white/10 border border-white/15 p-3 text-sm font-bold">${isStarfallTime ? (alreadyCollected ? '🌟 오늘의 별빛 조각을 이미 주웠습니다.' : '🌠 별똥별이 떨어지고 있어요!') : '🕰️ 다음 별똥별까지 매일 밤 23:00을 기다려 주세요.'}</div>
+            <button onclick="collectRooftopStar()" ${(!isStarfallTime || alreadyCollected) ? 'disabled' : ''} class="${isStarfallTime && !alreadyCollected ? 'btn-gradient' : 'bg-slate-600 opacity-60'} px-6 py-3 rounded-2xl text-xs font-black shadow-lg disabled:cursor-not-allowed">${alreadyCollected ? '✅ 오늘 별똥별 수집 완료' : '🌟 별똥별 조각 줍기'}</button>
+            <p class="text-xs text-indigo-200">내가 모은 별빛 조각: <strong>${Number(currentUser.rooftopStarCount)||0}개</strong></p>
+            <button onclick="relaxAtRooftop()" class="px-5 py-2 rounded-xl bg-white/10 text-xs font-bold">🌬️ 루프탑 바람 쐬기 (무료 · ⚡+15)</button>
           </div>`;
       }
     }
