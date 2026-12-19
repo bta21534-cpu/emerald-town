@@ -8294,12 +8294,12 @@ const STUDENT_QUIZ_BANK=[
 
           
 
-          <!-- Emerald Town Advertisement Slot -->
-          <div class="glass-card rounded-3xl p-4 border border-dashed border-sky-300 bg-gradient-to-r from-sky-50 to-emerald-50 text-center space-y-1">
-            <div class="text-[10px] font-black tracking-[0.2em] text-sky-700">EMERALD TOWN · AD SPACE</div>
-            <div class="text-sm font-black text-sky-950">📣 관리자 공식 공지</div>
-            <p class="text-[11px] text-slate-500">관리자가 직접 등록한 공지와 안내만 표시됩니다.</p>
-            ${townLiveFeed.filter(ev => ev.type === 'admin_announcement').slice(0,6).map(ev => `<div class="rounded-xl bg-white border border-sky-100 px-3 py-3 text-left text-xs"><div class="font-bold text-slate-800"><span class="mr-1">${escapeProfileText(ev.icon||'📣')}</span>${ev.message}</div><span class="block text-[10px] text-slate-400 mt-1">${escapeProfileText(ev.time||'')}</span></div>`).join('') || '<span class="inline-block px-2.5 py-1 rounded-full bg-white text-[10px] font-bold text-slate-400">등록된 공식 공지가 없습니다.</span>'}
+          <!-- Compact one-line administrator announcements -->
+          <div class="glass-card rounded-2xl px-3 py-2 border border-sky-200 bg-gradient-to-r from-sky-50 to-emerald-50 flex items-center gap-3 min-w-0">
+            <div class="shrink-0 text-xs font-black text-sky-950 whitespace-nowrap">📣 관리자 공지</div>
+            <div class="flex-1 min-w-0 flex items-center gap-3 overflow-x-auto whitespace-nowrap no-scrollbar">
+              ${townLiveFeed.filter(ev => ev.type === 'admin_announcement').slice(0,6).map(ev => `<div class="shrink-0 text-xs font-semibold text-slate-700"><span class="mr-1">${escapeProfileText(ev.icon||'📣')}</span>${ev.message}<span class="ml-2 text-[10px] font-normal text-slate-400">${escapeProfileText(ev.time||'')}</span></div>`).join('') || '<span class="text-[11px] text-slate-400">등록된 공식 공지가 없습니다.</span>'}
+            </div>
           </div>
 
           <!-- Hospitalized Members Alert Banner (if any) -->
