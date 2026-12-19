@@ -402,7 +402,7 @@
 
     // Firebase is optional: the game and local login must still start if its CDN is unreachable.
     let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, setPersistence, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence;
-    let getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection;
+    let getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, runTransaction;
     let firebaseModulesReady = false;
     let firebaseInitPromise = null;
     let authPersistenceMode = 'unknown';
