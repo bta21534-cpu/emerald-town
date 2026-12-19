@@ -152,6 +152,8 @@
 
     .pet-3d-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;touch-action:pan-y;pointer-events:none;max-width:100%;min-width:0}.pet-animal[hidden]{display:none!important}
     .pet-stage{height:clamp(150px,24vw,220px);min-height:150px;width:100%;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(#eff6ff,#ecfdf5);border-radius:14px;overflow:hidden;isolation:isolate}
+    .pet-preview-stage{height:148px;min-height:148px;background:radial-gradient(ellipse at 50% 88%,#d1fae5 0 18%,transparent 19%),linear-gradient(180deg,#eff6ff,#f0fdf4)}
+    #modal-body .pet-preview-stage{height:190px;min-height:190px}
     @media(max-width:640px){.pet-stage{height:190px;min-height:190px}.pet-stage small{max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pet-stage .pet-play-prop{left:calc(50% + 36px)}}
     .pet-stage:before{content:"";position:absolute;left:12%;right:12%;bottom:18px;height:18px;border-radius:50%;background:#64748b16;filter:blur(5px)}
     .pet-animal{position:relative;z-index:1;font-size:78px;line-height:1;display:inline-block;transform-origin:50% 85%;filter:drop-shadow(0 5px 3px #33415533);will-change:transform}
@@ -1364,6 +1366,7 @@
     }
 
     function closeModal() {
+      disposePetPreviewStages();
       const modal = document.getElementById('custom-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
@@ -8390,11 +8393,33 @@ const STUDENT_QUIZ_BANK=[
     function initPet3DStages(){
       document.querySelectorAll(".pet-3d-canvas").forEach(c=>{
         if(c.dataset.ready)return;
-        const p=currentUser&&currentUser.pets&&currentUser.pets[Number(c.dataset.petIndex)];
-        if(!p)return;
+        let p=null;
+        if(c.dataset.petPreview){
+          const species=PET_SPECIES.find(x=>x.id===c.dataset.petPreview);
+          if(species)p={...species,color:species.colors?.[0]||"기본",activity:species.category==="fish"?"swim":species.category==="bird"?"idle":"sit"};
+        }else p=currentUser&&currentUser.pets&&currentUser.pets[Number(c.dataset.petIndex)];
+        if(!p) return;
         if(window.THREE){c.dataset.ready="1";mountPet3D(c,p);}
         else{const fallback=c.parentElement.querySelector(".pet-animal");if(fallback)fallback.hidden=false;}
       });
+    }
+    function disposePetPreviewStages(){
+      document.querySelectorAll("#modal-body .pet-3d-canvas").forEach(c=>{
+        const entry=pet3DRenderers.get(c);
+        if(entry){try{entry.renderer.setAnimationLoop(null);if(entry.observer)entry.observer.disconnect();entry.renderer.dispose();}catch(e){}pet3DRenderers.delete(c);}
+        c.dataset.ready="";
+      });
+    }
+    function updateAdoptPreviewColor(color){
+      const c=document.querySelector("#modal-body .pet-3d-canvas[data-pet-preview]");
+      if(!c)return;
+      const species=PET_SPECIES.find(x=>x.id===c.dataset.petPreview);if(!species)return;
+      const entry=pet3DRenderers.get(c);
+      if(entry){try{entry.renderer.setAnimationLoop(null);if(entry.observer)entry.observer.disconnect();entry.renderer.dispose();}catch(e){}pet3DRenderers.delete(c);}
+      c.dataset.ready="";
+      const p={...species,color,activity:species.category==="fish"?"swim":species.category==="bird"?"idle":"sit"};
+      if(window.THREE){c.dataset.ready="1";mountPet3D(c,p);}
+      else{const fallback=c.parentElement.querySelector(".pet-animal");if(fallback)fallback.hidden=false;}
     }
     window.addEventListener("load",initPet3DStages,{once:true});
 
@@ -8404,7 +8429,7 @@ const STUDENT_QUIZ_BANK=[
       let h='<div class="space-y-5"><section class="glass-card rounded-3xl p-5"><h2 class="text-xl font-black">🐾 에메랄드 타운 반려동물 생활관</h2><p class="text-xs text-slate-500">실제 반려동물 종류와 털색을 고르고 먹이·물·놀이·산책을 돌봐주세요.</p><b class="text-xs text-emerald-700">키우는 동물 '+u.pets.length+'마리 · 등록 '+PET_SPECIES.length+'종</b><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">'+[['care','🐾 돌보기'],['meals','🍚 식사'],['home','🏠 집 꾸미기'],['shop','🧸 가구 상점']].map(t=>'<button onclick="setPetTab(\''+t[0]+'\')" class="rounded-xl p-3 text-xs font-black '+(petActiveTab===t[0]?'bg-emerald-600 text-white':'bg-white border')+'">'+t[1]+'</button>').join('')+'</div></section>';
       if(petActiveTab==='care'){
         h+='<section class="glass-card rounded-3xl p-4 space-y-3"><h3 class="font-black">💚 함께 사는 반려동물</h3>';
-        h+=u.pets.map((p,i)=>'<article class="rounded-2xl border bg-white p-3 space-y-2"><div class="pet-stage '+petKindClass(p)+' activity-'+(p.activity||'idle')+'"><canvas class="pet-3d-canvas" data-pet-index="'+i+'" aria-label="'+p.species+' 3D 모델"></canvas><span class="pet-animal" hidden>'+p.icon+'</span>'+(p.activity==='play'?'<span class="pet-play-prop">'+petPlayProp(p)+'</span>':'')+(p.activity==='drink'?'<span class="pet-sound-hint">💧</span>':p.activity==='sniff'?'<span class="pet-sound-hint">👃</span>':'')+'<small>'+petActivityLabel(p)+'</small></div><b>'+p.name+' · Lv.'+(p.level||1)+'</b><p class="text-xs text-slate-500">'+p.species+' · '+p.color+'</p><div class="grid grid-cols-2 text-[11px]"><span>친밀도 '+(p.affection||0)+'%</span><span>배부름 '+(p.hunger||0)+'%</span><span>수분 '+(p.water||0)+'%</span><span>활력 '+(p.energy||0)+'%</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1"><button onclick="interactPet('+i+',\'play\')" class="rounded-lg bg-violet-50 p-2 text-[11px]">🎾 놀기</button><button onclick="interactPet('+i+',\'toy\')" class="rounded-lg bg-fuchsia-50 p-2 text-[11px]">🧸 장난감</button><button onclick="interactPet('+i+',\'sniff\')" class="rounded-lg bg-amber-50 p-2 text-[11px]">👃 냄새 맡기</button><button onclick="interactPet('+i+',\'walk\')" class="rounded-lg bg-emerald-50 p-2 text-[11px]">🌳 산책</button><button onclick="restPet('+i+')" class="rounded-lg bg-sky-50 p-2 text-[11px]">'+(p.resting?'🌤️ 깨우기':'🛏️ 앉거나 눕기')+'</button><button onclick="cancelAdoptPet('+i+')" class="rounded-lg bg-rose-50 p-2 text-[11px] text-rose-700">입양 취소</button></div></article>').join('')+'<h3 class="font-black pt-3">종류별 입양</h3><div class="flex gap-2 overflow-x-auto">'+PET_CATEGORIES.map(c=>'<button onclick="setPetCategory(\''+c.id+'\')" class="shrink-0 rounded-full px-3 py-2 text-xs '+(petCategoryFilter===c.id?'bg-emerald-600 text-white':'bg-white border')+'">'+c.label+' ('+PET_SPECIES.filter(x=>x.category===c.id).length+')</button>').join('')+'</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">'+list.map(p=>'<article class="rounded-xl border bg-white p-3"><span class="text-3xl">'+p.icon+'</span><b class="block">'+p.species+'</b><small>'+formatKRW(p.price)+'</small><p class="text-xs text-slate-500">'+p.desc+'</p><p class="text-[10px] text-slate-500">색상: '+p.colors.join(' · ')+'</p><button onclick="openAdoptModal(\''+p.id+'\')" class="btn-gradient mt-2 w-full rounded-xl py-2 text-xs">입양하고 색상 선택</button></article>').join('')+'</div></section>';
+        h+=u.pets.map((p,i)=>'<article class="rounded-2xl border bg-white p-3 space-y-2"><div class="pet-stage '+petKindClass(p)+' activity-'+(p.activity||'idle')+'"><canvas class="pet-3d-canvas" data-pet-index="'+i+'" aria-label="'+p.species+' 3D 모델"></canvas><span class="pet-animal" hidden>'+p.icon+'</span>'+(p.activity==='play'?'<span class="pet-play-prop">'+petPlayProp(p)+'</span>':'')+(p.activity==='drink'?'<span class="pet-sound-hint">💧</span>':p.activity==='sniff'?'<span class="pet-sound-hint">👃</span>':'')+'<small>'+petActivityLabel(p)+'</small></div><b>'+p.name+' · Lv.'+(p.level||1)+'</b><p class="text-xs text-slate-500">'+p.species+' · '+p.color+'</p><div class="grid grid-cols-2 text-[11px]"><span>친밀도 '+(p.affection||0)+'%</span><span>배부름 '+(p.hunger||0)+'%</span><span>수분 '+(p.water||0)+'%</span><span>활력 '+(p.energy||0)+'%</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1"><button onclick="interactPet('+i+',\'play\')" class="rounded-lg bg-violet-50 p-2 text-[11px]">🎾 놀기</button><button onclick="interactPet('+i+',\'toy\')" class="rounded-lg bg-fuchsia-50 p-2 text-[11px]">🧸 장난감</button><button onclick="interactPet('+i+',\'sniff\')" class="rounded-lg bg-amber-50 p-2 text-[11px]">👃 냄새 맡기</button><button onclick="interactPet('+i+',\'walk\')" class="rounded-lg bg-emerald-50 p-2 text-[11px]">🌳 산책</button><button onclick="restPet('+i+')" class="rounded-lg bg-sky-50 p-2 text-[11px]">'+(p.resting?'🌤️ 깨우기':'🛏️ 앉거나 눕기')+'</button><button onclick="cancelAdoptPet('+i+')" class="rounded-lg bg-rose-50 p-2 text-[11px] text-rose-700">입양 취소</button></div></article>').join('')+'<h3 class="font-black pt-3">종류별 입양</h3><div class="flex gap-2 overflow-x-auto">'+PET_CATEGORIES.map(c=>'<button onclick="setPetCategory(\''+c.id+'\')" class="shrink-0 rounded-full px-3 py-2 text-xs '+(petCategoryFilter===c.id?'bg-emerald-600 text-white':'bg-white border')+'">'+c.label+' ('+PET_SPECIES.filter(x=>x.category===c.id).length+')</button>').join('')+'</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">'+list.map(p=>'<article class="rounded-xl border bg-white p-3"><div class="pet-stage pet-preview-stage '+petKindClass(p)+'"><canvas class="pet-3d-canvas" data-pet-preview="'+p.id+'" aria-label="'+p.species+' 서 있거나 앉아 있는 3D 미리보기"></canvas><span class="pet-animal" hidden>'+p.icon+'</span></div><b class="block mt-2">'+p.species+'</b><small>'+formatKRW(p.price)+'</small><p class="text-xs text-slate-500">'+p.desc+'</p><p class="text-[10px] text-slate-500">색상: '+p.colors.join(' · ')+'</p><button onclick="openAdoptModal(\''+p.id+'\')" class="btn-gradient mt-2 w-full rounded-xl py-2 text-xs">입양하고 색상 선택</button></article>').join('')+'</div></section>';
 
       }else if(petActiveTab==='meals'){
         const mealItems=PET_FURNITURE.filter(f=>['사료','간식','물'].includes(f.cat));
@@ -8419,7 +8444,13 @@ const STUDENT_QUIZ_BANK=[
       el.innerHTML=h+'</div>';
       initPet3DStages();
     }
-    function openAdoptModal(id){const p=PET_SPECIES.find(x=>x.id===id);if(!p)return;showModal(p.icon+' '+p.species+' 입양하기','<label class="block text-xs font-bold">이름<input id="adopt-pet-name" value="'+p.species+'" maxlength="14" class="mt-1 w-full rounded-xl border p-2"/></label><label class="mt-3 block text-xs font-bold">색상<select id="adopt-pet-color" class="mt-1 w-full rounded-xl border p-2">'+p.colors.map(c=>'<option>'+c+'</option>').join('')+'</select></label><p class="mt-2 text-xs">입양비 '+formatKRW(p.price)+'</p>','<button onclick="closeModal()" class="rounded-xl bg-slate-100 px-3 py-2 text-xs">취소</button><button onclick="confirmAdoptPet(\''+p.id+'\')" class="btn-gradient rounded-xl px-4 py-2 text-xs">입양 확정</button>');}
+    function openAdoptModal(id){
+      const p=PET_SPECIES.find(x=>x.id===id);if(!p)return;
+      showModal(p.species+' 입양하기',
+        '<div class="pet-stage pet-preview-stage '+petKindClass(p)+'"><canvas class="pet-3d-canvas" data-pet-preview="'+p.id+'" aria-label="'+p.species+' 입양 미리보기"></canvas><span class="pet-animal" hidden>'+p.icon+'</span></div><p class="mt-2 text-center text-xs font-bold text-slate-600">'+(p.category==="fish"?"물속을 헤엄치는 모습":p.category==="bird"?"자연스럽게 서 있는 모습":"편안하게 앉아 있는 모습")+'</p><label class="mt-3 block text-xs font-bold">이름<input id="adopt-pet-name" value="'+p.species+'" maxlength="14" class="mt-1 w-full rounded-xl border p-2"/></label><label class="mt-3 block text-xs font-bold">색상<select id="adopt-pet-color" onchange="updateAdoptPreviewColor(this.value)" class="mt-1 w-full rounded-xl border p-2">'+p.colors.map(c=>'<option>'+c+'</option>').join('')+'</select></label><p class="mt-2 text-xs">입양비 '+formatKRW(p.price)+'</p>',
+        '<button onclick="closeModal()" class="rounded-xl bg-slate-100 px-3 py-2 text-xs">취소</button><button onclick="confirmAdoptPet(\''+p.id+'\')" class="btn-gradient rounded-xl px-4 py-2 text-xs">입양 확정</button>');
+      initPet3DStages();
+    }
     function confirmAdoptPet(id){const p=PET_SPECIES.find(x=>x.id===id);if(!p)return;const name=document.getElementById('adopt-pet-name')?.value.trim()||p.species,color=document.getElementById('adopt-pet-color')?.value||p.colors[0];if(!spendGold(p.price,'🐾 '+name+' 입양 완료'))return;currentUser.pets.push({id:'mypet_'+Date.now(),species:p.species,kind:p.kind,category:p.category,icon:p.icon,color,name,level:1,affection:80,hunger:85,water:85,energy:90,activity:'idle'});closeModal();saveCurrentUser();if(activeTab==='pets')renderPetsView();if(activeTab==='home')renderHomeView();}
     function restPet(i){ensurePetHome();const p=currentUser.pets[i];if(!p)return;if(p.resting){p.resting=false;p.restingFurnitureId=null;p.activity='idle';showToast(p.name+'이(가) 휴식을 마쳤습니다.','emerald');}else{const spot=currentUser.petHome.placed.find(x=>['bed','kennel','cage','cat_tree','tunnel'].includes(x.id));p.resting=true;p.restingFurnitureId=spot?.id||null;p.energy=Math.min(100,(p.energy||70)+25);p.activity=Math.random()<.5?'sit':'lie';showToast(p.name+'이(가) '+(spot?spot.name+'에서 ':'')+(p.activity==='sit'?'앉아서':'옆으로 누워')+' 편안하게 쉬고 있습니다.','emerald');}saveCurrentUser();renderPetsView();}
     function cancelAdoptPet(i){const p=currentUser?.pets?.[i];if(!p)return;showModal('🐾 입양 취소 확인','<p class="text-sm font-bold">'+p.name+'을(를) 보호소로 돌려보낼까요?</p><p class="mt-2 text-xs text-slate-500">입양 취소 후 반려동물은 목록에서 사라지며 입양비는 환불되지 않습니다. 이 작업은 되돌릴 수 없습니다.</p>','<button onclick="closeModal()" class="rounded-xl bg-slate-100 px-3 py-2 text-xs">계속 키우기</button><button onclick="confirmCancelAdoptPet('+i+')" class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white">입양 취소</button>');}
