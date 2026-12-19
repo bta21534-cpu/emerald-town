@@ -8124,22 +8124,20 @@ const STUDENT_QUIZ_BANK=[
     const petBehaviorTimers=new Map();
     let petAudioContext=null;
     function petKindClass(p){
-      const id=String(p?.id||'');
-      if(['ksh','russian','persian','bengal','scottish','ragdoll'].includes(id))return 'pet-kind-cat';
-      if(['lop','rex'].includes(id))return 'pet-kind-rabbit';
-      if(['guinea','syrian','dwarf','chinchilla','hedgehog','sugar'].includes(id))return 'pet-kind-rodent';
+      if(p?.kind==='고양이')return 'pet-kind-cat';
+      if(p?.kind==='토끼')return 'pet-kind-rabbit';
+      if(['기니피그','햄스터','친칠라','고슴도치','슈가글라이더','페럿'].includes(p?.kind))return 'pet-kind-rodent';
       if(p?.category==='bird')return 'pet-kind-bird';
-      if(p?.category==='reptile'||p?.category==='amphibian'||p?.category==='fish')return 'pet-kind-reptile';
+      if(['reptile','amphibian','fish'].includes(p?.category))return 'pet-kind-reptile';
       if(p?.kind==='강아지')return 'pet-kind-dog';
       return 'pet-kind-mammal';
     }
     function petPlayProp(p){
-      const id=String(p?.id||'');
-      if(['ksh','russian','persian','bengal','scottish','ragdoll'].includes(id))return '🪶';
-      if(['lop','rex'].includes(id))return '🌀';
-      if(['guinea','syrian','dwarf','chinchilla','hedgehog','sugar'].includes(id))return '⚽';
+      if(p?.kind==='고양이')return '🪶';
+      if(p?.kind==='토끼')return '🌀';
+      if(['기니피그','햄스터','친칠라','고슴도치','슈가글라이더','페럿'].includes(p?.kind))return '⚽';
       if(p?.category==='bird')return '🔔';
-      if(p?.category==='reptile'||p?.category==='amphibian'||p?.category==='fish')return '🪵';
+      if(['reptile','amphibian','fish'].includes(p?.category))return '🪵';
       if(p?.kind==='강아지')return '⚽';
       return '🧸';
     }
@@ -8147,14 +8145,14 @@ const STUDENT_QUIZ_BANK=[
       if(p?.category==='bird')return ['flutter','peck','explore','sit','groom'];
       if(p?.category==='fish')return ['swim','explore','idle'];
       if(p?.category==='reptile'||p?.category==='amphibian')return ['explore','flick','idle','sit'];
-      if(['lop','rex'].includes(p?.id))return ['explore','stretch','groom','sit'];
-      if(['guinea','syrian','dwarf','chinchilla','hedgehog','sugar'].includes(p?.id))return ['explore','burrow','groom','sit'];
-      if(['ksh','russian','persian','bengal','scottish','ragdoll'].includes(p?.id))return ['groom','stretch','explore','sit','lie'];
+      if(p?.kind==='토끼')return ['explore','stretch','groom','sit'];
+      if(['기니피그','햄스터','친칠라','고슴도치','슈가글라이더','페럿'].includes(p?.kind))return ['explore','burrow','groom','sit'];
+      if(p?.kind==='고양이')return ['groom','stretch','explore','sit','lie'];
       if(p?.kind==='강아지')return ['tail','stretch','explore','sit','lie'];
       return ['explore','stretch','groom','sit'];
     }
     function petActivityLabel(p){
-      const labels={idle:'주변을 살피며 편하게 쉬는 중',walk:'네 발로 걸으며 산책 중',play:p?.id&&['ksh','russian','persian','bengal','scottish','ragdoll'].includes(p.id)?'몸을 낮췄다가 장난감을 향해 뛰어오르는 중':'장난감을 쫓고 뛰어노는 중',eat:'고개를 숙여 먹이를 먹는 중',drink:'물을 핥아 마시는 중',sniff:'코를 가까이 대고 킁킁 냄새 맡는 중',sit:'앉아서 주변을 바라보며 쉬는 중',lie:'몸을 옆으로 눕히고 편하게 쉬는 중',groom:'앞발과 몸을 핥거나 털을 정리하는 중',stretch:'기지개를 켜며 몸을 쭉 펴는 중',tail:'꼬리를 흔들며 반응하는 중',flutter:'날개를 퍼덕이며 깃털을 정리하는 중',explore:'주변을 천천히 탐색하는 중',burrow:'바닥을 파거나 숨을 곳을 살피는 중',swim:'물속을 유영하는 중',peck:'부리로 먹이나 주변을 쪼는 중',flick:'혀를 내밀어 주변 냄새를 탐색하는 중'};
+      const labels={idle:'주변을 살피며 편하게 쉬는 중',walk:'네 발로 걸으며 산책 중',play:p?.kind==='고양이'?'몸을 낮췄다가 장난감을 향해 뛰어오르는 중':'장난감을 쫓고 뛰어노는 중',eat:'고개를 숙여 먹이를 먹는 중',drink:'물을 핥아 마시는 중',sniff:'코를 가까이 대고 킁킁 냄새 맡는 중',sit:'앉아서 주변을 바라보며 쉬는 중',lie:'몸을 옆으로 눕히고 편하게 쉬는 중',groom:'앞발과 몸을 핥거나 털을 정리하는 중',stretch:'기지개를 켜며 몸을 쭉 펴는 중',tail:'꼬리를 흔들며 반응하는 중',flutter:'날개를 퍼덕이며 깃털을 정리하는 중',explore:'주변을 천천히 탐색하는 중',burrow:'바닥을 파거나 숨을 곳을 살피는 중',swim:'물속을 유영하는 중',peck:'부리로 먹이나 주변을 쪼는 중',flick:'혀를 내밀어 주변 냄새를 탐색하는 중'};
       return labels[p?.activity]||(p?.resting?'편안하게 휴식 중':'주변을 살피는 중');
     }
     function playPetSound(type){
