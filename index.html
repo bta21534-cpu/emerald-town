@@ -1386,7 +1386,12 @@
         loginStage = '로그인 저장소 확인';
         setLoginStatus('로그인 저장소 확인 단계입니다.');
         if (typeof auth.authStateReady === 'function') {
-          await withLoginTimeout(auth.authStateReady(), 10000, '로그인 상태 복구가 지연되고 있습니다. 잠시 후 다시 시도해 주세요.');
+          try {
+            await withLoginTimeout(auth.authStateReady(), 10000, '로그인 상태 복구가 지연되고 있습니다.');
+          } catch (restoreError) {
+            // A stale/corrupt persisted session must not block a fresh credential sign-in.
+            console.warn('Persisted auth-state restore was skipped; continuing with the entered credentials:', restoreError);
+          }
         }
 
         const localUsers = loadLocalUsers();
