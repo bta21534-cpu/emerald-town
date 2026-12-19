@@ -169,8 +169,33 @@
   <section id="auth-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_#14532d_0%,_#052e2b_42%,_#071827_100%)]">
     <div class="w-full max-w-lg rounded-[2rem] p-6 sm:p-9 space-y-6 border border-emerald-300/30 bg-slate-950/90 text-white shadow-[0_28px_90px_rgba(0,0,0,.45)] backdrop-blur-xl">
       <div class="text-center space-y-2">
-        <div class="mx-auto inline-flex items-center justify-center w-20 h-20 rounded-[1.7rem] bg-gradient-to-br from-emerald-300 via-emerald-500 to-teal-700 text-white text-4xl shadow-[0_12px_38px_rgba(16,185,129,.35)] animate-float">
-          🏙️
+        <div class="relative w-full h-36 sm:h-44 overflow-hidden rounded-2xl border border-emerald-300/35 shadow-[0_14px_38px_rgba(16,185,129,.2)] bg-slate-950">
+          <svg viewBox="0 0 720 250" role="img" aria-label="에메랄드 타운의 네온 게임센터" class="absolute inset-0 w-full h-full" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="arcadeSky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#061b2a"/><stop offset=".52" stop-color="#063b37"/><stop offset="1" stop-color="#11123b"/></linearGradient>
+              <linearGradient id="arcadeFloor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#102d46"/><stop offset="1" stop-color="#050b19"/></linearGradient>
+              <linearGradient id="arcadeNeon" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#34d399"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+              <filter id="arcadeGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <rect width="720" height="250" fill="url(#arcadeSky)"/>
+            <path d="M0 0H720L650 40H70Z" fill="#0b2638" stroke="#34d399" stroke-opacity=".7"/>
+            <path d="M55 0L150 250M665 0L570 250" stroke="#22d3ee" stroke-opacity=".3" stroke-width="2"/>
+            <path d="M0 170L720 170L720 250H0Z" fill="url(#arcadeFloor)"/>
+            <path d="M0 205H720M70 170L0 250M650 170L720 250M240 170L180 250M480 170L540 250" stroke="#22d3ee" stroke-opacity=".35" stroke-width="2"/>
+            <ellipse cx="360" cy="52" rx="155" ry="38" fill="none" stroke="#34d399" stroke-width="5" filter="url(#arcadeGlow)"/>
+            <path d="M285 50L360 10L435 50L360 90Z" fill="#10b981" fill-opacity=".18" stroke="#6ee7b7" stroke-width="3" filter="url(#arcadeGlow)"/>
+            <path d="M360 10V90M285 50H435" stroke="#a7f3d0" stroke-opacity=".55"/>
+            <rect x="270" y="105" width="180" height="36" rx="9" fill="#06131f" stroke="url(#arcadeNeon)" stroke-width="2" filter="url(#arcadeGlow)"/>
+            <text x="360" y="129" text-anchor="middle" font-size="20" font-weight="900" letter-spacing="4" fill="#d1fae5">ARCADE 50F</text>
+            <g transform="translate(28 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#34d399" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#064e3b"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#6ee7b7" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g><g transform="translate(110 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#a78bfa" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#312e81"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#c4b5fd" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g><g transform="translate(192 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#34d399" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#064e3b"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#6ee7b7" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g><g transform="translate(474 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#a78bfa" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#312e81"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#c4b5fd" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g><g transform="translate(556 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#34d399" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#064e3b"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#6ee7b7" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g><g transform="translate(638 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#a78bfa" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#312e81"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#c4b5fd" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g>
+            <path d="M0 162H720" stroke="#6ee7b7" stroke-opacity=".6" stroke-width="2" filter="url(#arcadeGlow)"/>
+            <g filter="url(#arcadeGlow)"><circle cx="82" cy="62" r="4" fill="#67e8f9"/><circle cx="640" cy="60" r="4" fill="#c4b5fd"/><circle cx="220" cy="83" r="3" fill="#6ee7b7"/><circle cx="500" cy="82" r="3" fill="#f0abfc"/></g>
+          </svg>
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/10"></div>
+          <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
+            <div class="text-left"><div class="text-[10px] font-black tracking-[.28em] text-emerald-200">WELCOME TO</div><div class="text-lg sm:text-xl font-black text-white drop-shadow-lg">에메랄드 타운 게임센터</div></div>
+            <div class="rounded-xl border border-emerald-200/40 bg-emerald-300/15 px-3 py-2 text-xs font-black text-emerald-100 backdrop-blur-md">50F SKY TOWER</div>
+          </div>
         </div>
         <div class="inline-block px-3 py-1 rounded-full border border-emerald-300/30 bg-emerald-300/10 text-emerald-200 text-[10px] font-black tracking-[.18em]">
           에메랄드 타운 50층 게임센터 · 50F SKY TOWER
@@ -862,13 +887,24 @@
         const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
-        // Persist the Firebase identity across browser/app restarts. Prefer IndexedDB,
-        // then browser local storage; only fall back to session storage if the device blocks both.
-        await configurePersistentAuth();
+        // Persistence improves session retention, but a storage restriction must not
+        // disable credential authentication altogether. Firebase can still authenticate
+        // with its in-memory fallback when browser storage is unavailable.
+        try {
+          await configurePersistentAuth();
+        } catch (persistenceError) {
+          authPersistenceMode = 'memory';
+          console.warn('Firebase persistence setup failed; continuing with in-memory authentication:', persistenceError);
+        }
         firebaseModulesReady = true;
-        // Wait until Firebase has restored the persisted identity before restoring the game session.
+        // Restore any existing identity when possible. A damaged/blocked browser store
+        // must not prevent a fresh sign-in attempt from reaching Firebase.
         if (typeof auth.authStateReady === 'function') {
-          await auth.authStateReady();
+          try {
+            await withLoginTimeout(auth.authStateReady(), 10000, '저장된 로그인 상태 복구가 지연됩니다.');
+          } catch (restoreError) {
+            console.warn('Stored Firebase identity could not be restored; continuing with a fresh credential sign-in:', restoreError);
+          }
           fbUser = auth.currentUser || null;
         } else {
           await new Promise((resolve, reject) => {
