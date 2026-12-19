@@ -8209,13 +8209,14 @@ const STUDENT_QUIZ_BANK=[
       ball(h,"muzzle",0,-.1,.27,.2,.14,.17,material("#fffdf5"));
       ball(h,"nose",0,-.045,.42,.07,.05,.045,dark);
       ball(h,"eyeL",-.145,.09,.285,.045,.055,.035,eye);ball(h,"eyeR",.145,.09,.285,.045,.055,.035,eye);
-      function ear(x,rot){const e=ball(h,"ear",x,.29,.01,.105,.25,.09,coat);e.rotation.z=rot;return e;}
-      if(p.kind==="고양이"){ear(-.2,-.28);ear(.2,.28);ball(h,"earInL",-.2,.28,.09,.055,.15,.025,pink);ball(h,"earInR",.2,.28,.09,.055,.15,.025,pink);}
-      else if(p.kind==="강아지"){ear(-.28,-.5);ear(.28,.5);}
+      function ear(name,x,rot,len=.25){const e=ball(h,name,x,.29,.01,.105,len,.09,coat);e.rotation.z=rot;return e;}
+      if(p.kind==="고양이"){ear("earL",-.2,-.28);ear("earR",.2,.28);ball(h,"earInL",-.2,.28,.09,.055,.15,.025,pink);ball(h,"earInR",.2,.28,.09,.055,.15,.025,pink);}
+      else if(p.kind==="강아지"){ear("earL",-.28,-.5,.2);ear("earR",.28,.5,.2);}
+      else if(p.kind==="토끼"){/* Long rabbit ears are added below. */}
       else if(p.category==="bird"){ball(g,"wingL",-.37,.62,0,.12,.3,.28,coat);ball(g,"wingR",.37,.62,0,.12,.3,.28,coat);ball(h,"beak",0,-.07,.34,.1,.09,.15,material("#f59e0b"));}
       else if(p.category==="fish"){ball(g,"tail",0,.58,-.78,.08,.32,.27,material("#f59e0b"));ball(g,"finTop",0,.9,-.08,.08,.2,.42,coat);}
       else if(p.category==="reptile"||p.category==="amphibian"){ball(g,"tail",0,.45,-.78,.16,.14,.48,coat);}
-      else {ear(-.2,-.2);ear(.2,.2);}
+      else {ear("earL",-.2,-.2);ear("earR",.2,.2);}
       if(p.kind==="토끼")ball(g,"cottonTail",0,.55,-.7,.15,.15,.15,material("#fffdf5"));
       if(p.kind==="강아지"||p.kind==="고양이"){const t=new T.Group();t.position.set(0,.65,-.62);g.add(t);ball(t,"tailMesh",0,.02,-.25,.1,.1,.34,coat);parts.tail=t;}
       if(p.category!=="bird"&&p.category!=="fish"){
@@ -8240,7 +8241,7 @@ const STUDENT_QUIZ_BANK=[
       }
       if(p.kind==="토끼"){
         [-1,1].forEach(side=>{
-          const e=ball(h,"rabbitEar"+side,side*.19,.48,-.015,.105,.38,.075,coat);e.rotation.z=-side*.12;
+          const e=ball(h,side<0?"rabbitEarL":"rabbitEarR",side*.19,.48,-.015,.105,.38,.075,coat);e.rotation.z=-side*.12;
           const ie=ball(h,"rabbitInner"+side,side*.19,.49,.052,.058,.29,.018,inner);ie.rotation.z=-side*.12;
         });
         [-1,1].forEach(side=>ball(g,"hindPaw"+side,side*.27,.18,-.48,.17,.12,.25,coat));
@@ -8330,16 +8331,38 @@ const STUDENT_QUIZ_BANK=[
           else parts.head.rotation.x=activity==="sit"?-.06:0;
           parts.head.rotation.y=activity==="explore"?Math.sin(t*1.5)*.22:0;
           parts.head.rotation.z=activity==="groom"?Math.sin(t*4.5)*.16:0;
+          if(p.kind==="토끼"&&(activity==="play"||activity==="walk")){
+            model.rotation.x=Math.sin(t*11)*.09;
+            ["legBL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=Math.sin(t*11)*.85;});
+            ["legFL","legFR"].forEach(k=>{if(parts[k])parts[k].rotation.x=-Math.sin(t*11)*.38;});
+          }
+          if(p.kind==="고양이"&&activity==="play"){
+            model.position.y=.015+Math.abs(Math.sin(t*7))*.075;
+            model.rotation.x=-.12+Math.sin(t*7)*.06;
+            ["legFL","legFR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.x=-.55+Math.sin(t*7+i)*.18;});
+          }
+          if(p.kind==="강아지"&&moving)model.rotation.x=Math.sin(t*11)*.045;
+          if(["햄스터","기니피그","친칠라","고슴도치","다람쥐","페럿"].includes(p.kind)&&activity==="burrow"){
+            model.position.y=.005+Math.abs(Math.sin(t*9))*.018;
+            parts.head.rotation.x=.32+Math.sin(t*9)*.12;
+            ["legFL","legFR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.x=Math.sin(t*12+i)*.55;});
+          }
+          if(p.category==="bird"&&activity==="peck")parts.head.rotation.x=.25+Math.abs(Math.sin(t*8))*.2;
+          if(p.category==="reptile"||p.category==="amphibian"){
+            model.position.x=Math.sin(t*1.2)*.018;
+            if(parts.tail)parts.tail.rotation.y=Math.sin(t*2.2)*.12;
+          }
           if(parts.tail){
             const wag=activity==="tail"||activity==="play"||activity==="idle"&&p.kind==="강아지";
             parts.tail.rotation.y=wag?Math.sin(t*(activity==="idle"?3.2:13))*.48:Math.sin(t*1.4)*.08;
             parts.tail.rotation.x=activity==="tail"?Math.sin(t*13)*.28:0;
           }
           if(p.kind==="토끼"){
-            [-1,1].forEach(side=>{const ear=parts["rabbitEar"+side];if(ear)ear.rotation.z=-side*.12+Math.sin(t*2.4+side)*.045;});
+            [-1,1].forEach(side=>{const ear=parts[side<0?"rabbitEarL":"rabbitEarR"];if(ear)ear.rotation.z=-side*.12+Math.sin(t*2.4+side)*.045+((activity==="play"||activity==="walk")?Math.sin(t*10)*.08:0);});
           }
-          if(p.kind==="고양이"){
-            ["ear"].forEach(k=>{if(parts[k])parts[k].rotation.z+=Math.sin(t*1.7)*.015;});
+          if(p.kind==="고양이"||p.kind==="강아지"){
+            const floppy=p.kind==="강아지";
+            ["earL","earR"].forEach((k,i)=>{const ear=parts[k];if(ear)ear.rotation.z=(i===0?-.28:.28)+(floppy?Math.sin(t*(activity==="play"?12:2.2)+i)*.12:Math.sin(t*1.7+i)*.018);});
           }
           if(activity==="flutter"||p.category==="bird"){
             const flap=activity==="flutter"?Math.sin(t*17)*.58:Math.sin(t*2.2)*.07;
