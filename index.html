@@ -2407,8 +2407,8 @@
           </section>
           <section class="glass-card rounded-3xl p-4 sm:p-5 border-2 border-amber-300 bg-amber-50/70 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <div><h3 class="font-black text-amber-950">🛠️ 오류 점검 보상금</h3><p class="text-xs text-amber-900 mt-1">서버 회원 1명당 ₩10,000,000 · 지급 기록으로 중복 수령 방지</p><p class="text-[11px] text-slate-600 mt-1">지급 대상 ${serverMembers.filter(m=>!m.errorCheckReward_20261217At).length}명 / 확인된 서버 회원 ${serverMembers.length}명</p></div>
-              <button type="button" data-admin-action="bulk-error-reward" ${adminUsersSyncStatus!=='synced'||!db||!fbUser||serverMembers.filter(m=>!m.errorCheckReward_20261217At).length===0?'disabled':''} class="px-4 py-3 rounded-xl bg-amber-600 text-white text-xs font-black disabled:opacity-40">전 회원에게 1천만원 지급</button>
+              <div><h3 class="font-black text-amber-950">🎁 전체 회원 업데이트 보상</h3><p class="text-xs text-amber-900 mt-1">서버 회원 1명당 ₩2,000,000 · 중복 지급 방지</p><p class="text-[11px] text-slate-600 mt-1">지급 대상 ${serverMembers.filter(m=>!m.townUpdateReward_20261219At).length}명 / 확인된 서버 회원 ${serverMembers.length}명</p></div>
+              <button type="button" data-admin-action="bulk-error-reward" ${adminUsersSyncStatus!=='synced'||!db||!fbUser||serverMembers.filter(m=>!m.townUpdateReward_20261219At).length===0?'disabled':''} class="px-4 py-3 rounded-xl bg-amber-600 text-white text-xs font-black disabled:opacity-40">전 회원에게 200만원 지급</button>
             </div>
             <p class="text-[11px] text-slate-600">관리자 계정으로 한 번 실행하면 현재 서버에서 확인된 기존 회원에게만 지급됩니다. 오프라인 회원도 서버 회원 목록에 포함되며, 소유 정보가 확인되지 않는 계정은 안전을 위해 제외됩니다.</p>
           </section>
