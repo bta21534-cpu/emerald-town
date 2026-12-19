@@ -130,6 +130,18 @@
     .snowman-build-board{position:relative;height:310px;overflow:hidden;border:2px dashed #7dd3fc;border-radius:20px;background:linear-gradient(180deg,#e0f2fe,#f8fafc 75%,#dbeafe);touch-action:none}
   
 
+
+    .pet-stage{height:112px;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(#eff6ff,#ecfdf5);border-radius:14px;overflow:hidden}
+    .pet-animal{font-size:76px;display:inline-block;filter:drop-shadow(0 5px 3px #33415533)}
+    .pet-stage.walking .pet-animal{animation:petFourLegWalk .5s ease-in-out infinite alternate}
+    @keyframes petFourLegWalk{from{transform:translateX(-13px) translateY(-2px) scaleX(1.08)}to{transform:translateX(13px) translateY(-7px) scaleX(1.08)}}
+    .pet-stage small{position:absolute;bottom:3px;font-size:10px;font-weight:900;color:#047857}
+    .pet-room{position:relative;min-height:300px;margin:12px 0;border:3px solid #d6c4a5;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#dbeafe 0 28%,#f8fafc 28% 30%,#e9d5b5 30% 100%)}
+    .pet-room-rug{position:absolute;left:20%;top:44%;width:60%;height:38%;border-radius:50%;background:#fce7f3;border:3px solid #f9a8d4;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#9d174d}
+    .pet-room-item,.pet-room-pet{position:absolute;z-index:3;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;font-size:26px}
+    .pet-room-item small,.pet-room-pet small{font-size:9px;font-weight:900;background:#ffffffdd;border-radius:8px;padding:2px 5px;color:#334155;white-space:nowrap}
+    .pet-room-item button{position:absolute;right:-9px;top:-8px;width:18px;height:18px;border-radius:50%;background:#ef4444;color:white}
+
 </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-200 selection:text-emerald-950">
@@ -7934,162 +7946,74 @@ const STUDENT_QUIZ_BANK=[
       renderLobbyView();
     }
 
+
     /*************************************************************************
-     * 14. PET ADOPTION & CARE (12 SPECIES)
+     * 14. PET ADOPTION, CARE & PET HOME
      *************************************************************************/
     const PET_SPECIES = [
-      { id: 'pet_pomeranian', species: '화이트 포메라니안', icon: '🐶', price: 450000, desc: '솜사탕처럼 폭신하고 애교 많은 소형 반려견' },
-      { id: 'pet_retriever', species: '골든 리트리버 천사견', icon: '🐕', price: 680000, desc: '온순하고 충성심이 깊은 대형 힐링 파트너' },
-      { id: 'pet_cheese_cat', species: '치즈 코리안숏헤어', icon: '🐱', price: 420000, desc: '장난기 넘치고 주인을 잘 따르는 애교냥이' },
-      { id: 'pet_russian_blue', species: '에메랄드 러시안블루', icon: '🐈‍⬛', price: 750000, desc: '신비로운 에메랄드 눈빛을 가진 우아한 고양이' },
-      { id: 'pet_rabbit', species: '스노우 롭이어 토끼', icon: '🐰', price: 320000, desc: '긴 귀가 매력적인 조용하고 사랑스러운 친구' },
-      { id: 'pet_hamster', species: '골든 햄스터 뽀짝이', icon: '🐹', price: 180000, desc: '해바라기씨를 좋아하는 작고 귀여운 미니 펫' },
-      { id: 'pet_parrot', species: '스카이 블루 왕관앵무', icon: '🦜', price: 540000, desc: '노래를 따라 부르는 똑똑한 반려고운 앵무새' },
-      { id: 'pet_koala', species: '아기 코알라 인형친구', icon: '🐨', price: 1200000, desc: '유칼립투스 잎을 좋아하는 희귀 힐링 펫' },
-      { id: 'pet_redpanda', species: '미니 렛서판다', icon: '🦝', price: 1650000, desc: '만세 포즈가 특기인 50층 인기 마스코트' },
-      { id: 'pet_penguin', species: '스노우 아기 펭귄', icon: '🐧', price: 1450000, desc: '뒤뚱뒤뚱 걷는 모습이 사랑스러운 남극 귀요미' },
-      { id: 'pet_otter', species: '에메랄드 수달', icon: '🦦', price: 1550000, desc: '조약돌을 품에 안고 자는 장난꾸러기 수달' },
-      { id: 'pet_fox', species: '사막 여우 페넥', icon: '🦊', price: 1900000, desc: '큰 귀로 주인의 목소리를 반기는 럭셔리 반려동물' }
+      {id:'pomeranian',species:'포메라니안',category:'mammal',kind:'강아지',icon:'🐕',price:450000,colors:['화이트','오렌지 세이블','크림','블랙탄'],desc:'풍성한 이중모의 활발한 소형견'},
+      {id:'retriever',species:'골든 리트리버',category:'mammal',kind:'강아지',icon:'🐕',price:680000,colors:['골든','라이트 골든','크림'],desc:'온순하고 사람을 좋아하는 대형견'},
+      {id:'corgi',species:'웰시 코기',category:'mammal',kind:'강아지',icon:'🐕',price:520000,colors:['레드&화이트','세이블','트라이컬러'],desc:'짧은 다리와 긴 몸이 특징'},
+      {id:'shiba',species:'시바 이누',category:'mammal',kind:'강아지',icon:'🐕',price:490000,colors:['적색','흑갈색','참깨색','크림'],desc:'영리하고 독립적인 일본 원산견'},
+      {id:'poodle',species:'토이 푸들',category:'mammal',kind:'강아지',icon:'🐩',price:560000,colors:['화이트','블랙','브라운','실버','애프리콧'],desc:'곱슬 털과 높은 학습 능력'},
+      {id:'dachshund',species:'닥스훈트',category:'mammal',kind:'강아지',icon:'🐕',price:470000,colors:['레드','블랙탄','초콜릿','크림'],desc:'긴 몸과 짧은 다리가 특징'},
+      {id:'bichon',species:'비숑 프리제',category:'mammal',kind:'강아지',icon:'🐩',price:590000,colors:['화이트','크림'],desc:'풍성한 곱슬 털의 밝은 소형견'},
+      {id:'border',species:'보더 콜리',category:'mammal',kind:'강아지',icon:'🐕',price:640000,colors:['블랙&화이트','레드&화이트','블루멀'],desc:'활동량과 지능이 높은 목양견'},
+      {id:'jindo',species:'진돗개',category:'mammal',kind:'강아지',icon:'🐕',price:530000,colors:['황구','백구','흑구','재구'],desc:'충성심과 민첩성이 뛰어난 한국 토종견'},
+      {id:'ksh',species:'코리안 숏헤어',category:'mammal',kind:'고양이',icon:'🐈',price:420000,colors:['고등어태비','치즈태비','삼색','턱시도','올블랙','화이트'],desc:'다양한 털색과 무늬를 가진 고양이'},
+      {id:'russian',species:'러시안 블루',category:'mammal',kind:'고양이',icon:'🐈‍⬛',price:750000,colors:['블루그레이'],desc:'은빛 푸른 털의 우아한 고양이'},
+      {id:'persian',species:'페르시안',category:'mammal',kind:'고양이',icon:'🐈',price:720000,colors:['화이트','실버','골드','블루','크림'],desc:'긴 털과 차분한 성격의 장모종'},
+      {id:'bengal',species:'벵갈',category:'mammal',kind:'고양이',icon:'🐆',price:890000,colors:['브라운 스팟','실버 스팟','스노우'],desc:'점박이 무늬와 근육질 체형'},
+      {id:'scottish',species:'스코티시 폴드',category:'mammal',kind:'고양이',icon:'🐈',price:690000,colors:['블루','화이트','크림','실버태비'],desc:'접힌 귀 또는 곧은 귀를 가진 고양이'},
+      {id:'ragdoll',species:'랙돌',category:'mammal',kind:'고양이',icon:'🐈',price:820000,colors:['씰 포인트','블루 포인트','초콜릿 포인트'],desc:'푸른 눈과 부드러운 장모가 특징'},
+      {id:'lop',species:'롭이어 토끼',category:'mammal',kind:'토끼',icon:'🐇',price:320000,colors:['화이트','브라운','오렌지','그레이'],desc:'늘어진 귀를 가진 온순한 토끼'},
+      {id:'rex',species:'렉스 토끼',category:'mammal',kind:'토끼',icon:'🐇',price:350000,colors:['캐스터','화이트','블랙','오팔'],desc:'벨벳처럼 짧고 촘촘한 털'},
+      {id:'guinea',species:'기니피그',category:'mammal',kind:'기니피그',icon:'🐹',price:210000,colors:['아구티','화이트','크림','삼색'],desc:'사회적이고 소리로 의사 표현하는 초식동물'},
+      {id:'syrian',species:'골든 햄스터',category:'mammal',kind:'햄스터',icon:'🐹',price:180000,colors:['골든','크림','화이트','시나몬','블랙'],desc:'볼주머니와 야행성 습성을 가진 소형 설치류'},
+      {id:'dwarf',species:'드워프 햄스터',category:'mammal',kind:'햄스터',icon:'🐹',price:160000,colors:['펄','푸딩','정글리안','블루 사파이어'],desc:'작고 재빠른 소형 햄스터'},
+      {id:'chinchilla',species:'친칠라',category:'mammal',kind:'친칠라',icon:'🐭',price:680000,colors:['스탠다드 그레이','화이트','베이지'],desc:'부드러운 털과 높은 점프력이 특징'},
+      {id:'ferret',species:'페럿',category:'mammal',kind:'페럿',icon:'🦦',price:720000,colors:['세이블','알비노','실버','시나몬'],desc:'호기심 많고 터널 놀이를 좋아하는 동물'},
+      {id:'hedgehog',species:'아프리카 피그미 고슴도치',category:'mammal',kind:'고슴도치',icon:'🦔',price:390000,colors:['솔트앤페퍼','시나코트','알비노'],desc:'등에 가시가 있는 야행성 소형 포유류'},
+      {id:'sugar',species:'슈가글라이더',category:'mammal',kind:'슈가글라이더',icon:'🐿️',price:760000,colors:['그레이','화이트페이스','루시스틱'],desc:'활공막으로 이동하는 유대류'},
+      {id:'cockatiel',species:'왕관앵무',category:'bird',kind:'새',icon:'🦜',price:540000,colors:['노멀 그레이','루티노','화이트페이스','파이드'],desc:'머리 볏과 볼의 주황색 반점이 특징'},
+      {id:'budgie',species:'사랑앵무',category:'bird',kind:'새',icon:'🦜',price:190000,colors:['그린','스카이블루','코발트','화이트'],desc:'작고 활발하며 다양한 색 변이가 있는 앵무새'},
+      {id:'african',species:'회색앵무',category:'bird',kind:'새',icon:'🦜',price:1450000,colors:['그레이','레드테일'],desc:'인지 능력이 높은 대형 앵무새'},
+      {id:'canary',species:'카나리아',category:'bird',kind:'새',icon:'🐤',price:240000,colors:['옐로','화이트','레드팩터'],desc:'맑은 노랫소리로 알려진 소형 명금류'},
+      {id:'tortoise',species:'레오파드 육지거북',category:'reptile',kind:'파충류',icon:'🐢',price:880000,colors:['노란 바탕 검은 무늬'],desc:'넓은 사육장과 온습도 관리가 필요한 거북'},
+      {id:'gecko',species:'레오파드 게코',category:'reptile',kind:'파충류',icon:'🦎',price:330000,colors:['하이 옐로','탠저린','스노우'],desc:'은신처와 온도 구배가 필요한 도마뱀'},
+      {id:'cornsnake',species:'콘 스네이크',category:'reptile',kind:'파충류',icon:'🐍',price:410000,colors:['오렌지','스노우','애너리'],desc:'잠금 사육장과 온도 관리가 필요한 뱀'},
+      {id:'treefrog',species:'화이트 트리프로그',category:'amphibian',kind:'양서류',icon:'🐸',price:290000,colors:['민트그린','블루그린'],desc:'수직 구조물과 습도 관리가 필요한 청개구리'},
+      {id:'betta',species:'베타',category:'fish',kind:'물고기',icon:'🐠',price:90000,colors:['레드','블루','화이트','블랙','멀티컬러'],desc:'단독 사육과 수질 관리가 중요한 열대어'}
     ];
-
-    function renderPetsView() {
-      const container = document.getElementById('view-pets');
-      const u = currentUser;
-
-      container.innerHTML = `
-        <div class="space-y-5">
-          <div class="glass-card rounded-3xl p-5 bg-gradient-to-r from-emerald-50 via-white to-sky-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-xl font-black text-sky-950">🐾 에메랄드 50층 프리미엄 펫 입양소 (12종)</h2>
-              <p class="text-xs text-slate-500">입양한 반려동물은 <strong>[나의 집]</strong> 거실에서도 함께 생활하며 산책 시 골드 보너스를 가져다줍니다!</p>
-            </div>
-            <span class="px-3.5 py-2 rounded-2xl bg-emerald-100 text-emerald-900 text-xs font-black">현재 키우는 반려동물: ${u.pets.length}마리</span>
-          </div>
-
-          ${u.pets.length > 0 ? `
-            <div class="glass-card rounded-3xl p-5 space-y-3 border-2 border-emerald-200">
-              <h3 class="text-sm font-black text-emerald-900">💖 내 반려동물 돌보기</h3>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                ${u.pets.map((p, idx) => `
-                  <div class="p-4 rounded-2xl bg-white border border-emerald-100 space-y-2.5 shadow-sm">
-                    <div class="flex items-center gap-3">
-                      <span class="text-4xl animate-float">${p.icon}</span>
-                      <div>
-                        <div class="text-sm font-black text-slate-900">${p.name} <span class="text-xs text-emerald-700">Lv.${p.level}</span></div>
-                        <div class="text-[11px] text-slate-500">${p.species}</div>
-                        <div class="text-[11px] font-bold text-sky-700">친밀도 ${p.affection}% · 배부름 ${p.hunger}%</div>
-                      </div>
-                    </div>
-                    ${p.lastWalkAt && Date.now() - p.lastWalkAt < 120000 ? `
-                      <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-center">
-                        <div class="text-[10px] font-black text-emerald-800 mb-1">🌳 산책 중 · 목줄을 잡고 함께 걷는 모습</div>
-                        <div class="flex items-center justify-center gap-1 text-3xl"><span class="pet-walk-figure">🧍</span><span class="pet-leash"></span><span class="pet-walk-figure">${p.icon}</span></div>
-                      </div>
-                    ` : ''}
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                      <button onclick="interactPet(${idx}, 'feed')" class="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">🍖 밥주기</button>
-                      <button onclick="interactPet(${idx}, 'play')" class="py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">🎾 놀아주기</button>
-                      <button onclick="interactPet(${idx}, 'toy')" class="py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 text-xs font-bold">🧸 장난감</button>
-                      <button onclick="interactPet(${idx}, 'walk')" class="py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold">🌳 산책</button>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            ${PET_SPECIES.map(pet => `
-              <div class="glass-card rounded-3xl p-4 flex flex-col justify-between gap-3">
-                <div class="flex items-center gap-3">
-                  <span class="text-4xl">${pet.icon}</span>
-                  <div>
-                    <div class="text-base font-black text-slate-900">${pet.species}</div>
-                    <div class="text-xs font-extrabold text-emerald-700">입양비: ${formatKRW(pet.price)}</div>
-                  </div>
-                </div>
-                <p class="text-xs text-slate-500">${pet.desc}</p>
-                <button onclick="openAdoptModal('${pet.id}')" class="btn-gradient w-full py-2.5 rounded-2xl text-xs font-extrabold shadow">
-                  ${pet.icon} 입양하기
-                </button>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function openAdoptModal(petId) {
-      const pet = PET_SPECIES.find(p => p.id === petId);
-      if (!pet) return;
-      showModal(`${pet.icon} ${pet.species} 입양하기`, `
-        <div class="space-y-3">
-          <p class="text-xs text-slate-600">입양비 <strong>${formatKRW(pet.price)}</strong>로 사랑스러운 <strong>${pet.species}</strong> 친구를 가족으로 맞이합니다!</p>
-          <div>
-            <label class="block text-xs font-extrabold text-sky-900 mb-1">반려동물 이름 지어주기</label>
-            <input id="adopt-pet-name" type="text" maxlength="14" value="${pet.species.split(' ').pop()}"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-sm font-bold outline-none focus:border-emerald-500" />
-          </div>
-        </div>
-      `, `
-        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">취소</button>
-        <button onclick="confirmAdoptPet('${pet.id}')" class="btn-gradient px-5 py-2 rounded-xl text-xs font-bold">입양 확정 (${formatKRW(pet.price)})</button>
-      `);
-    }
-
-    function confirmAdoptPet(petId) {
-      const pet = PET_SPECIES.find(p => p.id === petId);
-      const nameInput = document.getElementById('adopt-pet-name');
-      const customName = (nameInput ? nameInput.value.trim() : '') || pet.species;
-      closeModal();
-      if (!pet || !spendGold(pet.price, `${pet.icon} [${customName}] 입양 완료`)) return;
-      currentUser.pets.push({
-        id: 'mypet_' + Date.now(),
-        species: pet.species,
-        icon: pet.icon,
-        name: customName,
-        level: 1,
-        affection: 80,
-        hunger: 85
-      });
-      saveCurrentUser();
-      if (activeTab === 'pets') renderPetsView();
-      if (activeTab === 'home') renderHomeView();
-    }
-
-    function interactPet(idx, action) {
-      const p = currentUser.pets[idx];
-      if (!p) return;
-      if (action === 'feed') {
-        if (!spendGold(5000, `🍖 ${p.name} 프리미엄 간식 급여`)) return;
-        p.hunger = Math.min(100, (p.hunger || 70) + 25);
-        p.affection = Math.min(100, (p.affection || 70) + 8);
-      } else if (action === 'play') {
-        p.affection = Math.min(100, (p.affection || 70) + 12);
-        p.hunger = Math.max(10, (p.hunger || 80) - 8);
-        showToast(`🎾 ${p.name}와(과) 즐겁게 놀아주었습니다! (친밀도 ${p.affection}%)`, 'sky');
-      } else if (action === 'walk') {
-        p.affection = Math.min(100, (p.affection || 70) + 15);
-        p.hunger = Math.max(10, (p.hunger || 80) - 12);
-        p.lastWalkAt = Date.now();
-        p.walkCount = (p.walkCount || 0) + 1;
-        const bonus = 15000 + (p.level || 1) * 5000;
-        addGold(bonus, `🌳 ${p.name} 산책 중 행운의 용돈 발견!`);
-      } else if (action === 'toy') {
-        p.affection = Math.min(100, (p.affection || 70) + 16);
-        p.hunger = Math.max(10, (p.hunger || 80) - 6);
-        p.toyPlayCount = (p.toyPlayCount || 0) + 1;
-        showToast(`🧸 ${p.name}와(과) 장난감으로 신나게 놀았습니다!`, 'violet');
+    const PET_CATEGORIES=[{id:'mammal',label:'포유류'},{id:'bird',label:'조류'},{id:'reptile',label:'파충류'},{id:'amphibian',label:'양서류'},{id:'fish',label:'어류'}];
+    const PET_FURNITURE=[
+      {id:'bed',name:'포근한 반려동물 침대',cat:'집',icon:'🛏️',price:65000},{id:'kennel',name:'실내 펫 하우스',cat:'집',icon:'🏠',price:125000},{id:'cage',name:'소동물 안전 케이지',cat:'집',icon:'🏡',price:98000},{id:'cat_tree',name:'다층 캣타워',cat:'가구',icon:'🌳',price:145000},{id:'litter',name:'고양이 화장실',cat:'화장실',icon:'🚽',price:42000},{id:'tray',name:'소동물 배변 트레이',cat:'화장실',icon:'🧻',price:18000},{id:'bowl',name:'스테인리스 사료 그릇',cat:'사료',icon:'🥣',price:12000},{id:'water',name:'순환식 급수기',cat:'물',icon:'💧',price:28000},{id:'food',name:'프리미엄 건식 사료',cat:'사료',icon:'🦴',price:22000},{id:'hay',name:'티모시 건초',cat:'사료',icon:'🌾',price:16000},{id:'treat',name:'건강 간식 세트',cat:'간식',icon:'🍪',price:14000},{id:'ball',name:'굴리는 놀이 공',cat:'장난감',icon:'⚽',price:9000},{id:'feather',name:'깃털 낚싯대',cat:'장난감',icon:'🪶',price:11000},{id:'tunnel',name:'숨숨 터널',cat:'장난감',icon:'🌀',price:24000},{id:'scratch',name:'스크래처',cat:'장난감',icon:'📦',price:19000}
+    ];
+    let petActiveTab='care',petCategoryFilter='mammal',petFurnitureFilter='전체';
+    function ensurePetHome(){if(!currentUser.petHome)currentUser.petHome={inventory:[],placed:[]};if(!Array.isArray(currentUser.petHome.inventory))currentUser.petHome.inventory=[];if(!Array.isArray(currentUser.petHome.placed))currentUser.petHome.placed=[];currentUser.pets=(currentUser.pets||[]).map(p=>({...p,color:p.color||'기본',water:p.water??75,energy:p.energy??85,activity:p.activity||'rest'}));}
+    function setPetTab(t){petActiveTab=t;renderPetsView();}
+    function setPetCategory(c){petCategoryFilter=c;renderPetsView();}
+    function setPetFurnitureFilter(c){petFurnitureFilter=c;renderPetsView();}
+    function renderPetsView(){
+      const el=document.getElementById('view-pets'),u=currentUser;if(!el||!u)return;ensurePetHome();
+      const list=PET_SPECIES.filter(p=>p.category===petCategoryFilter),shop=PET_FURNITURE.filter(f=>petFurnitureFilter==='전체'||f.cat===petFurnitureFilter);
+      let h='<div class="space-y-5"><section class="glass-card rounded-3xl p-5"><h2 class="text-xl font-black">🐾 에메랄드 타운 반려동물 생활관</h2><p class="text-xs text-slate-500">실제 반려동물 종류와 털색을 고르고 먹이·물·놀이·산책을 돌봐주세요.</p><b class="text-xs text-emerald-700">키우는 동물 '+u.pets.length+'마리 · 등록 '+PET_SPECIES.length+'종</b><div class="grid grid-cols-3 gap-2 mt-3">'+[['care','🐾 돌보기'],['home','🏠 집 꾸미기'],['shop','🧸 반려동물 가구']].map(t=>'<button onclick="setPetTab(\\''+t[0]+'\\')" class="rounded-xl p-3 text-xs font-black '+(petActiveTab===t[0]?'bg-emerald-600 text-white':'bg-white border')+'">'+t[1]+'</button>').join('')+'</div></section>';
+      if(petActiveTab==='care'){
+        h+='<section class="glass-card rounded-3xl p-4 space-y-3"><h3 class="font-black">💚 함께 사는 반려동물</h3>';
+        h+=u.pets.map((p,i)=>'<article class="rounded-2xl border bg-white p-3 space-y-2"><div class="pet-stage '+(p.activity==='walk'?'walking':'')+'"><span class="pet-animal">'+p.icon+'</span><small>'+(p.activity==='walk'?'🐾 네 발로 산책 중':p.activity==='eat'?'🍽️ 먹는 중':p.activity==='drink'?'💧 물 마시는 중':p.activity==='play'?'🎾 놀이 중':'쉬는 중')+'</small></div><b>'+p.name+' · Lv.'+(p.level||1)+'</b><p class="text-xs text-slate-500">'+p.species+' · '+p.color+'</p><div class="grid grid-cols-2 text-[11px]"><span>친밀도 '+(p.affection||0)+'%</span><span>배부름 '+(p.hunger||0)+'%</span><span>수분 '+(p.water||0)+'%</span><span>활력 '+(p.energy||0)+'%</span></div><div class="grid grid-cols-3 gap-1"><button onclick="interactPet('+i+',\\'feed\\')" class="rounded-lg bg-amber-50 p-2 text-[11px]">🍚 사료</button><button onclick="interactPet('+i+',\\'water\\')" class="rounded-lg bg-sky-50 p-2 text-[11px]">💧 물</button><button onclick="interactPet('+i+',\\'treat\\')" class="rounded-lg bg-orange-50 p-2 text-[11px]">🍪 간식</button><button onclick="interactPet('+i+',\\'play\\')" class="rounded-lg bg-violet-50 p-2 text-[11px]">🎾 놀기</button><button onclick="interactPet('+i+',\\'toy\\')" class="rounded-lg bg-fuchsia-50 p-2 text-[11px]">🧸 장난감</button><button onclick="interactPet('+i+',\\'walk\\')" class="rounded-lg bg-emerald-50 p-2 text-[11px]">🌳 산책</button></div></article>').join('')+'<h3 class="font-black pt-3">종류별 입양</h3><div class="flex gap-2 overflow-x-auto">'+PET_CATEGORIES.map(c=>'<button onclick="setPetCategory(\\''+c.id+'\\')" class="shrink-0 rounded-full px-3 py-2 text-xs '+(petCategoryFilter===c.id?'bg-emerald-600 text-white':'bg-white border')+'">'+c.label+' ('+PET_SPECIES.filter(x=>x.category===c.id).length+')</button>').join('')+'</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">'+list.map(p=>'<article class="rounded-xl border bg-white p-3"><span class="text-3xl">'+p.icon+'</span><b class="block">'+p.species+'</b><small>'+formatKRW(p.price)+'</small><p class="text-xs text-slate-500">'+p.desc+'</p><p class="text-[10px] text-slate-500">색상: '+p.colors.join(' · ')+'</p><button onclick="openAdoptModal(\\''+p.id+'\\')" class="btn-gradient mt-2 w-full rounded-xl py-2 text-xs">입양하고 색상 선택</button></article>').join('')+'</div></section>';
+      }else if(petActiveTab==='home'){
+        h+='<section class="glass-card rounded-3xl p-4"><h3 class="font-black">🏠 반려동물 집 꾸미기</h3><p class="text-xs text-slate-500">보유한 집과 가구를 배치해 생활 공간을 꾸며주세요.</p><div class="pet-room"><div class="pet-room-rug">🐾 반려동물 가족의 공간 🐾</div>'+u.petHome.placed.map((x,i)=>'<div class="pet-room-item" style="left:'+x.x+'%;top:'+x.y+'%">'+x.icon+'<small>'+x.name+'</small><button onclick="removePetFurniture('+i+')">×</button></div>').join('')+u.pets.map((p,i)=>'<div class="pet-room-pet" style="left:'+(8+(i%4)*22)+'%;bottom:'+(5+Math.floor(i/4)*15)+'%">'+p.icon+'<small>'+p.name+'</small></div>').join('')+'</div><p class="text-xs font-bold">가구 보관함 '+u.petHome.inventory.length+'개</p>'+u.petHome.inventory.map((id,i)=>{const f=PET_FURNITURE.find(x=>x.id===id);return f?'<button onclick="placePetFurniture('+i+')" class="m-1 rounded-xl border bg-white p-2 text-xs">'+f.icon+' '+f.name+' 배치</button>':''}).join('')+'<button onclick="setPetTab(\\'shop\\')" class="btn-gradient block rounded-xl px-4 py-2 text-xs">가구 구매하기</button></section>';
+      }else{
+        h+='<section class="glass-card rounded-3xl p-4"><h3 class="font-black">🧸 반려동물 가구 상점</h3><p class="text-xs text-slate-500">장난감, 사료, 간식, 집, 화장실, 급수기를 구매하세요.</p><div class="flex gap-2 overflow-x-auto my-3">'+['전체','장난감','사료','간식','집','화장실','물','가구'].map(c=>'<button onclick="setPetFurnitureFilter(\\''+c+'\\')" class="rounded-full border bg-white px-3 py-2 text-xs">'+c+'</button>').join('')+'</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">'+shop.map(f=>'<article class="rounded-xl border bg-white p-3"><span class="text-3xl">'+f.icon+'</span><b class="block text-sm">'+f.name+'</b><small>'+f.cat+' · '+formatKRW(f.price)+'</small><button onclick="buyPetFurniture(\\''+f.id+'\\')" class="mt-2 w-full rounded-xl bg-emerald-600 p-2 text-xs font-bold text-white">구매</button></article>').join('')+'</div></section>';
       }
-      if (p.affection >= 100) {
-        p.level = (p.level || 1) + 1;
-        p.affection = 65;
-        showToast(`🎉 축하합니다! [${p.name}]의 레벨이 Lv.${p.level}(으)로 성장했습니다!`, 'emerald');
-      }
-      saveCurrentUser();
-      if (activeTab === 'pets') renderPetsView();
-      if (activeTab === 'home') renderHomeView();
+      el.innerHTML=h+'</div>';
     }
+    function openAdoptModal(id){const p=PET_SPECIES.find(x=>x.id===id);if(!p)return;showModal(p.icon+' '+p.species+' 입양하기','<label class="block text-xs font-bold">이름<input id="adopt-pet-name" value="'+p.species+'" maxlength="14" class="mt-1 w-full rounded-xl border p-2"/></label><label class="mt-3 block text-xs font-bold">색상<select id="adopt-pet-color" class="mt-1 w-full rounded-xl border p-2">'+p.colors.map(c=>'<option>'+c+'</option>').join('')+'</select></label><p class="mt-2 text-xs">입양비 '+formatKRW(p.price)+'</p>','<button onclick="closeModal()" class="rounded-xl bg-slate-100 px-3 py-2 text-xs">취소</button><button onclick="confirmAdoptPet(\\''+p.id+'\\')" class="btn-gradient rounded-xl px-4 py-2 text-xs">입양 확정</button>');}
+    function confirmAdoptPet(id){const p=PET_SPECIES.find(x=>x.id===id);if(!p)return;const name=document.getElementById('adopt-pet-name')?.value.trim()||p.species,color=document.getElementById('adopt-pet-color')?.value||p.colors[0];if(!spendGold(p.price,'🐾 '+name+' 입양 완료'))return;currentUser.pets.push({id:'mypet_'+Date.now(),species:p.species,kind:p.kind,category:p.category,icon:p.icon,color,name,level:1,affection:80,hunger:85,water:85,energy:90,activity:'rest'});closeModal();saveCurrentUser();if(activeTab==='pets')renderPetsView();if(activeTab==='home')renderHomeView();}
+    function buyPetFurniture(id){ensurePetHome();const f=PET_FURNITURE.find(x=>x.id===id);if(!f||!spendGold(f.price,'🧸 '+f.name+' 구매'))return;currentUser.petHome.inventory.push(id);saveCurrentUser();renderPetsView();}
+    function placePetFurniture(i){ensurePetHome();const id=currentUser.petHome.inventory[i],f=PET_FURNITURE.find(x=>x.id===id);if(!f)return;currentUser.petHome.inventory.splice(i,1);const n=currentUser.petHome.placed.length;currentUser.petHome.placed.push({id:f.id,name:f.name,icon:f.icon,x:12+(n%4)*20,y:25+(Math.floor(n/4)%3)*22});saveCurrentUser();petActiveTab='home';renderPetsView();}
+    function removePetFurniture(i){ensurePetHome();const x=currentUser.petHome.placed[i];if(!x)return;currentUser.petHome.inventory.push(x.id);currentUser.petHome.placed.splice(i,1);saveCurrentUser();renderPetsView();}
+    function interactPet(i,a){ensurePetHome();const p=currentUser.pets[i];if(!p)return;if(a==='feed'){if(!spendGold(2500,'🍚 '+p.name+' 사료'))return;p.hunger=Math.min(100,(p.hunger||0)+28);p.activity='eat';}else if(a==='water'){p.water=Math.min(100,(p.water||0)+35);p.activity='drink';}else if(a==='treat'){if(!spendGold(1500,'🍪 '+p.name+' 간식'))return;p.affection=Math.min(100,(p.affection||0)+8);p.hunger=Math.min(100,(p.hunger||0)+8);p.activity='eat';}else if(a==='play'||a==='toy'){p.affection=Math.min(100,(p.affection||0)+12);p.energy=Math.max(10,(p.energy||80)-8);p.hunger=Math.max(10,(p.hunger||80)-6);p.activity='play';}else if(a==='walk'){p.affection=Math.min(100,(p.affection||0)+15);p.energy=Math.max(10,(p.energy||80)-14);p.hunger=Math.max(10,(p.hunger||80)-12);p.water=Math.max(10,(p.water||80)-8);p.lastWalkAt=Date.now();p.walkCount=(p.walkCount||0)+1;p.activity='walk';addGold(5000,'🌳 '+p.name+' 산책 완료');}if(p.affection>=100){p.level=(p.level||1)+1;p.affection=65;}saveCurrentUser();if(activeTab==='pets')renderPetsView();if(activeTab==='home')renderHomeView();}
 
     function useLobbyFacility(type, cost, heal) {
       if (!spendGold(cost, '☕ 로비 1층 카페 이용')) return;
