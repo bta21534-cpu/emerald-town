@@ -8210,7 +8210,7 @@ const STUDENT_QUIZ_BANK=[
       ball(h,"nose",0,-.045,.42,.07,.05,.045,dark);
       ball(h,"eyeL",-.145,.09,.285,.045,.055,.035,eye);ball(h,"eyeR",.145,.09,.285,.045,.055,.035,eye);
       function ear(x,rot){const e=ball(h,"ear",x,.29,.01,.105,.25,.09,coat);e.rotation.z=rot;return e;}
-      if(p.kind==="고양이"||p.kind==="토끼"){ear(-.2,-.28);ear(.2,.28);if(p.kind==="고양이"){ball(h,"earInL",-.2,.28,.09,.055,.15,.025,pink);ball(h,"earInR",.2,.28,.09,.055,.15,.025,pink);}}
+      if(p.kind==="고양이"){ear(-.2,-.28);ear(.2,.28);ball(h,"earInL",-.2,.28,.09,.055,.15,.025,pink);ball(h,"earInR",.2,.28,.09,.055,.15,.025,pink);}
       else if(p.kind==="강아지"){ear(-.28,-.5);ear(.28,.5);}
       else if(p.category==="bird"){ball(g,"wingL",-.37,.62,0,.12,.3,.28,coat);ball(g,"wingR",.37,.62,0,.12,.3,.28,coat);ball(h,"beak",0,-.07,.34,.1,.09,.15,material("#f59e0b"));}
       else if(p.category==="fish"){ball(g,"tail",0,.58,-.78,.08,.32,.27,material("#f59e0b"));ball(g,"finTop",0,.9,-.08,.08,.2,.42,coat);}
