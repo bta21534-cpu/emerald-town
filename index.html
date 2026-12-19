@@ -69,8 +69,8 @@
 
     /* Global seasonal atmosphere: one persistent layer shared by every tab. */
     #app-shell{position:relative;isolation:isolate;overflow:clip;background:var(--season-page-bg,transparent);transition:background .6s ease}
-    #main-content{position:relative;z-index:8}
-    #season-effects{position:fixed;inset:0;z-index:80;pointer-events:none!important;overflow:hidden;contain:layout paint;user-select:none;touch-action:none}
+    #main-content{position:relative;z-index:8}#app-shell nav{position:relative;z-index:100;isolation:isolate}#app-shell header{position:relative;z-index:90}
+    #season-effects{position:fixed;inset:0;z-index:2;pointer-events:none!important;overflow:hidden;contain:layout paint;user-select:none;touch-action:none}
     #season-effects .season-sky-glow{position:absolute;inset:0;opacity:.5;transition:background .6s ease}
     #season-effects .season-particle{pointer-events:none!important;user-select:none;position:absolute;top:-12vh;left:var(--x);font-size:var(--size);opacity:var(--opacity);animation:season-fall var(--duration) linear var(--delay) infinite;filter:drop-shadow(0 2px 3px #33415522)}
     @keyframes season-fall{0%{transform:translate3d(0,-12vh,0) rotate(0deg)}50%{transform:translate3d(var(--drift),52vh,0) rotate(180deg)}100%{transform:translate3d(calc(var(--drift)*-.45),115vh,0) rotate(360deg)}}
@@ -2818,11 +2818,11 @@
     async function adminGrantErrorCheckRewardToAll() {
       if(!requireVerifiedAdminSession()) return;
       if(!db||!fbUser||adminUsersSyncStatus!=='synced'||typeof runTransaction!=='function'){showToast('전체 회원 서버 목록 동기화가 완료된 뒤 다시 시도해 주세요.','rose');return;}
-      const campaign='errorCheckReward_20261217';
+      const campaign='townUpdateReward_20261219';
       const members=Object.values({...allServerUsersMap,[currentUser.nickname]:currentUser}).filter(m=>m&&m.nickname&&m.ownerUid&&m.authEmail);
       const eligible=members.filter(m=>!m[campaign+'At']);
       if(!eligible.length){showToast('지급 가능한 회원이 없습니다. 이미 지급했거나 서버 계정 정보가 없는 회원은 제외됩니다.','sky');return;}
-      if(!window.confirm('서버에서 확인된 회원 '+members.length+'명 중 미지급 '+eligible.length+'명에게 오류 점검 보상금 1인당 10,000,000원을 지급합니다. 중복 지급은 기록으로 방지됩니다. 진행할까요?'))return;
+      if(!window.confirm('서버에서 확인된 회원 '+members.length+'명 중 미지급 '+eligible.length+'명에게 업데이트 보상금 1인당 2,000,000원을 지급합니다. 중복 지급은 기록으로 방지됩니다. 진행할까요?'))return;
       let paid=0,skipped=0;const failed=[];
       for(const member of eligible){
         try{
@@ -2833,18 +2833,18 @@
             if(live.ownerUid!==member.ownerUid||live.authEmail!==member.authEmail)throw new Error('회원 계정 소유 정보가 일치하지 않습니다.');
             if(live[campaign+'At'])return {status:'already'};
             const gold=Math.max(0,Math.floor(Number(live.gold)||0));
-            if(!Number.isSafeInteger(gold)||gold+10000000>Number.MAX_SAFE_INTEGER)throw new Error('골드 금액 범위를 초과했습니다.');
+            if(!Number.isSafeInteger(gold)||gold+2000000>Number.MAX_SAFE_INTEGER)throw new Error('골드 금액 범위를 초과했습니다.');
             const now=Date.now();
-            transaction.update(ref,{gold:gold+10000000,[campaign+'At']:now,[campaign+'Amount']:10000000});
-            return {status:'paid',user:{...live,gold:gold+10000000,[campaign+'At']:now,[campaign+'Amount']:10000000}};
+            transaction.update(ref,{gold:gold+2000000,[campaign+'At']:now,[campaign+'Amount']:2000000});
+            return {status:'paid',user:{...live,gold:gold+2000000,[campaign+'At']:now,[campaign+'Amount']:2000000}};
           });
           if(result.status==='paid'){allServerUsersMap[member.nickname]=result.user;if(member.nickname===currentUser.nickname)currentUser=result.user;paid++;}
           else skipped++;
         }catch(err){failed.push(member.nickname+' ('+(err?.code||err?.message||'저장 실패')+')');}
       }
       saveLocalUsers(allServerUsersMap);updateTopHeader();
-      if(paid>0)await pushTownActivity('admin_announcement','🎁','<strong>오류 점검 보상 지급 완료</strong><br>서버 회원 '+paid+'명에게 1인당 <strong>₩10,000,000</strong>을 지급했습니다.');
-      showToast('오류 점검 보상: 지급 '+paid+'명 · 중복 제외 '+skipped+'명 · 실패 '+failed.length+'명',failed.length?'amber':'emerald');
+      if(paid>0)await pushTownActivity('admin_announcement','🎁','<strong>에메랄드 타운 업데이트 보상 지급 완료</strong><br>서버 회원 '+paid+'명에게 1인당 <strong>₩2,000,000</strong>을 지급했습니다.');
+      showToast('업데이트 보상: 지급 '+paid+'명 · 중복 제외 '+skipped+'명 · 실패 '+failed.length+'명',failed.length?'amber':'emerald');
       if(failed.length)console.warn('Error-check reward failures:',failed);
       if(activeTab==='admin')renderAdminView();
     }
@@ -7042,13 +7042,13 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     }
 
     let casinoSharedPoolCache = { roulette: 0, sea: 0, slots: 0 };
-    function casinoPoolDocRef(game='roulette'){return doc(db,'artifacts',appId,'public','data','casino_pools',game);}
+    function casinoPoolDocRef(game='roulette'){const poolKey=(game==='sea'||game==='slots')?'sea_777_shared':game;return doc(db,'artifacts',appId,'public','data','casino_pools',poolKey);}
     function casinoLegacyPoolDocRef(){return doc(db,'artifacts',appId,'public','data','casino_pools','shared');}
     function updateCasinoPoolDisplays(fallbackText){
       const entries=[
-        ['roulette-jackpot-pool','🎡 룰렛 누적 잭팟','roulette'],
+        ['roulette-jackpot-pool','🎡 일반 룰렛 누적 잭팟','roulette'],
         ['sea-jackpot-pool','🐋 바다 이야기 누적 잭팟','sea'],
-        ['slot-jackpot-pool','🎰 슬롯머신 누적 잭팟','slots']
+        ['slot-jackpot-pool','🎰 777 잭팟 누적금','slots']
       ];
       entries.forEach(([id,prefix,game])=>{
         const node=document.getElementById(id);if(!node)return;
@@ -7062,6 +7062,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         if(!db||!firebaseModulesReady)throw new Error('Firebase not ready');
         const snap=await getDoc(casinoPoolDocRef(game));
         if(snap.exists()) casinoSharedPoolCache[game]=Math.max(0,Number(snap.data().amount)||0);
+        if(game==='sea'||game==='slots'){casinoSharedPoolCache.sea=casinoSharedPoolCache[game];casinoSharedPoolCache.slots=casinoSharedPoolCache[game];}
         else if(game==='roulette'){
           const legacy=await getDoc(casinoLegacyPoolDocRef());
           casinoSharedPoolCache.roulette=legacy.exists()?Math.max(0,Number(legacy.data().amount)||0):0;
@@ -7109,6 +7110,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
           return {payout:0,amount:next};
         });
         casinoSharedPoolCache[game]=result.amount;
+        if(game==='sea'||game==='slots'){casinoSharedPoolCache.sea=result.amount;casinoSharedPoolCache.slots=result.amount;}
         updateCasinoPoolDisplays();
         return {ok:true,payout:result.payout,amount:result.amount};
       }catch(e){
@@ -7355,26 +7357,17 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const won=pick===color||(pick==='odd'&&num>0&&num%2===1)||(pick==='even'&&num>0&&num%2===0)||(pick==='low'&&num>=1&&num<=18)||(pick==='high'&&num>=19&&num<=36);
       const jackpot=rollOneInMillionJackpot();
       if(jackpot){
-        const settled=await settleCasinoSharedPool('roulette',won?0:casinoBet,true);
         const baseWin=won?casinoBet*(pick==='green'&&num===0?36:2):0;
-        if(settled.ok){
-          const win=baseWin+settled.payout;
-          msg.textContent=`💎 룰렛 초희귀 잭팟! 룰렛 누적금 ${formatKRW(settled.payout)} + 기본 당첨 ${formatKRW(baseWin)}`;
-          if(win>0)addGold(win,'🎡 룰렛 초희귀 잭팟');
-          pushTownActivity('jackpot','💎',`<strong>${currentUser.nickname}</strong>님이 룰렛 초희귀 잭팟 <strong>${formatKRW(win)}</strong> 당첨!`);
-        }else{
-          if(baseWin>0)addGold(baseWin,'🎡 룰렛 기본 베팅 당첨');
-          msg.textContent='잭팟 서버 지급에 실패했습니다. 누적금은 서버에 남아 있으며 기본 베팅 당첨금만 처리했습니다.';
-        }
+        if(baseWin>0)addGold(baseWin,'🎡 로열 룰렛 초희귀 기본 당첨');
+        msg.textContent='💎 로열 룰렛 초희귀 당첨 판정! 이 게임은 공용 잭팟 적립 대상이 아닙니다.';
+        if(baseWin>0)pushTownActivity('jackpot','💎',`<strong>${currentUser.nickname}</strong>님이 로열 룰렛에서 <strong>${formatKRW(baseWin)}</strong> 당첨!`);
       }else if(won){
         const mult=pick==='green'&&num===0?36:2;const win=casinoBet*mult;
         msg.textContent=`🎉 ${num}번 (${color.toUpperCase()}) 적중! ${mult}배 · ${formatKRW(win)}`;
         addGold(win,'🎡 로열 룰렛 적중');
       }else{
-        const settled=await settleCasinoSharedPool('roulette',casinoBet,false);
-        msg.textContent=settled.ok?`결과: ${num}번 (${color.toUpperCase()}) · 룰렛 잭팟에 ${formatKRW(casinoBet)} 적립됐습니다.`:'결과: '+num+'번 ('+color.toUpperCase()+') · 잭팟 적립 실패. 베팅금은 손실 처리되었으나 서버 확인이 필요합니다.';
+        msg.textContent=`결과: ${num}번 (${color.toUpperCase()}) · 일반 룰렛 베팅금은 공용 잭팟에 적립되지 않습니다.`;
       }
-      refreshCasinoSharedPool('roulette');
     }
 
     function playHighLow(pick) {
