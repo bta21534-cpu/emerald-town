@@ -8430,7 +8430,7 @@ const STUDENT_QUIZ_BANK=[
         if(window.THREE){
           c.dataset.ready="1";
           mountPet3D(c,p);
-          if(pet3DRenderers.has(c)&&fallback)fallback.hidden=true;
+          if(fallback)fallback.hidden=false;
           else if(fallback)fallback.hidden=false;
         }else{
           c.dataset.ready="";
