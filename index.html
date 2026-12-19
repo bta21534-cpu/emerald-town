@@ -8161,7 +8161,8 @@ const STUDENT_QUIZ_BANK=[
     }
 
 
-    function openMainMemberDishGiftModal(targetNick) {
+    function openMainMemberDishGiftModal(encodedNick) {
+      let targetNick='';try{targetNick=decodeURIComponent(encodedNick);}catch(e){showToast('회원 정보가 올바르지 않습니다.','rose');return;}
       const target = allServerUsersMap[targetNick];
       const dishes = Array.isArray(currentUser?.cookedDishes) ? currentUser.cookedDishes : [];
       if (!target || targetNick === currentUser.nickname) { showToast('선물 받을 회원을 찾을 수 없습니다.', 'rose'); return; }
@@ -8221,6 +8222,52 @@ const STUDENT_QUIZ_BANK=[
       openGiftDishModal(currentUser.cookedDishes.length - 1);
     }
 
+    function openMemberStore(encodedNick){
+      let nick='';try{nick=decodeURIComponent(encodedNick);}catch(e){showToast('회원 정보가 올바르지 않습니다.','rose');return;}
+      const member=allServerUsersMap[nick]||(currentUser?.nickname===nick?currentUser:null);
+      if(!member||nick===currentUser?.nickname){showToast('방문할 회원 가게를 찾을 수 없습니다.','amber');return;}
+      const store=member.store||{},items=Array.isArray(store.listedItems)?store.listedItems:[];
+      showModal('🏪 '+escapeProfileText(store.name||nick+'의 가게'),`
+        <div class="space-y-3">
+          <div class="rounded-xl bg-emerald-50 p-3 text-xs"><b>${escapeProfileText(store.category||'카페')}</b> · ${store.isOpen?'🟢 영업 중':'🔒 영업 종료'}<div class="mt-1">누적 매출 ${formatKRW(store.sales||0)}</div></div>
+          ${store.isOpen?items.filter(x=>Number(x.quantity)>0).map(x=>`<div class="rounded-xl border p-3 flex items-center justify-between gap-2"><div><b class="text-sm">${escapeProfileText(x.icon||'📦')} ${escapeProfileText(x.itemName||'상품')}</b><div class="text-[10px] text-slate-500">재고 ${Math.max(0,Number(x.quantity)||0)}개 · ${formatKRW(x.price)}</div></div><button onclick="purchaseMemberStoreItem('${encodeURIComponent(nick)}','${encodeURIComponent(x.id)}')" class="rounded-xl bg-emerald-600 text-white px-3 py-2 text-xs font-black">구매</button></div>`).join(''):'<p class="text-xs text-slate-500">현재 판매 중인 상품이 없습니다.</p>'}
+          ${store.isOpen&&items.filter(x=>Number(x.quantity)>0).length===0?'<p class="text-xs text-slate-500">진열된 상품이 없습니다.</p>':''}
+        </div>`,`<button onclick="closeModal()" class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold">닫기</button>`);
+    }
+    async function purchaseMemberStoreItem(encodedNick,encodedListingId){
+      let nick='',listingId='';try{nick=decodeURIComponent(encodedNick);listingId=decodeURIComponent(encodedListingId);}catch(e){showToast('상품 정보가 올바르지 않습니다.','rose');return;}
+      if(!db||!fbUser||typeof runTransaction!=='function'){showToast('서버 연결 후 다른 회원의 가게에서 구매할 수 있습니다.','rose');return;}
+      if(nick===currentUser.nickname){showToast('내 가게의 상품은 구매할 수 없습니다.','amber');return;}
+      try{
+        const buyerRef=getPlayerDocRef(currentUser.nickname),sellerRef=getPlayerDocRef(nick);
+        const result=await runTransaction(db,async tx=>{
+          const buyerSnap=await tx.get(buyerRef),sellerSnap=await tx.get(sellerRef);
+          if(!buyerSnap.exists()||!sellerSnap.exists())throw new Error('회원 정보를 찾을 수 없습니다.');
+          const buyer=buyerSnap.data(),seller=sellerSnap.data();
+          if(buyer.ownerUid!==fbUser.uid)throw new Error('구매자 계정 확인에 실패했습니다.');
+          const st=seller.store||{},list=Array.isArray(st.listedItems)?st.listedItems.slice():[];
+          if(!st.isOpen)throw new Error('가게 영업이 종료되었습니다.');
+          const index=list.findIndex(x=>x.id===listingId&&Number(x.quantity)>0);
+          if(index<0)throw new Error('상품 재고가 소진되었습니다.');
+          const item={...list[index]},price=Math.floor(Number(item.price)||0),gold=Math.max(0,Math.floor(Number(buyer.gold)||0));
+          if(price<1||gold<price)throw new Error('골드가 부족합니다.');
+          list[index].quantity--;
+          if(list[index].quantity<=0)list.splice(index,1);
+          const nextStore={...st,listedItems:list,sales:(Number(st.sales)||0)+price,vaultBalance:(Number(st.vaultBalance)||0)+price,servedCustomers:(Number(st.servedCustomers)||0)+1,reputation:(Number(st.reputation)||100)+1};
+          const nextBuyer={gold:gold-price};
+          if(item.kind==='dish'&&item.payload){nextBuyer.cookedDishes=[...(Array.isArray(buyer.cookedDishes)?buyer.cookedDishes:[]),{...item.payload,purchasedFrom:nick,purchasedAt:Date.now()}];}
+          tx.update(buyerRef,nextBuyer);tx.update(sellerRef,{store:nextStore});
+          return {item,price,nextStore,nextBuyer};
+        });
+        currentUser.gold=Math.max(0,Math.floor(Number(currentUser.gold)||0))-result.price;
+        if(result.item.kind==='dish'&&result.item.payload){currentUser.cookedDishes=Array.isArray(currentUser.cookedDishes)?currentUser.cookedDishes:[];currentUser.cookedDishes.push({...result.item.payload,purchasedFrom:nick,purchasedAt:Date.now()});}
+        allServerUsersMap[currentUser.nickname]=currentUser;
+        const seller=allServerUsersMap[nick]||{nickname:nick};seller.store=result.nextStore;allServerUsersMap[nick]=seller;
+        saveLocalUsers(allServerUsersMap);updateTopHeader();showToast(result.item.itemName+' 구매 완료!','emerald');
+        openMemberStore(encodeURIComponent(nick));
+      }catch(err){console.error('Member store purchase failed:',err);showToast(err?.message||'구매에 실패했습니다.','rose');}
+    }
+
     function renderRankingView() {
       const container = document.getElementById('view-ranking');
       const u = currentUser;
@@ -8240,13 +8287,9 @@ const STUDENT_QUIZ_BANK=[
             <div>
               <span class="px-3 py-0.5 rounded-full bg-white/20 text-xs font-extrabold">EMERALD TOWN 50F MAIN PLAZA</span>
               <h2 class="text-xl sm:text-2xl font-black mt-1">🏙️ 50층 메인 광장 · 실시간 소식통 & 통합 랭킹</h2>
-              <p class="text-xs text-sky-100 mt-0.5">가입 회원의 가게 순위 · 게임 순위 · 사고 · 잭팟 · 고액 출석 보상 · 자동차 구매 소식을 실시간으로 확인하세요!</p>
+              <p class="text-xs text-sky-100 mt-0.5">회원 목록에서 다른 회원의 가게를 방문하고 요리를 선물할 수 있습니다. 소식통과 게임 순위도 확인하세요!</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="sendQuickGiftFromMain()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow">
-                🎁 회원에게 요리 선물하기 (${u.cookedDishes.length}개)
-              </button>
-            </div>
+            
           </div>
 
           
@@ -8276,22 +8319,6 @@ const STUDENT_QUIZ_BANK=[
           ` : ''}
 
 
-          <!-- Main Plaza Member Dish Gifting -->
-          <section class="glass-card rounded-3xl p-4 sm:p-5 border border-amber-200 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div><h3 class="text-base font-black text-amber-950">🍱 광장 회원에게 요리 선물하기</h3><p class="text-[11px] text-slate-600 mt-1">회원 카드를 선택하고 보낼 요리를 직접 골라 선물하세요.</p></div>
-              <span class="text-[11px] font-bold text-amber-800">보유 요리 ${u.cookedDishes.length}개</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              ${allMembers.filter(m => m.nickname !== u.nickname).sort((a,b)=>a.nickname.localeCompare(b.nickname,'ko')).map(m => `
-                <article class="rounded-2xl border border-amber-100 bg-white p-3 flex items-center justify-between gap-2">
-                  <div class="min-w-0"><div class="text-sm font-black text-slate-900 truncate">👤 ${escapeProfileText(m.displayName || m.nickname)}</div><div class="text-[10px] text-slate-500">${escapeProfileText(m.job?.title || '50F 입주민')}</div></div>
-                  <button onclick="openMainMemberDishGiftModal('${escapeProfileText(m.nickname)}')" ${u.cookedDishes.length ? '' : 'disabled'} class="shrink-0 rounded-xl px-3 py-2 text-xs font-black bg-amber-500 text-white disabled:bg-slate-200 disabled:text-slate-400">🍱 요리 주기</button>
-                </article>
-              `).join('') || '<p class="col-span-full text-xs text-slate-500 text-center py-4">선물할 다른 회원이 아직 없습니다.</p>'}
-            </div>
-          </section>
-
           <!-- Real-Time 50F Town Live Activity Feed -->
           <div class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -8318,30 +8345,23 @@ const STUDENT_QUIZ_BANK=[
 
           <!-- Dual Rankings: Real-Player Store Ranking & Game Ranking -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <!-- Store Ranking (Real Players Only) -->
+            <!-- Member Directory -->
             <div class="glass-card rounded-3xl p-5 space-y-3 border border-emerald-200">
-              <div class="flex items-center justify-between">
-                <h3 class="text-base font-black text-emerald-950">🏆 실제 가입 회원 가게 매출 순위</h3>
-                <span class="text-[11px] font-bold text-emerald-700">총 ${storeRanking.length}개 점포</span>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-base font-black text-emerald-950">👥 회원 목록</h3>
+                <span class="text-[11px] font-bold text-emerald-700">총 ${allMembers.length}명</span>
               </div>
-              <div class="space-y-2">
-                ${storeRanking.map((m, idx) => {
-                  const isSelf = m.nickname === u.nickname;
-                  const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}위`;
-                  return `
-                    <div class="p-3 rounded-2xl border ${isSelf ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-slate-100'} flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-8 text-center font-black text-sm text-sky-900">${medal}</span>
-                        <div class="min-w-0">
-                          <div class="text-xs font-black text-slate-900 truncate">
-                            ${m.store?.name || `${m.nickname}의 가게`} <span class="text-[10px] text-slate-400">(${m.nickname})</span>
-                          </div>
-                          <div class="text-[10px] text-slate-500">업종: ${m.store?.category || '카페'} · 평판 ${m.store?.reputation || 100}</div>
-                        </div>
-                      </div>
-                      <div class="text-xs font-black text-emerald-700 whitespace-nowrap">${formatKRW(m.store?.sales || 0)}</div>
+              <p class="text-[11px] text-slate-500">회원 프로필을 열어 가게를 방문하거나 직접 만든 요리를 선물할 수 있습니다.</p>
+              <div class="space-y-2 max-h-[560px] overflow-y-auto">
+                ${allMembers.sort((a,b)=>(a.nickname||'').localeCompare(b.nickname||'','ko')).map(m=>{
+                  const self=m.nickname===u.nickname;
+                  return `<article class="p-3 rounded-2xl border ${self?'bg-emerald-50 border-emerald-300':'bg-white border-slate-100'} flex items-center justify-between gap-2">
+                    <div class="min-w-0"><div class="text-xs font-black text-slate-900 truncate">👤 ${escapeProfileText(m.displayName||m.nickname)}</div><div class="text-[10px] text-slate-500">${escapeProfileText(m.job?.title||'50F 입주민')} · ${escapeProfileText(m.store?.name||m.nickname+'의 가게')}</div></div>
+                    <div class="flex flex-col sm:flex-row gap-1 shrink-0">
+                      <button onclick="openMemberStore('${encodeURIComponent(m.nickname)}')" class="rounded-xl px-2.5 py-2 text-[10px] font-black bg-emerald-600 text-white">🏪 가게 방문</button>
+                      ${self?'':`<button onclick="openMainMemberDishGiftModal('${encodeURIComponent(m.nickname)}')" ${u.cookedDishes.length?'':'disabled'} class="rounded-xl px-2.5 py-2 text-[10px] font-black bg-amber-500 text-white disabled:opacity-40">🍱 요리 선물</button>`}
                     </div>
-                  `;
+                  </article>`;
                 }).join('')}
               </div>
             </div>
