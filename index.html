@@ -129,8 +129,22 @@
 .snowman-material-glove{width:17px;height:19px;border-radius:8px 8px 5px 5px;background:#dc2626;border:1px solid #991b1b}
     .snowman-build-board{position:relative;height:310px;overflow:hidden;border:2px dashed #7dd3fc;border-radius:20px;background:linear-gradient(180deg,#e0f2fe,#f8fafc 75%,#dbeafe);touch-action:none}
   
-    .plaza-snow-scene{position:relative;overflow:hidden;border:1px solid #bae6fd;border-radius:24px;background:#eaf6ff;box-shadow:0 8px 22px #64748b20}
-    .plaza-snow-scene img{display:block;width:100%;height:auto;object-fit:contain}
+    .plaza-snow-scene{position:relative;isolation:isolate;overflow:hidden;min-height:270px;border:1px solid #bae6fd;border-radius:24px;background:linear-gradient(180deg,#7dd3fc 0%,#dbeafe 58%,#f0f9ff 100%);box-shadow:0 8px 22px #64748b20}
+    .plaza-snow-scene:before{content:"";position:absolute;inset:auto -5% 0;height:34%;background:linear-gradient(180deg,#fff 0%,#e0f2fe 100%);border-radius:50% 50% 0 0/22% 22% 0 0;z-index:-0}
+    .plaza-snow-lights{position:absolute;inset:12px 8% auto;display:flex;justify-content:space-around;color:#fff;font-size:20px;text-shadow:0 1px 5px #64748b}
+    .plaza-snow-row{position:absolute;inset:48px 8px 12px;display:flex;align-items:flex-end;justify-content:space-evenly;gap:5px}
+    .plaza-snowman{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:clamp(48px,13%,88px);height:clamp(150px,25vw,205px);flex:0 1 88px;filter:drop-shadow(0 5px 4px #47556935)}
+    .plaza-snowman .hat{z-index:4;margin-bottom:-3px;font-size:clamp(19px,4vw,29px);line-height:1}
+    .plaza-snowman .head{position:relative;z-index:3;width:48%;aspect-ratio:1.12;border:2px solid #cbd5e1;border-radius:50%;background:radial-gradient(circle at 32% 25%,#fff 0%,#f8fafc 55%,#dbeafe 100%);box-shadow:inset -4px -3px 7px #94a3b833}
+    .plaza-snowman .head:before{content:"•  •";position:absolute;top:24%;left:0;right:0;text-align:center;color:#334155;font-size:clamp(8px,1.5vw,12px);letter-spacing:2px}
+    .plaza-snowman .head:after{content:"▲";position:absolute;top:43%;left:48%;color:#f97316;font-size:clamp(8px,1.4vw,11px);transform:rotate(90deg)}
+    .plaza-snowman .body{position:relative;z-index:2;width:70%;height:31%;margin-top:-3px;border:2px solid #cbd5e1;border-radius:50%;background:radial-gradient(circle at 32% 22%,#fff 0%,#f8fafc 55%,#dbeafe 100%);box-shadow:inset -5px -4px 9px #94a3b833}
+    .plaza-snowman .body:before{content:"";position:absolute;left:50%;top:35%;width:5px;height:5px;border-radius:50%;background:#475569;box-shadow:0 15px #475569;transform:translateX(-50%)}
+    .plaza-snowman .scarf{position:absolute;z-index:5;top:43%;width:58%;height:8px;border-radius:8px;background:var(--scarf,#ef4444);box-shadow:0 3px 0 #0002}
+    .plaza-snowman .base{width:92%;height:34%;margin-top:-4px;border:2px solid #cbd5e1;border-radius:50%;background:radial-gradient(circle at 30% 20%,#fff 0%,#f8fafc 60%,#dbeafe 100%);box-shadow:inset -5px -4px 9px #94a3b833}
+    .plaza-snowman .arm{position:absolute;z-index:1;top:53%;width:42%;height:4px;background:#8b5a3c;border-radius:5px;transform:rotate(-25deg);left:-5%}
+    .plaza-snowman .arm.right{left:auto;right:-5%;transform:rotate(25deg)}
+    @media(max-width:420px){.plaza-snow-scene{min-height:220px}.plaza-snow-row{inset:48px 4px 8px}.plaza-snowman{height:155px}.plaza-snowman:nth-child(even){transform:scale(.82);transform-origin:bottom}}
 
 </style>
 </head>
@@ -8242,8 +8256,18 @@ const STUDENT_QUIZ_BANK=[
 
           <section class="glass-card rounded-3xl p-4 space-y-3 border border-sky-200 bg-gradient-to-br from-white to-sky-50">
             <div class="flex items-center justify-between gap-2"><div><h3 class="text-base font-black text-sky-950">☃️ 에메랄드 타운 겨울 광장</h3><p class="text-[11px] text-slate-500">눈이 뭉쳐진 듯 자연스러운 눈사람들이 겨울 광장을 지키고 있어요.</p></div><span class="rounded-full bg-sky-100 px-3 py-1 text-[10px] font-black text-sky-800">WINTER PLAZA</span></div>
-            <div class="plaza-snow-scene">
-              <img src="/winter-plaza.jpg" alt="원본 겨울 광장 이미지. 서로 다른 모자와 목도리로 꾸민 귀여운 눈사람 여덟 개가 눈 덮인 광장에 서 있는 모습" loading="eager" decoding="async">
+            <div class="plaza-snow-scene" role="img" aria-label="눈 내리는 겨울 광장에 서로 다른 모자와 목도리를 한 귀여운 눈사람 여덟 개가 서 있는 모습">
+              <div class="plaza-snow-lights" aria-hidden="true">❄　✦　❄　✧　❄　✦　❄</div>
+              <div class="plaza-snow-row" aria-hidden="true">
+                <div class="plaza-snowman" style="--scarf:#ef4444"><span class="hat">🎩</span><span class="head"></span><span class="scarf"></span><span class="body"><i class="arm"></i><i class="arm right"></i></span><span class="base"></span></div>
+                <div class="plaza-snowman" style="--scarf:#2563eb"><span class="hat">🧢</span><span class="head"></span><span class="scarf"></span><span class="body"><i class="arm"></i><i class="arm right"></i></span><span class="base"></span></div>
+                <div class="plaza-snowman" style="--scarf:#a855f7"><span class="hat">🎀</span><span class="head"></span><span class="scarf"></span><span class="body"><i class="arm"></i><i class="arm right"></i></span><span class="base"></span></div>
+                <div class="plaza-snowman" style="--scarf:#16a34a"><span class="hat">🎄</span><span class="head"></span><span class="scarf"></span><span class="body"><i class="arm"></i><i class="arm right"></i></span><span class="base"></span></div>
+                <div class="plaza-snowman" style="--scarf:#f97316"><span class="hat">👒</span><span class="head"></span><span class="scarf"></span><span class="body"><i class="arm"></i><i class="arm right"></i></span><span class="base"></span></div>
+                <div class="plaza-snowman" style="--scarf:#db2777"><span class="hat">🎀</span><span class="head"></span><span class="scarf"></span><span class="body"><i class="arm"></i><i class="arm right"></i></span><span class="base"></span></div>
+                <div class="plaza-snowman" style="--scarf:#0f766e"><span class="hat">🎩</span><span class="head"></span><span class="scarf"></span><span class="body"><i class="arm"></i><i class="arm right"></i></span><span class="base"></span></div>
+                <div class="plaza-snowman" style="--scarf:#b45309"><span class="hat">🧣</span><span class="head"></span><span class="scarf"></span><span class="body"><i class="arm"></i><i class="arm right"></i></span><span class="base"></span></div>
+              </div>
             </div>
           </section>
 
