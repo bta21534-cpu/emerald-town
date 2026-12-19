@@ -68,9 +68,11 @@
     .hwatu-card:disabled{opacity:.45;filter:grayscale(.5)}
 
     /* Global seasonal atmosphere: one persistent layer shared by every tab. */
-    #app-shell{position:relative;z-index:3;isolation:isolate;overflow:clip;background:var(--season-page-bg,transparent);transition:background .6s ease}
-    #main-content{position:relative;z-index:8}#app-shell nav{position:relative;z-index:100;isolation:isolate}#app-shell header{position:relative;z-index:90}
+    #app-shell{position:relative;z-index:3;isolation:isolate;overflow:visible;background:var(--season-page-bg,transparent);transition:background .6s ease}
+    #main-content{position:relative;z-index:8}#app-shell nav{position:fixed;left:0;right:0;bottom:0;z-index:100;isolation:isolate}#app-shell header{position:relative;z-index:90}
     #season-effects{position:fixed;inset:0;z-index:2;pointer-events:none!important;overflow:hidden;contain:layout paint;user-select:none;touch-action:none}
+    /* Keep all seasonal town dressing off the login screen; retain it in the game. */
+    body:has(#auth-screen:not(.hidden)) #season-effects{display:none!important}
     #season-effects .season-sky-glow{position:absolute;inset:0;opacity:.5;transition:background .6s ease}
     #season-effects .season-particle{pointer-events:none!important;user-select:none;position:absolute;top:-12vh;left:var(--x);font-size:var(--size);opacity:var(--opacity);animation:season-fall var(--duration) linear var(--delay) infinite;filter:drop-shadow(0 2px 3px #33415522)}
     @keyframes season-fall{0%{transform:translate3d(0,-12vh,0) rotate(0deg)}50%{transform:translate3d(var(--drift),52vh,0) rotate(180deg)}100%{transform:translate3d(calc(var(--drift)*-.45),115vh,0) rotate(360deg)}}
