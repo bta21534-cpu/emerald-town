@@ -8199,7 +8199,7 @@ const STUDENT_QUIZ_BANK=[
       const T=window.THREE;if(!T)return null;
       const g=new T.Group(),parts={};
       const material=c=>new T.MeshStandardMaterial({color:c,roughness:.84});
-      const coat=material(({검정:"#292929",흰색:"#f4f1e9",갈색:"#9a6038",회색:"#9ca3af",크림:"#e8d7ad"}[p.color]||({강아지:"#b88755",고양이:"#a5a5a5"}[p.kind]||"#b88755")));
+      const colorName=String(p.color||"");const coat=material(({"블랙":"#292929","검정":"#292929","화이트":"#f4f1e9","흰색":"#f4f1e9","화이트 포인트":"#eee8dd","브라운":"#9a6038","갈색":"#9a6038","골든":"#c58a3b","크림":"#e8d7ad","그레이":"#9299a3","회색":"#9299a3","오렌지":"#d88943","시나몬":"#b97843","레드":"#c84a45","블루":"#6b8db8","노멀 그레이":"#9299a3","민트그린":"#8fc9a0"}[colorName]||({강아지:"#b88755",고양이:"#a5a5a5",토끼:"#eee5d7",햄스터:"#d8ae79"}[p.kind]||"#b88755")));
       const dark=material("#302820"),pink=material("#eaa6a6"),eye=material("#171717");
       function ball(parent,n,x,y,z,sx,sy,sz,m){const o=new T.Mesh(new T.SphereGeometry(1,18,14),m);o.name=n;o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);parts[n]=o;return o;}
       ball(g,"body",0,.58,0,.47,.34,.72,coat);
@@ -8225,7 +8225,7 @@ const STUDENT_QUIZ_BANK=[
     }
     const pet3DRenderers=new Map();
     function disposePet3DStages(){
-      pet3DRenderers.forEach(x=>{try{x.renderer.setAnimationLoop(null);x.renderer.dispose();}catch(e){}});
+      pet3DRenderers.forEach(x=>{try{x.renderer.setAnimationLoop(null);if(x.observer)x.observer.disconnect();x.renderer.dispose();}catch(e){}});
       pet3DRenderers.clear();
     }
     function mountPet3D(canvas,p){
@@ -8292,7 +8292,6 @@ const STUDENT_QUIZ_BANK=[
       });
     }
     window.addEventListener("load",initPet3DStages,{once:true});
-    document.addEventListener("visibilitychange",()=>pet3DRenderers.forEach(x=>{if(!document.hidden)x.renderer.setAnimationLoop(x.renderer.getAnimationLoop());}));
 
     function renderPetsView(){
       const el=document.getElementById('view-pets'),u=currentUser;if(!el||!u)return;ensurePetHome();u.pets.forEach(p=>{if(!p.resting&&!petBehaviorTimers.has(p.id||p.name||'pet'))schedulePetIdle(p,3500+Math.floor(Math.random()*4500));});
