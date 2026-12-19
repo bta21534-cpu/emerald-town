@@ -551,7 +551,8 @@
           appId: "1:467689573423:web:6b28d45091e1119bb0cada",
           measurementId: "G-ECTQEQ5KXH"
         };
-    const ADMIN_NICKNAMES = ['한시화 32'];
+    const LEGACY_ADMIN_NICKNAME = '한시화 32';
+    const ADMIN_NICKNAMES = ['한시화'];
     const LOCAL_DB_KEY = 'emerald_town_50f_users_v3';
     const LOCAL_FEED_KEY = 'emerald_town_50f_feed_v1';
     const LOGIN_SESSION_KEY = 'emerald_town_50f_login_session_v1';
@@ -710,7 +711,8 @@
     }
 
     function getPlayerDocRef(nickname) {
-      const safeId = encodeURIComponent(nickname.trim());
+      const profileKey = nickname.trim() === '한시화' ? LEGACY_ADMIN_NICKNAME : nickname.trim();
+      const safeId = encodeURIComponent(profileKey);
       return doc(db, 'artifacts', appId, 'public', 'data', 'players', safeId);
     }
 
@@ -1404,7 +1406,8 @@
     }
 
     function nicknameAuthEmail(nickname) {
-      const bytes = new TextEncoder().encode(String(nickname).trim().toLocaleLowerCase('ko-KR'));
+      const loginIdentity = String(nickname).trim() === '한시화' ? LEGACY_ADMIN_NICKNAME : String(nickname).trim();
+      const bytes = new TextEncoder().encode(loginIdentity.toLocaleLowerCase('ko-KR'));
       const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
       return 'u_' + hex + '@emerald-town-2f632.firebaseapp.com';
     }
@@ -1629,7 +1632,7 @@
 
         // Administrator balance verification is deliberately non-blocking: Firestore
         // transactions can wait on network/rules and must never hold the login screen open.
-        if (currentUser.nickname === '한시화 32' &&
+        if (currentUser.nickname === '한시화' &&
             fbUser.uid === 'aSwHAZ5yqYWWU6FfWLaPXyGWhrX2' &&
             String(fbUser.email || '').trim().toLowerCase() === 'u_ed959cec8b9ced9994203332@emerald-town-2f632.firebaseapp.com' &&
             db && typeof runTransaction === 'function' && !cloudProfileWriteBlocked) {
@@ -1637,7 +1640,7 @@
           (async () => {
             try {
               const restoredBalance = await withLoginTimeout(runTransaction(db, async (transaction) => {
-                const playerRef = getPlayerDocRef('한시화 32');
+                const playerRef = getPlayerDocRef('한시화');
                 const playerSnap = await transaction.get(playerRef);
                 const saved = playerSnap.exists() ? playerSnap.data() : {};
                 const savedGold = Number.isSafeInteger(saved.gold) && saved.gold >= 0
@@ -1653,7 +1656,7 @@
                     timestamp: Date.now(),
                     restoredBy: 'verified_admin'
                   });
-                  transaction.set(playerRef, { nickname: '한시화 32', gold: nextGold, goldGrantHistory: history }, { merge: true });
+                  transaction.set(playerRef, { nickname: '한시화', gold: nextGold, goldGrantHistory: history }, { merge: true });
                 }
                 return nextGold;
               }), 12000, '관리자 잔액 확인 시간이 초과되었습니다.');
@@ -2167,7 +2170,7 @@
 
 
     /*************************************************************************
-     * 4. PROFILE VIEW & ADMIN MANAGEMENT DASHBOARD (한시화 32 ONLY)
+     * 4. PROFILE VIEW & ADMIN MANAGEMENT DASHBOARD (한시화 ONLY)
      *************************************************************************/
     
     const PRESET_AVATARS = ['🧑🏻‍💼', '👩🏻‍💼', '🧑🏻‍🎨', '👩🏻‍🎨', '🧑🏻‍🚀', '👩🏻‍🚀', '👑', '🦊', '🐱', '🐶', '🐰', '🐼'];
@@ -2429,7 +2432,7 @@
               <div>
                 <span class="px-2.5 py-1 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black">👑 MASTER ADMINISTRATOR</span>
                 <h2 class="text-xl sm:text-2xl font-black text-sky-950 mt-2">회원 관리 센터</h2>
-                <p class="text-xs text-slate-600 mt-1">한시화 32 전용 · 전체 회원 실시간 조회 및 관리</p>
+                <p class="text-xs text-slate-600 mt-1">한시화 전용 · 전체 회원 실시간 조회 및 관리</p>
                 <p class="text-[11px] text-slate-500 mt-1">실시간 갱신: ${adminUsersLastSyncAt ? new Date(adminUsersLastSyncAt).toLocaleTimeString('ko-KR') : '서버 연결 대기'} · Firestore 변경사항 자동 반영</p>
                 <p class="text-[11px] mt-2 ${adminUsersSyncStatus === 'error' ? 'text-rose-600' : 'text-emerald-700'}">${adminUsersSyncStatus === 'error' ? '서버 동기화 오류: ' + escapeProfileText(adminUsersSyncError) : adminUsersSyncStatus === 'synced' ? '● 서버 회원 목록 실시간 동기화 중' : '○ 서버 회원 목록 연결 중…'}</p>
               </div>
