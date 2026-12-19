@@ -40,11 +40,12 @@ service cloud.firestore {
     }
 
     match /artifacts/{appId}/public/data/casino_pools/{poolId} {
-      // Roulette, Sea Story, and Slot Machine maintain independent jackpot balances.
-      // The legacy shared document remains readable/writable only for one-time migration.
-      allow read: if signedIn() && poolId in ['roulette', 'sea', 'slots', 'shared'];
+      // Jackpot balances are public aggregate game data, not member information.
+      // Allow everyone to view the displayed pool; only authenticated users may change it.
+      // sea_777_shared is the current shared document used by Sea Story and Slot Machine.
+      allow read: if poolId in ['roulette', 'sea', 'slots', 'shared', 'sea_777_shared'];
       allow create, update: if signedIn()
-        && poolId in ['roulette', 'sea', 'slots', 'shared']
+        && poolId in ['roulette', 'sea', 'slots', 'shared', 'sea_777_shared']
         && request.resource.data.amount is number
         && request.resource.data.amount >= 0
         && request.resource.data.lossRounds is number
