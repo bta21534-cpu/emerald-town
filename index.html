@@ -794,40 +794,53 @@
       );
     }
 
+    let authPersistencePromise = null;
     async function configurePersistentAuth() {
-      const durableOptions = [
-        // Prefer IndexedDB on mobile browsers; fall back to Firebase browser-local storage.
-        ['indexedDB', indexedDBLocalPersistence],
-        ['local', browserLocalPersistence]
-      ];
-      let lastError = null;
-      for (const [mode, persistence] of durableOptions) {
-        if (!persistence) continue;
-        try {
-          await setPersistence(auth, persistence);
-          authPersistenceMode = mode;
-          console.info('Firebase login persistence enabled:', mode);
-          return mode;
-        } catch (error) {
-          lastError = error;
-          console.warn('Firebase '+mode+' persistence unavailable; trying next durable option:', error);
+      // Serialize persistence setup. Repeated setPersistence calls during login can
+      // race with Firebase's auth-state restoration on slower/mobile browsers.
+      if (authPersistencePromise) return authPersistencePromise;
+      authPersistencePromise = (async () => {
+        const durableOptions = [
+          // Prefer browser local storage for reliable cross-restart sessions, then IndexedDB.
+          ['local', browserLocalPersistence],
+          ['indexedDB', indexedDBLocalPersistence]
+        ];
+        let lastError = null;
+        for (const [mode, persistence] of durableOptions) {
+          if (!persistence) continue;
+          try {
+            await setPersistence(auth, persistence);
+            authPersistenceMode = mode;
+            console.info('Firebase login persistence enabled:', mode);
+            return mode;
+          } catch (error) {
+            lastError = error;
+            console.warn('Firebase '+mode+' persistence unavailable; trying next durable option:', error);
+          }
         }
-      }
+        try {
+          await setPersistence(auth, browserSessionPersistence);
+          authPersistenceMode = 'session';
+          console.warn('Only session persistence is available in this browser.');
+          return authPersistenceMode;
+        } catch (sessionError) {
+          lastError = sessionError;
+        }
+        try {
+          await setPersistence(auth, inMemoryPersistence);
+          authPersistenceMode = 'memory';
+          console.warn('Persistent and session storage unavailable; using in-memory auth.', lastError);
+          return authPersistenceMode;
+        } catch (memoryError) {
+          authPersistencePromise = null;
+          throw new Error('로그인 상태를 저장할 수 없습니다. 브라우저의 쿠키 및 사이트 데이터 저장을 허용해 주세요. ('+(memoryError?.code||memoryError?.message||'저장 오류')+')');
+        }
+      })();
       try {
-        await setPersistence(auth, browserSessionPersistence);
-        authPersistenceMode = 'session';
-        console.warn('Only session persistence is available in this browser.');
-        return authPersistenceMode;
-      } catch (sessionError) {
-        lastError = sessionError;
-      }
-      try {
-        await setPersistence(auth, inMemoryPersistence);
-        authPersistenceMode = 'memory';
-        console.warn('Persistent and session storage unavailable; using in-memory auth.', lastError);
-        return authPersistenceMode;
-      } catch (memoryError) {
-        throw new Error('로그인 상태를 저장할 수 없습니다. 브라우저의 쿠키 및 사이트 데이터 저장을 허용해 주세요. ('+(memoryError?.code||memoryError?.message||'저장 오류')+')');
+        return await authPersistencePromise;
+      } catch (error) {
+        authPersistencePromise = null;
+        throw error;
       }
     }
 
@@ -1332,10 +1345,13 @@
           throw initError;
         }
         if (!auth || !firebaseModulesReady) throw new Error('로그인 서버가 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.');
-        // Re-assert durable sign-in before every credential operation (including legacy account migration).
+        // Persistence was configured once during Firebase initialization. Do not
+        // call setPersistence again here: credential operations must not race with it.
         loginStage = '로그인 저장소 확인';
         setLoginStatus('로그인 저장소 확인 단계입니다.');
-        await withLoginTimeout(configurePersistentAuth(), 10000, '로그인 저장소 초기화가 지연되고 있습니다. 브라우저 사이트 데이터 설정을 확인해 주세요.');
+        if (typeof auth.authStateReady === 'function') {
+          await withLoginTimeout(auth.authStateReady(), 10000, '로그인 상태 복구가 지연되고 있습니다. 잠시 후 다시 시도해 주세요.');
+        }
 
         const localUsers = loadLocalUsers();
         allServerUsersMap = { ...allServerUsersMap, ...localUsers };
