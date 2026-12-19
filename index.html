@@ -155,7 +155,7 @@
   
 
 
-    .pet-3d-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;touch-action:pan-y;pointer-events:none;max-width:100%;min-width:0}.pet-animal[hidden]{display:none!important}
+    .pet-3d-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;display:block;touch-action:pan-y;pointer-events:none;max-width:100%;min-width:0}.pet-animal[hidden]{display:none!important}
     .pet-stage{height:clamp(150px,24vw,220px);min-height:150px;width:100%;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(#eff6ff,#ecfdf5);border-radius:14px;overflow:hidden;isolation:isolate}
     .pet-preview-stage{height:148px;min-height:148px;background:radial-gradient(ellipse at 50% 88%,#d1fae5 0 18%,transparent 19%),linear-gradient(180deg,#eff6ff,#f0fdf4)}
     #modal-body .pet-preview-stage{height:190px;min-height:190px}
@@ -7118,11 +7118,11 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         if(!db||!firebaseModulesReady)throw new Error('Firebase not ready');
         const snap=await getDoc(casinoPoolDocRef(game));
         if(snap.exists()) casinoSharedPoolCache[game]=Math.max(0,Number(snap.data().amount)||0);
-        if(game==='sea'||game==='slots'){casinoSharedPoolCache.sea=casinoSharedPoolCache[game];casinoSharedPoolCache.slots=casinoSharedPoolCache[game];}
         else if(game==='roulette'){
           const legacy=await getDoc(casinoLegacyPoolDocRef());
           casinoSharedPoolCache.roulette=legacy.exists()?Math.max(0,Number(legacy.data().amount)||0):0;
-        } else casinoSharedPoolCache.sea=0;
+        }else casinoSharedPoolCache[game]=0;
+        if(game==='sea'||game==='slots'){casinoSharedPoolCache.sea=casinoSharedPoolCache[game];casinoSharedPoolCache.slots=casinoSharedPoolCache[game];}
         updateCasinoPoolDisplays();
       }catch(e){
         console.warn(game+' jackpot pool read failed:',e);
@@ -7414,16 +7414,25 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const jackpot=rollOneInMillionJackpot();
       if(jackpot){
         const baseWin=won?casinoBet*(pick==='green'&&num===0?36:2):0;
+        const settled=await settleCasinoSharedPool('roulette',won?0:casinoBet,true);
         if(baseWin>0)addGold(baseWin,'🎡 로열 룰렛 초희귀 기본 당첨');
-        msg.textContent='💎 로열 룰렛 초희귀 당첨 판정! 이 게임은 공용 잭팟 적립 대상이 아닙니다.';
-        if(baseWin>0)pushTownActivity('jackpot','💎',`<strong>${currentUser.nickname}</strong>님이 로열 룰렛에서 <strong>${formatKRW(baseWin)}</strong> 당첨!`);
+        if(settled.ok){
+          const total=baseWin+settled.payout;
+          if(settled.payout>0)addGold(settled.payout,'🎡 로열 룰렛 공용 손실금 잭팟');
+          msg.textContent='💎 로열 룰렛 초희귀 잭팟! 기본 당첨 '+formatKRW(baseWin)+' + 누적 손실금 '+formatKRW(settled.payout)+' 지급';
+          pushTownActivity('jackpot','💎',`<strong>${currentUser.nickname}</strong>님이 로열 룰렛 공용 잭팟 <strong>${formatKRW(total)}</strong> 당첨!`);
+        }else msg.textContent='💎 초희귀 당첨! 기본 당첨금은 지급했지만 공용 잭팟 연결에 실패했습니다.';
       }else if(won){
         const mult=pick==='green'&&num===0?36:2;const win=casinoBet*mult;
         msg.textContent=`🎉 ${num}번 (${color.toUpperCase()}) 적중! ${mult}배 · ${formatKRW(win)}`;
         addGold(win,'🎡 로열 룰렛 적중');
       }else{
-        msg.textContent=`결과: ${num}번 (${color.toUpperCase()}) · 일반 룰렛 베팅금은 공용 잭팟에 적립되지 않습니다.`;
+        const settled=await settleCasinoSharedPool('roulette',casinoBet,false);
+        msg.textContent=settled.ok
+          ?`결과: ${num}번 (${color.toUpperCase()}) · 손실금 ${formatKRW(casinoBet)} 공용 잭팟 적립 완료`
+          :`결과: ${num}번 (${color.toUpperCase()}) · 손실금 잭팟 적립 실패: 서버 연결을 확인해 주세요.`;
       }
+      refreshCasinoSharedPool('roulette');
     }
 
     function playHighLow(pick) {
@@ -8399,7 +8408,7 @@ const STUDENT_QUIZ_BANK=[
         pet3DRenderers.set(canvas,{renderer,observer});
         canvas.dataset.rendered="1";
         const fallback=canvas.parentElement?.querySelector(".pet-animal");
-        if(fallback)fallback.hidden=true;
+        if(fallback)fallback.hidden=false;
       }catch(e){
         canvas.dataset.failed="1";canvas.hidden=true;
         const fallback=canvas.parentElement?.querySelector(".pet-animal");if(fallback)fallback.hidden=false;
@@ -8455,7 +8464,7 @@ const STUDENT_QUIZ_BANK=[
       let h='<div class="space-y-5"><section class="glass-card rounded-3xl p-5"><h2 class="text-xl font-black">🐾 에메랄드 타운 반려동물 생활관</h2><p class="text-xs text-slate-500">실제 반려동물 종류와 털색을 고르고 먹이·물·놀이·산책을 돌봐주세요.</p><b class="text-xs text-emerald-700">키우는 동물 '+u.pets.length+'마리 · 등록 '+PET_SPECIES.length+'종</b><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">'+[['care','🐾 돌보기'],['meals','🍚 식사'],['home','🏠 집 꾸미기'],['shop','🧸 가구 상점']].map(t=>'<button onclick="setPetTab(\''+t[0]+'\')" class="rounded-xl p-3 text-xs font-black '+(petActiveTab===t[0]?'bg-emerald-600 text-white':'bg-white border')+'">'+t[1]+'</button>').join('')+'</div></section>';
       if(petActiveTab==='care'){
         h+='<section class="glass-card rounded-3xl p-4 space-y-3"><h3 class="font-black">💚 함께 사는 반려동물</h3>';
-        h+=u.pets.map((p,i)=>'<article class="rounded-2xl border bg-white p-3 space-y-2"><div class="pet-stage '+petKindClass(p)+' activity-'+(p.activity||'idle')+'"><canvas class="pet-3d-canvas" data-pet-index="'+i+'" aria-label="'+p.species+' 3D 모델"></canvas><span class="pet-animal" hidden>'+p.icon+'</span>'+(p.activity==='play'?'<span class="pet-play-prop">'+petPlayProp(p)+'</span>':'')+(p.activity==='drink'?'<span class="pet-sound-hint">💧</span>':p.activity==='sniff'?'<span class="pet-sound-hint">👃</span>':'')+'<small>'+petActivityLabel(p)+'</small></div><b>'+p.name+' · Lv.'+(p.level||1)+'</b><p class="text-xs text-slate-500">'+p.species+' · '+p.color+'</p><div class="grid grid-cols-2 text-[11px]"><span>친밀도 '+(p.affection||0)+'%</span><span>배부름 '+(p.hunger||0)+'%</span><span>수분 '+(p.water||0)+'%</span><span>활력 '+(p.energy||0)+'%</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1"><button onclick="interactPet('+i+',\'play\')" class="rounded-lg bg-violet-50 p-2 text-[11px]">🎾 놀기</button><button onclick="interactPet('+i+',\'toy\')" class="rounded-lg bg-fuchsia-50 p-2 text-[11px]">🧸 장난감</button><button onclick="interactPet('+i+',\'sniff\')" class="rounded-lg bg-amber-50 p-2 text-[11px]">👃 냄새 맡기</button><button onclick="interactPet('+i+',\'walk\')" class="rounded-lg bg-emerald-50 p-2 text-[11px]">🌳 산책</button><button onclick="restPet('+i+')" class="rounded-lg bg-sky-50 p-2 text-[11px]">'+(p.resting?'🌤️ 깨우기':'🛏️ 앉거나 눕기')+'</button><button onclick="cancelAdoptPet('+i+')" class="rounded-lg bg-rose-50 p-2 text-[11px] text-rose-700">입양 취소</button></div></article>').join('')+'<h3 class="font-black pt-3">종류별 입양</h3><div class="flex gap-2 overflow-x-auto">'+PET_CATEGORIES.map(c=>'<button onclick="setPetCategory(\''+c.id+'\')" class="shrink-0 rounded-full px-3 py-2 text-xs '+(petCategoryFilter===c.id?'bg-emerald-600 text-white':'bg-white border')+'">'+c.label+' ('+PET_SPECIES.filter(x=>x.category===c.id).length+')</button>').join('')+'</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">'+list.map(p=>'<article class="rounded-xl border bg-white p-3"><div class="pet-stage pet-preview-stage '+petKindClass(p)+'"><canvas class="pet-3d-canvas" data-pet-preview="'+p.id+'" aria-label="'+p.species+' 서 있거나 앉아 있는 3D 미리보기"></canvas><span class="pet-animal" hidden>'+p.icon+'</span></div><b class="block mt-2">'+p.species+'</b><small>'+formatKRW(p.price)+'</small><p class="text-xs text-slate-500">'+p.desc+'</p><p class="text-[10px] text-slate-500">색상: '+p.colors.join(' · ')+'</p><button onclick="openAdoptModal(\''+p.id+'\')" class="btn-gradient mt-2 w-full rounded-xl py-2 text-xs">입양하고 색상 선택</button></article>').join('')+'</div></section>';
+        h+=u.pets.map((p,i)=>'<article class="rounded-2xl border bg-white p-3 space-y-2"><div class="pet-stage '+petKindClass(p)+' activity-'+(p.activity||'idle')+'"><canvas class="pet-3d-canvas" data-pet-index="'+i+'" aria-label="'+p.species+' 3D 모델"></canvas><span class="pet-animal">'+p.icon+'</span>'+(p.activity==='play'?'<span class="pet-play-prop">'+petPlayProp(p)+'</span>':'')+(p.activity==='drink'?'<span class="pet-sound-hint">💧</span>':p.activity==='sniff'?'<span class="pet-sound-hint">👃</span>':'')+'<small>'+petActivityLabel(p)+'</small></div><b>'+p.name+' · Lv.'+(p.level||1)+'</b><p class="text-xs text-slate-500">'+p.species+' · '+p.color+'</p><div class="grid grid-cols-2 text-[11px]"><span>친밀도 '+(p.affection||0)+'%</span><span>배부름 '+(p.hunger||0)+'%</span><span>수분 '+(p.water||0)+'%</span><span>활력 '+(p.energy||0)+'%</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1"><button onclick="interactPet('+i+',\'play\')" class="rounded-lg bg-violet-50 p-2 text-[11px]">🎾 놀기</button><button onclick="interactPet('+i+',\'toy\')" class="rounded-lg bg-fuchsia-50 p-2 text-[11px]">🧸 장난감</button><button onclick="interactPet('+i+',\'sniff\')" class="rounded-lg bg-amber-50 p-2 text-[11px]">👃 냄새 맡기</button><button onclick="interactPet('+i+',\'walk\')" class="rounded-lg bg-emerald-50 p-2 text-[11px]">🌳 산책</button><button onclick="restPet('+i+')" class="rounded-lg bg-sky-50 p-2 text-[11px]">'+(p.resting?'🌤️ 깨우기':'🛏️ 앉거나 눕기')+'</button><button onclick="cancelAdoptPet('+i+')" class="rounded-lg bg-rose-50 p-2 text-[11px] text-rose-700">입양 취소</button></div></article>').join('')+'<h3 class="font-black pt-3">종류별 입양</h3><div class="flex gap-2 overflow-x-auto">'+PET_CATEGORIES.map(c=>'<button onclick="setPetCategory(\''+c.id+'\')" class="shrink-0 rounded-full px-3 py-2 text-xs '+(petCategoryFilter===c.id?'bg-emerald-600 text-white':'bg-white border')+'">'+c.label+' ('+PET_SPECIES.filter(x=>x.category===c.id).length+')</button>').join('')+'</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">'+list.map(p=>'<article class="rounded-xl border bg-white p-3"><div class="pet-stage pet-preview-stage '+petKindClass(p)+'"><canvas class="pet-3d-canvas" data-pet-preview="'+p.id+'" aria-label="'+p.species+' 서 있거나 앉아 있는 3D 미리보기"></canvas><span class="pet-animal" hidden>'+p.icon+'</span></div><b class="block mt-2">'+p.species+'</b><small>'+formatKRW(p.price)+'</small><p class="text-xs text-slate-500">'+p.desc+'</p><p class="text-[10px] text-slate-500">색상: '+p.colors.join(' · ')+'</p><button onclick="openAdoptModal(\''+p.id+'\')" class="btn-gradient mt-2 w-full rounded-xl py-2 text-xs">입양하고 색상 선택</button></article>').join('')+'</div></section>';
 
       }else if(petActiveTab==='meals'){
         const mealItems=PET_FURNITURE.filter(f=>['사료','간식','물'].includes(f.cat));
