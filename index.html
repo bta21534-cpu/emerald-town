@@ -8295,7 +8295,7 @@ const STUDENT_QUIZ_BANK=[
         const model=buildPet3DModel(p);if(!model){renderer.dispose();return;}scene.add(model);
         const floor=new T.Mesh(new T.CircleGeometry(1.05,32),new T.MeshBasicMaterial({color:0x94a3b8,transparent:true,opacity:.13}));
         floor.rotation.x=-Math.PI/2;floor.position.y=.025;floor.scale.set(1.2,.55,1);scene.add(floor);
-        const activity=p.activity||"idle",parts=model.userData.parts;
+        const parts=model.userData.parts;
         function resize(){
           const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
           renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -8303,26 +8303,57 @@ const STUDENT_QUIZ_BANK=[
         resize();
         const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(resize):null;
         if(observer)observer.observe(canvas);
-        let last=0;
         renderer.setAnimationLoop(now=>{
           if(document.hidden)return;
-          const t=now*.001;
-          model.position.y=.025+Math.sin(t*2)*.02;
+          const t=now*.001,activity=p.activity||"idle";
+          const moving=activity==="walk"||activity==="play";
           model.rotation.set(0,0,0);
-          if(activity==="walk"||activity==="play"){
-            ["legFL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=Math.sin(t*12)*.55;});
-            ["legFR","legBL"].forEach(k=>{if(parts[k])parts[k].rotation.x=-Math.sin(t*12)*.55;});
+          model.position.y=.025+(moving?Math.abs(Math.sin(t*10))*.055:Math.sin(t*2)*.012);
+          model.position.z=moving?Math.sin(t*2.2)*.035:0;
+          ["legFL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=moving?Math.sin(t*11)*.62:0;});
+          ["legFR","legBL"].forEach(k=>{if(parts[k])parts[k].rotation.x=moving?-Math.sin(t*11)*.62:0;});
+          if(activity==="sit"){
+            if(parts.legFL)parts.legFL.rotation.x=-.7;
+            if(parts.legFR)parts.legFR.rotation.x=-.7;
+            if(parts.legBL)parts.legBL.rotation.x=.45;
+            if(parts.legBR)parts.legBR.rotation.x=.45;
+            model.rotation.x=-.08;
           }
-          if(["drink","eat","sniff"].includes(activity))parts.head.rotation.x=.25+Math.sin(t*8)*.06;
-          else parts.head.rotation.x=0;
-          if(activity==="sit")model.rotation.x=-.12;
-          if(activity==="lie")model.rotation.z=.28;
-          if(activity==="stretch")model.rotation.x=-.12+Math.sin(t*2)*.04;
-          if(activity==="flutter"){if(parts.wingL)parts.wingL.rotation.z=Math.sin(t*18)*.65;if(parts.wingR)parts.wingR.rotation.z=-Math.sin(t*18)*.65;}
-          if(activity==="tail"&&parts.tail)parts.tail.rotation.x=Math.sin(t*14)*.55;
-          if(activity==="swim"||p.category==="fish")model.rotation.y=Math.sin(t*1.8)*.14;
-          if(activity==="groom"&&parts.head)parts.head.rotation.z=Math.sin(t*4)*.12;
-          if(activity==="explore"&&parts.head)parts.head.rotation.y=Math.sin(t*1.4)*.2;
+          if(activity==="lie"){
+            model.rotation.z=.24;
+            ["legFL","legFR"].forEach(k=>{if(parts[k])parts[k].rotation.x=-.95;});
+            ["legBL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=.65;});
+            model.position.y=.015+Math.sin(t*2)*.009;
+          }
+          if(["drink","eat","sniff"].includes(activity))parts.head.rotation.x=.22+Math.sin(t*7)*.07;
+          else if(activity==="explore")parts.head.rotation.x=Math.sin(t*2.1)*.08;
+          else parts.head.rotation.x=activity==="sit"?-.06:0;
+          parts.head.rotation.y=activity==="explore"?Math.sin(t*1.5)*.22:0;
+          parts.head.rotation.z=activity==="groom"?Math.sin(t*4.5)*.16:0;
+          if(parts.tail){
+            const wag=activity==="tail"||activity==="play"||activity==="idle"&&p.kind==="강아지";
+            parts.tail.rotation.y=wag?Math.sin(t*(activity==="idle"?3.2:13))*.48:Math.sin(t*1.4)*.08;
+            parts.tail.rotation.x=activity==="tail"?Math.sin(t*13)*.28:0;
+          }
+          if(p.kind==="토끼"){
+            [-1,1].forEach(side=>{const ear=parts["rabbitEar"+side];if(ear)ear.rotation.z=-side*.12+Math.sin(t*2.4+side)*.045;});
+          }
+          if(p.kind==="고양이"){
+            ["ear"].forEach(k=>{if(parts[k])parts[k].rotation.z+=Math.sin(t*1.7)*.015;});
+          }
+          if(activity==="flutter"||p.category==="bird"){
+            const flap=activity==="flutter"?Math.sin(t*17)*.58:Math.sin(t*2.2)*.07;
+            if(parts.wingL)parts.wingL.rotation.z=flap;
+            if(parts.wingR)parts.wingR.rotation.z=-flap;
+          }else{
+            if(parts.wingL)parts.wingL.rotation.z=0;
+            if(parts.wingR)parts.wingR.rotation.z=0;
+          }
+          if(activity==="swim"||p.category==="fish"){
+            model.rotation.y=Math.sin(t*1.8)*.14;
+            if(parts.tail)parts.tail.rotation.y=Math.sin(t*7)*.35;
+            ["finSideL","finSideR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.z=Math.sin(t*6+i)*.16;});
+          }
           renderer.render(scene,camera);
         });
         pet3DRenderers.set(canvas,{renderer,observer});
