@@ -150,8 +150,9 @@
   
 
 
-    .pet-3d-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;touch-action:pan-y}.pet-animal[hidden]{display:none!important}
-    .pet-stage{height:142px;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(#eff6ff,#ecfdf5);border-radius:14px;overflow:hidden;isolation:isolate}
+    .pet-3d-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;touch-action:pan-y;pointer-events:none;max-width:100%;min-width:0}.pet-animal[hidden]{display:none!important}
+    .pet-stage{height:clamp(150px,24vw,220px);min-height:150px;width:100%;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(#eff6ff,#ecfdf5);border-radius:14px;overflow:hidden;isolation:isolate}
+    @media(max-width:640px){.pet-stage{height:190px;min-height:190px}.pet-stage small{max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pet-stage .pet-play-prop{left:calc(50% + 36px)}}
     .pet-stage:before{content:"";position:absolute;left:12%;right:12%;bottom:18px;height:18px;border-radius:50%;background:#64748b16;filter:blur(5px)}
     .pet-animal{position:relative;z-index:1;font-size:78px;line-height:1;display:inline-block;transform-origin:50% 85%;filter:drop-shadow(0 5px 3px #33415533);will-change:transform}
     .pet-stage.activity-idle .pet-animal{animation:petBreathing 3.2s ease-in-out infinite}
@@ -8222,35 +8223,76 @@ const STUDENT_QUIZ_BANK=[
       }
       g.userData.parts=parts;return g;
     }
+    const pet3DRenderers=new Map();
+    function disposePet3DStages(){
+      pet3DRenderers.forEach(x=>{try{x.renderer.setAnimationLoop(null);x.renderer.dispose();}catch(e){}});
+      pet3DRenderers.clear();
+    }
     function mountPet3D(canvas,p){
       if(!window.THREE||!canvas)return;
       try{
-        const T=window.THREE,r=new T.WebGLRenderer({canvas:canvas,alpha:true,antialias:true});
-        r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));r.setSize(canvas.clientWidth||300,canvas.clientHeight||140,false);
-        const scene=new T.Scene(),cam=new T.PerspectiveCamera(34,(canvas.clientWidth||300)/(canvas.clientHeight||140),.1,30);
-        cam.position.set(0,1.65,4.6);cam.lookAt(0,.58,0);
+        const T=window.THREE;
+        const lowPower=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
+        const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:!lowPower,powerPreference:"low-power"});
+        renderer.outputColorSpace=T.SRGBColorSpace;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?1:1.5));
+        const scene=new T.Scene();
+        const camera=new T.PerspectiveCamera(34,1,.1,30);
+        camera.position.set(0,1.65,4.6);camera.lookAt(0,.58,0);
         scene.add(new T.HemisphereLight(0xffffff,0x8aa69a,2));
         const light=new T.DirectionalLight(0xffffff,2);light.position.set(-3,5,4);scene.add(light);
-        const model=buildPet3DModel(p);if(!model){r.dispose();return;}scene.add(model);
-        let alive=true;const a=p.activity||"idle",parts=model.userData.parts;
-        function frame(){if(!alive)return;requestAnimationFrame(frame);const t=performance.now()*.001;
+        const model=buildPet3DModel(p);if(!model){renderer.dispose();return;}scene.add(model);
+        const floor=new T.Mesh(new T.CircleGeometry(1.05,32),new T.MeshBasicMaterial({color:0x94a3b8,transparent:true,opacity:.13}));
+        floor.rotation.x=-Math.PI/2;floor.position.y=.025;floor.scale.set(1.2,.55,1);scene.add(floor);
+        const activity=p.activity||"idle",parts=model.userData.parts;
+        function resize(){
+          const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
+          renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+        }
+        resize();
+        const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(resize):null;
+        if(observer)observer.observe(canvas);
+        let last=0;
+        renderer.setAnimationLoop(now=>{
+          if(document.hidden)return;
+          const t=now*.001;
           model.position.y=.025+Math.sin(t*2)*.02;
-          if(a==="walk"||a==="play"){["legFL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=Math.sin(t*12)*.55;});["legFR","legBL"].forEach(k=>{if(parts[k])parts[k].rotation.x=-Math.sin(t*12)*.55;});}
-          if(["drink","eat","sniff"].includes(a))parts.head.rotation.x=.25+Math.sin(t*8)*.06;
-          if(a==="sit")model.rotation.x=-.12;if(a==="lie")model.rotation.z=.28;
-          if(a==="stretch")model.rotation.x=-.12+Math.sin(t*2)*.04;
-          if(a==="flutter"){if(parts.wingL)parts.wingL.rotation.z=Math.sin(t*18)*.65;if(parts.wingR)parts.wingR.rotation.z=-Math.sin(t*18)*.65;}
-          if(a==="tail"&&parts.tail)parts.tail.rotation.x=Math.sin(t*14)*.55;
-          if((a==="swim"||p.category==="fish"))model.rotation.y=Math.sin(t*1.8)*.14;
-          if(parts.head&&!["drink","eat","sniff"].includes(a))parts.head.rotation.y=Math.sin(t*.8)*.08;
-          r.render(scene,cam);
-        }frame();
+          model.rotation.set(0,0,0);
+          if(activity==="walk"||activity==="play"){
+            ["legFL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=Math.sin(t*12)*.55;});
+            ["legFR","legBL"].forEach(k=>{if(parts[k])parts[k].rotation.x=-Math.sin(t*12)*.55;});
+          }
+          if(["drink","eat","sniff"].includes(activity))parts.head.rotation.x=.25+Math.sin(t*8)*.06;
+          else parts.head.rotation.x=0;
+          if(activity==="sit")model.rotation.x=-.12;
+          if(activity==="lie")model.rotation.z=.28;
+          if(activity==="stretch")model.rotation.x=-.12+Math.sin(t*2)*.04;
+          if(activity==="flutter"){if(parts.wingL)parts.wingL.rotation.z=Math.sin(t*18)*.65;if(parts.wingR)parts.wingR.rotation.z=-Math.sin(t*18)*.65;}
+          if(activity==="tail"&&parts.tail)parts.tail.rotation.x=Math.sin(t*14)*.55;
+          if(activity==="swim"||p.category==="fish")model.rotation.y=Math.sin(t*1.8)*.14;
+          if(activity==="groom"&&parts.head)parts.head.rotation.z=Math.sin(t*4)*.12;
+          if(activity==="explore"&&parts.head)parts.head.rotation.y=Math.sin(t*1.4)*.2;
+          renderer.render(scene,camera);
+        });
+        pet3DRenderers.set(canvas,{renderer,observer});
         canvas.dataset.rendered="1";
-      }catch(e){canvas.dataset.failed="1";canvas.hidden=true;const fallback=canvas.parentElement.querySelector(".pet-animal");if(fallback)fallback.hidden=false;console.warn("Pet 3D fallback",e);}
+      }catch(e){
+        canvas.dataset.failed="1";canvas.hidden=true;
+        const fallback=canvas.parentElement.querySelector(".pet-animal");if(fallback)fallback.hidden=false;
+        console.warn("Pet 3D fallback",e);
+      }
     }
     function initPet3DStages(){
-      document.querySelectorAll(".pet-3d-canvas").forEach(c=>{if(c.dataset.ready)return;c.dataset.ready="1";const p=currentUser&&currentUser.pets&&currentUser.pets[Number(c.dataset.petIndex)];if(!p)return;if(window.THREE)mountPet3D(c,p);else{c.hidden=true;const f=c.parentElement.querySelector(".pet-animal");if(f)f.hidden=false;}});
+      document.querySelectorAll(".pet-3d-canvas").forEach(c=>{
+        if(c.dataset.ready)return;
+        const p=currentUser&&currentUser.pets&&currentUser.pets[Number(c.dataset.petIndex)];
+        if(!p)return;
+        if(window.THREE){c.dataset.ready="1";mountPet3D(c,p);}
+        else{const fallback=c.parentElement.querySelector(".pet-animal");if(fallback)fallback.hidden=false;}
+      });
     }
+    window.addEventListener("load",initPet3DStages,{once:true});
+    document.addEventListener("visibilitychange",()=>pet3DRenderers.forEach(x=>{if(!document.hidden)x.renderer.setAnimationLoop(x.renderer.getAnimationLoop());}));
 
     function renderPetsView(){
       const el=document.getElementById('view-pets'),u=currentUser;if(!el||!u)return;ensurePetHome();u.pets.forEach(p=>{if(!p.resting&&!petBehaviorTimers.has(p.id||p.name||'pet'))schedulePetIdle(p,3500+Math.floor(Math.random()*4500));});
@@ -8269,6 +8311,7 @@ const STUDENT_QUIZ_BANK=[
       }else{
         h+='<section class="glass-card rounded-3xl p-4"><h3 class="font-black">🧸 반려동물 가구 상점</h3><p class="text-xs text-slate-500">장난감, 집, 화장실, 가구를 골드로 구매하세요.</p><div class="flex gap-2 overflow-x-auto my-3">'+['전체','장난감','집','화장실','가구'].map(c=>'<button onclick="setPetFurnitureFilter(\''+c+'\')" class="rounded-full border bg-white px-3 py-2 text-xs">'+c+'</button>').join('')+'</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">'+shop.map(f=>'<article class="rounded-xl border bg-white p-3"><div class="pet-furniture-art pet-furn-'+f.id+' mx-auto"></div><b class="block text-sm">'+f.name+'</b><small>'+f.cat+' · '+formatKRW(f.price)+'</small><button onclick="buyPetFurniture(\''+f.id+'\')" class="mt-2 w-full rounded-xl bg-emerald-600 p-2 text-xs font-bold text-white">골드로 구매</button></article>').join('')+'</div></section>';
       }
+      disposePet3DStages();
       el.innerHTML=h+'</div>';
       initPet3DStages();
     }
