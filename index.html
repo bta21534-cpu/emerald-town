@@ -8398,9 +8398,11 @@ const STUDENT_QUIZ_BANK=[
         });
         pet3DRenderers.set(canvas,{renderer,observer});
         canvas.dataset.rendered="1";
+        const fallback=canvas.parentElement?.querySelector(".pet-animal");
+        if(fallback)fallback.hidden=true;
       }catch(e){
         canvas.dataset.failed="1";canvas.hidden=true;
-        const fallback=canvas.parentElement.querySelector(".pet-animal");if(fallback)fallback.hidden=false;
+        const fallback=canvas.parentElement?.querySelector(".pet-animal");if(fallback)fallback.hidden=false;
         console.warn("Pet 3D fallback",e);
       }
     }
@@ -8413,8 +8415,18 @@ const STUDENT_QUIZ_BANK=[
           if(species)p={...species,color:species.colors?.[0]||"기본",activity:species.category==="fish"?"swim":species.category==="bird"?"idle":"sit"};
         }else p=currentUser&&currentUser.pets&&currentUser.pets[Number(c.dataset.petIndex)];
         if(!p) return;
-        if(window.THREE){c.dataset.ready="1";mountPet3D(c,p);}
-        else{const fallback=c.parentElement.querySelector(".pet-animal");if(fallback)fallback.hidden=false;}
+        const fallback=c.parentElement.querySelector(".pet-animal");
+        // Keep a visible animal fallback until WebGL has successfully created its renderer.
+        if(fallback)fallback.hidden=false;
+        if(window.THREE){
+          c.dataset.ready="1";
+          mountPet3D(c,p);
+          if(pet3DRenderers.has(c)&&fallback)fallback.hidden=true;
+          else if(fallback)fallback.hidden=false;
+        }else{
+          c.dataset.ready="";
+          if(fallback)fallback.hidden=false;
+        }
       });
     }
     function disposePetPreviewStages(){
