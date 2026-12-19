@@ -23,9 +23,14 @@
     }
     .glass-card {
       background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       border: 1px solid rgba(186, 230, 253, 0.8);
       box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.08), 0 8px 10px -6px rgba(16, 185, 129, 0.06);
+    }
+    /* Reduce expensive backdrop compositing on compact/touch devices. */
+    @media (max-width: 768px) {
+      .glass-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
     }
     .btn-gradient {
       background: linear-gradient(135deg, #0284c7 0%, #10b981 100%);
@@ -1889,12 +1894,18 @@
         admin: renderAdminView
       };
       if (renderers[tabName]) {
-        try { renderers[tabName](); }
-        catch (renderError) {
-          console.error('Tab rendering failed:', tabName, renderError);
-          if (activeView) activeView.innerHTML = '<section class="glass-card rounded-2xl p-5 text-sm text-rose-700"><b>화면을 불러오지 못했습니다.</b><p class="mt-2">잠시 후 다시 메뉴를 눌러 주세요.</p></section>';
-          showToast('화면 전환 중 오류가 발생했습니다: ' + tabName, 'rose');
-        }
+        // Paint navigation first, then build the selected view on the next frame.
+        if (window.__townTabRenderFrame) cancelAnimationFrame(window.__townTabRenderFrame);
+        const requestedTab = tabName;
+        window.__townTabRenderFrame = requestAnimationFrame(() => {
+          if (activeTab !== requestedTab || !currentUser) return;
+          try { renderers[requestedTab](); }
+          catch (renderError) {
+            console.error('Tab rendering failed:', requestedTab, renderError);
+            if (activeView) activeView.innerHTML = '<section class="glass-card rounded-2xl p-5 text-sm text-rose-700"><b>화면을 불러오지 못했습니다.</b><p class="mt-2">잠시 후 다시 메뉴를 눌러 주세요.</p></section>';
+            showToast('화면 전환 중 오류가 발생했습니다: ' + requestedTab, 'rose');
+          }
+        });
       }
     }
 
@@ -8618,7 +8629,8 @@ const STUDENT_QUIZ_BANK=[
       const mergedMap = { ...allServerUsersMap, [u.nickname]: u };
       const allMembers = Object.values(mergedMap).filter(m => m && m.nickname);
 
-      const storeRanking = [...allMembers].sort((a, b) => (b.store?.sales || 0) - (a.store?.sales || 0));
+      // Derive each member list once instead of sorting the full roster repeatedly.
+      const sortedMembers = [...allMembers].sort((a, b) => String(a.nickname || '').localeCompare(String(b.nickname || ''), 'ko'));
       const gameRanking = [...allMembers].sort((a, b) => getUserGameScore(b) - getUserGameScore(a));
       const hospitalizedMembers = allMembers.filter(m => m.hospital?.hospitalized);
 
@@ -8698,7 +8710,7 @@ const STUDENT_QUIZ_BANK=[
               </div>
               <p class="text-[11px] text-slate-500">회원 프로필을 열어 가게를 방문하거나 직접 만든 요리를 선물할 수 있습니다.</p>
               <div class="space-y-2 max-h-[560px] overflow-y-auto">
-                ${allMembers.sort((a,b)=>(a.nickname||'').localeCompare(b.nickname||'','ko')).map(m=>{
+                ${sortedMembers.map(m=>{
                   const self=m.nickname===u.nickname;
                   return `<article class="p-3 rounded-2xl border ${self?'bg-emerald-50 border-emerald-300':'bg-white border-slate-100'} flex items-center justify-between gap-2">
                     <div class="min-w-0"><div class="text-xs font-black text-slate-900 truncate">👤 ${escapeProfileText(m.displayName||m.nickname)}</div><div class="text-[10px] text-slate-500">${escapeProfileText(m.job?.title||'50F 입주민')} · ${escapeProfileText(m.store?.name||m.nickname+'의 가게')}</div></div>
