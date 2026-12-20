@@ -2239,6 +2239,7 @@
       const mesh=new THREE.Mesh(new THREE.BoxGeometry(size[0],size[1],size[2]),material);mesh.position.set(pos[0],pos[1],pos[2]);if(rotation)mesh.rotation.set(rotation[0],rotation[1],rotation[2]);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={hauntName:name,storyIndex,kind,interactive:true};hauntScene.add(mesh);hauntInteractables.push(mesh);return mesh;
     }
     function hauntAddRoomFloor(x,z,w,d,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.18,d),material);m.position.set(x,-.12,z);m.receiveShadow=true;hauntScene.add(m);}
+    function hauntAddDoor(name,hinge,width,rotationY=0,storyIndex=13){const group=new THREE.Group();group.position.set(hinge[0],0,hinge[1]);group.rotation.y=rotationY;const leaf=new THREE.Mesh(new THREE.BoxGeometry(width,3.05,.14),hauntMakeMaterial(0x493426));leaf.position.set(width/2,1.52,0);leaf.castShadow=true;leaf.receiveShadow=true;leaf.userData={hauntName:name,storyIndex,kind:'door',interactive:true,doorGroup:group,doorOpen:false};group.add(leaf);const knob=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),hauntMakeMaterial(0xb08a4e,.4,.7));knob.position.set(width-.22,1.35,.1);leaf.add(knob);hauntScene.add(group);hauntInteractables.push(leaf);return group;}
     function hauntWall(x,y,z,w,h,d,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=true;hauntScene.add(m);hauntColliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:0,maxY:h});return m;}
     function hauntBuildWorld(){
       const T=window.THREE;if(!T)throw new Error('3D 엔진을 불러오지 못했습니다.');
@@ -2286,9 +2287,10 @@
       hauntAddBox('벽 전화기',[8.85,1.45,-19.75],[.28,.5,.12],rust,16);
       hauntAddBox('창문 잠금쇠',[4.8,1.8,-19],[.08,.18,.35],rust,19);
       hauntAddBox('벽난로',[ -1.4,.75,-19.72],[2.2,1.45,.35],dark,20);
-      // Doorways are visible and traversable; their handles trigger story interactions.
-      hauntAddBox('현관문 손잡이',[0,1.05,4.82],[.12,.25,.1],rust,13);
-      hauntAddBox('복도 끝 방문',[0,1.2,-19.78],[1.1,2.3,.12],wood,13);
+      // Hinged doors open and close through direct interaction.
+      hauntAddDoor('거실과 복도 사이의 낡은 문',[-1.05,-5],2.1,-.72,13);
+      hauntAddDoor('침실 앞 방문',[-1.05,-12.05],2.1,-.35,13);
+      hauntAddDoor('부엌으로 이어지는 옆문',[5.05,-17],2.0,Math.PI/2,-1);
       hauntAddBox('지하실 문고리',[ -4.8,1.1,-8.5],[.12,.24,.1],rust,24);
       // Additional ceiling/floor inspection points.
       for(let i=0;i<6;i++){hauntAddBox('천장 들뜬 판자',[ -3.8+i*1.5,3.25,-7.5],[.8,.07,.3],wood,6,'inspect');}
