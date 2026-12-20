@@ -339,6 +339,16 @@
     #haunted-house-page #haunt-canvas{outline:none}
     @media(max-width:640px){#haunted-house-page .haunt-walk-controls{gap:7px;padding-left:8px;padding-right:8px}#haunted-house-page .haunt-joystick{width:106px;height:92px}#haunted-house-page .haunt-instructions{font-size:9px}#haunted-house-page .haunt-walk-controls>div:last-child button{padding:10px 8px;font-size:10px}}
 
+  
+    #haunted-house-page .haunt-walk-stage{touch-action:none;overscroll-behavior:contain}
+    #haunted-house-page .haunt-move{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+    #haunted-house-page .haunt-horror-vignette{position:absolute;inset:0;z-index:10;pointer-events:none;opacity:.35;background:radial-gradient(ellipse at center,transparent 30%,#000 100%);transition:opacity .15s}
+    #haunted-house-page .haunt-horror-vignette.pulse{opacity:1;background:radial-gradient(ellipse at center,#4a000033 0%,#090000e8 100%);animation:hauntPulse .18s ease-in-out 5}
+    #haunted-house-page .haunt-scare-text{position:absolute;z-index:15;left:50%;top:35%;transform:translate(-50%,-50%) scale(.8);opacity:0;pointer-events:none;color:#f8e7df;text-shadow:0 2px 18px #000,0 0 25px #8b0000;font-size:clamp(19px,4vw,32px);font-weight:900;letter-spacing:.08em;text-align:center;width:90%;transition:opacity .2s,transform .2s}
+    #haunted-house-page .haunt-scare-text.active{opacity:1;transform:translate(-50%,-50%) scale(1);animation:hauntTextGlitch .22s steps(2) 3}
+    @keyframes hauntPulse{0%,100%{filter:brightness(.5)}50%{filter:brightness(1.5)}}
+    @keyframes hauntTextGlitch{0%{text-shadow:4px 0 #900,-4px 0 #000}50%{text-shadow:-4px 1px #900,4px -1px #000}100%{text-shadow:0 2px 18px #000}}
+
   </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" defer></script>
 
@@ -2295,16 +2305,57 @@
       // Additional ceiling/floor inspection points.
       for(let i=0;i<6;i++){hauntAddBox('천장 들뜬 판자',[ -3.8+i*1.5,3.25,-7.5],[.8,.07,.3],wood,6,'inspect');}
       for(let i=0;i<6;i++){hauntAddBox('바닥 들뜬 마룻장',[ -3.5+i*1.35,.02,-2.8],[.9,.06,.22],wood,5,'inspect');}
+      // Additional individually discoverable objects spread throughout the rooms.
+      hauntAddBox('현관의 젖은 우산',[3.9,.72,2.4],[.18,1.35,.18],wood,7);
+      hauntAddBox('신발장',[4.1,.9,3.6],[.75,1.8,.55],wood,0);
+      hauntAddBox('신발 한 짝',[3.55,.12,3.2],[.32,.16,.55],dark,7);
+      hauntAddBox('벽에 걸린 가족사진',[0,2.15,4.82],[.72,.9,.08],wood,1);
+      hauntAddBox('찢어진 커튼',[4.82,1.7,1.3],[.08,2.3,1.25],fabric,19);
+      hauntAddBox('깨진 유리 조각',[2.2,.05,1.8],[.42,.025,.28],hauntMakeMaterial(0x8da2a8,.1,.8),7);
+      hauntAddBox('식탁 밑 아이의 인형',[-2.8,.35,-1.1],[.28,.48,.2],fabric,14);
+      hauntAddBox('금이 간 찻잔',[-.9,.98,-1.3],[.22,.18,.22],hauntMakeMaterial(0xb7a58d),2);
+      hauntAddBox('부엌 찬장 문',[9.1,1.55,-14.05],[.08,1.1,.7],wood,2);
+      hauntAddBox('도마 위 식칼',[10.3,1.02,-14.05],[.48,.045,.1],rust,17);
+      hauntAddBox('싱크대 배수구',[10.65,.95,-13.65],[.25,.04,.25],dark,17);
+      hauntAddBox('깨진 접시',[11.6,.98,-14.2],[.35,.04,.32],hauntMakeMaterial(0xb7b3a9),17);
+      hauntAddBox('욕실 문고리',[12.8,1.05,-14.2],[.12,.22,.1],rust,11);
+      hauntAddBox('세면대',[11.5,.8,-12.9],[1.1,.35,.6],hauntMakeMaterial(0x777b78),11);
+      hauntAddBox('욕조',[8.2,.45,-18.4],[2.1,.55,1.2],hauntMakeMaterial(0x8a8c88),11);
+      hauntAddBox('욕실 거울',[11.5,1.85,-12.72],[.9,1.15,.06],hauntMakeMaterial(0x71818a,.1,.8),10);
+      hauntAddBox('약장',[12.6,1.9,-13.1],[.55,.75,.25],wood,2);
+      hauntAddBox('침대 옆 협탁',[-3.65,.55,-17.2],[.65,1.05,.55],wood,15);
+      hauntAddBox('협탁 위 손전등',[-3.65,1.1,-17.2],[.32,.12,.12],rust,6);
+      hauntAddBox('바닥에 떨어진 편지',[-1.1,.035,-18.4],[.42,.025,.3],hauntMakeMaterial(0xc6bda7),15);
+      hauntAddBox('침대 밑 낡은 신발',[-2.9,.12,-15.1],[.38,.16,.22],dark,7);
+      hauntAddBox('창문 유리 금',[4.82,1.9,-18.2],[.035,1.1,.85],hauntMakeMaterial(0x61717a,.12,.7),19);
+      hauntAddBox('책장 속 낡은 책',[-4.05,1.5,-14.2],[.16,.32,.45],hauntMakeMaterial(0x6b3528),22);
+      hauntAddBox('책장 뒤 열쇠',[-4.0,.55,-13.4],[.08,.04,.2],rust,2);
+      hauntAddBox('피아노 의자',[1.1,.38,-17.55],[.75,.18,.55],fabric,21);
+      hauntAddBox('피아노 위 촛대',[1.8,1.28,-18.4],[.12,.42,.12],rust,21);
+      hauntAddBox('벽의 아이 키 표시',[-4.82,1.1,-16.7],[.035,1.25,.7],wood,14);
+      hauntAddBox('복도 벽의 손톱 자국',[1.48,1.8,-9.3],[.035,.8,.55],rust,0);
+      hauntAddBox('복도 천장 전등',[0,3.35,-8.3],[.35,.16,.35],hauntMakeMaterial(0x6d5b42,.3),6);
+      hauntAddBox('계단 난간',[1.05,.7,-10.8],[.12,1.2,2.1],wood,12);
+      hauntAddBox('분전함 덮개',[1.47,1.55,-6.4],[.08,.8,.65],rust,23);
+      hauntAddBox('벽에 박힌 못',[-4.82,1.9,-10.5],[.06,.12,.06],rust,0);
+      hauntAddBox('문 밑의 검은 틈',[0,.08,-12.0],[.75,.05,.025],dark,13);
+      hauntGhostFigure=new T.Group();const ghostMat=new T.MeshBasicMaterial({color:0x050608,transparent:true,opacity:.92});const ghostBody=new T.Mesh(new T.CapsuleGeometry(.28,.95,4,8),ghostMat);ghostBody.position.y=1.15;const ghostHead=new T.Mesh(new T.SphereGeometry(.22,12,10),ghostMat);ghostHead.position.y=1.95;hauntGhostFigure.add(ghostBody,ghostHead);hauntGhostFigure.position.set(0,0,-11.4);hauntGhostFigure.visible=false;hauntScene.add(hauntGhostFigure);
       // Atmospheric dust motes.
       const dustGeo=new T.BufferGeometry(),dustCount=180,dustPos=new Float32Array(dustCount*3);for(let i=0;i<dustCount;i++){dustPos[i*3]=(Math.random()-.5)*24;dustPos[i*3+1]=Math.random()*3.2;dustPos[i*3+2]=-Math.random()*22+3;}dustGeo.setAttribute('position',new T.BufferAttribute(dustPos,3));const dust=new T.Points(dustGeo,new T.PointsMaterial({color:0xc8b99b,size:.035,transparent:true,opacity:.55}));hauntScene.add(dust);
       hauntResize3D();window.addEventListener('resize',hauntResize3D);
       hauntRenderer.domElement.addEventListener('pointerdown',hauntPointerDown);window.addEventListener('pointerup',hauntPointerUp);
-      window.addEventListener('keydown',hauntKeyDown);window.addEventListener('keyup',hauntKeyUp);
+      window.addEventListener('keydown',hauntKeyDown);window.addEventListener('keyup',hauntKeyUp);window.addEventListener('pointerup',hauntMovePointerEnd);window.addEventListener('pointercancel',hauntMovePointerEnd);
       document.addEventListener('pointerlockchange',hauntPointerLockChanged);
       hauntRenderer.domElement.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&!document.pointerLockElement)hauntRenderer.domElement.requestPointerLock?.();});
       hauntLoop();
     }
     let hauntFlashLight3D=null;
+
+    let hauntAudioStarted=false,hauntDrone=null,hauntDroneGain=null,hauntScareCooldown=0,hauntGhostFigure=null;
+    function hauntStartAudio(){if(hauntAudioStarted)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;hauntAudioCtx=new C();hauntDrone=hauntAudioCtx.createOscillator();hauntDrone.type='sawtooth';hauntDrone.frequency.value=42;hauntDroneGain=hauntAudioCtx.createGain();hauntDroneGain.gain.value=.012;const filter=hauntAudioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=95;hauntDrone.connect(filter);filter.connect(hauntDroneGain);hauntDroneGain.connect(hauntAudioCtx.destination);hauntDrone.start();hauntAudioStarted=true;}catch(e){}}
+    function hauntPlaySting(freq=74,duration=.65){if(!hauntAudioCtx)return;try{const o=hauntAudioCtx.createOscillator(),g=hauntAudioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(freq,hauntAudioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(24,freq*.52),hauntAudioCtx.currentTime+duration);g.gain.setValueAtTime(.0001,hauntAudioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.11,hauntAudioCtx.currentTime+.04);g.gain.exponentialRampToValueAtTime(.0001,hauntAudioCtx.currentTime+duration);o.connect(g);g.connect(hauntAudioCtx.destination);o.start();o.stop(hauntAudioCtx.currentTime+duration);}catch(e){}}
+    function hauntTriggerScare(index){const now=Date.now();if(now-hauntScareCooldown<5200)return;hauntScareCooldown=now;const stage=document.getElementById('haunt-stage'),v=stage?.querySelector('.haunt-horror-vignette'),label=document.getElementById('haunt-scare-text');const lines=['방금… 네 뒤에서 누가 움직였어.','여기 혼자 있는 게 아니야.','불을 끄지 마.','문이 저절로 닫혔어.','누군가 바로 앞에 서 있다.','고개를 돌리지 마.'];if(label){label.textContent=lines[Math.floor(Math.random()*lines.length)];label.classList.add('active');}if(v)v.classList.add('pulse');hauntPlaySting(index===10?118:58,.9);if(hauntGhostFigure){hauntGhostFigure.visible=true;setTimeout(()=>{if(hauntGhostFigure)hauntGhostFigure.visible=false;},900);}if(hauntFlashLight3D){const original=hauntFlashlight?95:0;let n=0;const flick=setInterval(()=>{if(!hauntFlashLight3D){clearInterval(flick);return;}hauntFlashLight3D.intensity=(n++%2)?original:5;if(n>7){clearInterval(flick);hauntFlashLight3D.intensity=original;}},85);}setTimeout(()=>{if(label)label.classList.remove('active');if(v)v.classList.remove('pulse');},1800);}
+
     function hauntResize3D(){if(!hauntRenderer||!hauntCamera)return;const el=document.getElementById('haunt-stage');if(!el)return;const w=Math.max(1,el.clientWidth),h=Math.max(1,el.clientHeight);hauntRenderer.setSize(w,h,false);hauntCamera.aspect=w/h;hauntCamera.updateProjectionMatrix();}
     function hauntPointerLockChanged(){if(!document.pointerLockElement)hauntLookPointer=null;}
     function hauntPointerDown(e){if(e.pointerType==='touch'||e.pointerType==='pen'){hauntLookPointer={x:e.clientX,y:e.clientY,id:e.pointerId};try{e.currentTarget.setPointerCapture(e.pointerId);}catch(err){}}}
@@ -2317,7 +2368,7 @@
     function hauntLoop(){
       if(!hauntRenderer||!hauntScene||!hauntCamera)return;
       hauntFrame=requestAnimationFrame(hauntLoop);const dt=Math.min(.04,hauntClock.getDelta());
-      const forward=(hauntKeys.KeyW||hauntKeys.ArrowUp?1:0)-(hauntKeys.KeyS||hauntKeys.ArrowDown?1:0)-hauntMove.z;
+      const forward=(hauntKeys.KeyW||hauntKeys.ArrowUp?1:0)-(hauntKeys.KeyS||hauntKeys.ArrowDown?1:0)+hauntMove.z;
       const side=(hauntKeys.KeyD||hauntKeys.ArrowRight?1:0)-(hauntKeys.KeyA||hauntKeys.ArrowLeft?1:0)+hauntMove.x;
       const len=Math.hypot(forward,side)||1,speed=(hauntKeys.ShiftLeft||hauntKeys.ShiftRight?4.2:2.65)*dt;
       const dx=(Math.sin(hauntYaw)*forward+Math.cos(hauntYaw)*side)/len*speed,dz=(-Math.cos(hauntYaw)*forward+Math.sin(hauntYaw)*side)/len*speed;
@@ -2327,23 +2378,26 @@
       if(hauntFlashLight3D){hauntFlashLight3D.position.copy(hauntCamera.position);const dir=new THREE.Vector3(0,0,-1).applyQuaternion(hauntCamera.quaternion);hauntFlashLight3D.target.position.copy(hauntCamera.position).add(dir.multiplyScalar(5));hauntFlashLight3D.intensity=hauntFlashlight?95:0;}
       hauntRaycaster.setFromCamera(new THREE.Vector2(0,0),hauntCamera);const hits=hauntRaycaster.intersectObjects(hauntInteractables,false);hauntTarget=hits.length&&hits[0].distance<3.2?hits[0].object:null;
       const prompt=document.getElementById('haunt-target-label');if(prompt)prompt.textContent=hauntTarget?'[ E / 조사 ] '+hauntTarget.userData.hauntName:'주변을 걸으며 조사할 물건을 찾아보세요';
+      if(hauntAudioStarted&&hauntDroneGain){const near=Math.max(0,1-Math.hypot(hauntPlayer.x,hauntPlayer.z+11)/8);hauntDroneGain.gain.setTargetAtTime(.012+near*.025,hauntAudioCtx.currentTime,.8);}
+      if(Math.random()<.0008&&Date.now()-hauntScareCooldown>9000)hauntTriggerScare(-1);
       hauntRenderer.render(hauntScene,hauntCamera);
     }
     function hauntInteract(){
-      if(!hauntTarget)return;
+      if(!hauntTarget)return;hauntStartAudio();
       const u=hauntTarget.userData||{},idx=u.storyIndex;
-      if(idx!==null&&idx!==undefined){const story=HAUNT_STORIES[idx],again=!!hauntTouched[idx];hauntTouched[idx]=true;hauntShowFeedback(u.hauntName,again?'다시 살펴보았지만 새롭게 발견한 것은 없다. '+story[1]:story[1]);}
-      else hauntShowFeedback(u.hauntName,'가까이 다가가 살펴보았다. 표면에 쌓인 먼지와 오래된 흔적이 손끝에 묻어난다. 주변을 더 조사해 보자.');
+      if(idx!==null&&idx!==undefined){const story=HAUNT_STORIES[idx],again=!!hauntTouched[idx];hauntTouched[idx]=true;hauntShowFeedback(u.hauntName,again?'다시 살펴보았지만 새롭게 발견한 것은 없다. '+story[1]:story[1]);if(!again)hauntTriggerScare(idx);}
+      else{hauntShowFeedback(u.hauntName,'가까이 다가가 살펴보았다. 표면에 쌓인 먼지와 오래된 흔적이 손끝에 묻어난다. 주변을 더 조사해 보자.');if(Math.random()<.32)hauntTriggerScare(-1);}
       if(hauntTarget.material&&hauntTarget.material.emissive){hauntTarget.material.emissive.setHex(0x3b2110);setTimeout(()=>{if(hauntTarget?.material?.emissive)hauntTarget.material.emissive.setHex(0x000000);},450);}
     }
     function hauntToggleLight(){hauntFlashlight=!hauntFlashlight;const b=document.getElementById('haunt-light-button');if(b)b.textContent=hauntFlashlight?'🔦 손전등 켜짐':'🌑 손전등 꺼짐';}
-    function hauntStartMove(e,x,z){e.preventDefault();hauntSetMove(x,z);try{e.currentTarget.setPointerCapture(e.pointerId);}catch(err){}}
+    function hauntStartMove(e,x,z){e.preventDefault();hauntSetMove(x,z);try{e.currentTarget.setPointerCapture(e.pointerId);}catch(err){} }
     function hauntStopMove(){hauntSetMove(0,0);}
+    function hauntMovePointerEnd(e){if(e.type==='pointerup'||e.type==='pointercancel')hauntStopMove();}
     function renderHauntedHousePage(){
       const root=document.getElementById('haunted-house-root');if(!root)return;
       root.innerHTML='<header class="haunt-topbar"><div><div class="text-[10px] tracking-[.3em] text-amber-200">EMERALD TOWN · FIELD EXPLORATION</div><h1 class="text-lg sm:text-xl font-black">🏚️ 폐가 1인칭 탐험</h1><p class="text-[10px] text-slate-400">직접 이동 · 주변 조사 · 공간 탐색</p></div><button onclick="exitHauntedHousePage()" class="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-black">✕ 나가기</button></header>'+
-      '<div id="haunt-stage" class="haunt-stage haunt-walk-stage"><div class="haunt-crosshair">＋</div><div id="haunt-target-label" class="haunt-target-label">주변을 걸으며 조사할 물건을 찾아보세요</div><div id="haunt-feedback" class="haunt-feedback" '+(hauntFeedback?'':'hidden')+'>'+(hauntFeedback?'<b class="text-amber-200">✋ '+hauntFeedback.title+'</b><p class="mt-1 text-sm leading-6">'+hauntFeedback.body+'</p>':'')+'</div><div class="haunt-location">📍 입구 거실 · 이동하며 장소를 탐색하세요</div></div>'+
-      '<footer class="haunt-walk-controls"><div class="haunt-joystick" aria-label="이동 조작"><button class="haunt-move up" onpointerdown="hauntStartMove(event,0,1)" onpointerup="hauntStopMove()" onpointercancel="hauntStopMove()" onpointerleave="hauntStopMove()">▲</button><button class="haunt-move left" onpointerdown="hauntStartMove(event,-1,0)" onpointerup="hauntStopMove()" onpointercancel="hauntStopMove()" onpointerleave="hauntStopMove()">◀</button><button class="haunt-move down" onpointerdown="hauntStartMove(event,0,-1)" onpointerup="hauntStopMove()" onpointercancel="hauntStopMove()" onpointerleave="hauntStopMove()">▼</button><button class="haunt-move right" onpointerdown="hauntStartMove(event,1,0)" onpointerup="hauntStopMove()" onpointercancel="hauntStopMove()" onpointerleave="hauntStopMove()">▶</button></div><div class="haunt-instructions"><b>PC</b> WASD / 방향키 이동 · 마우스 드래그 또는 클릭 후 마우스 회전 · E 조사<br><b>모바일</b> 왼쪽 이동 패드 · 화면 드래그로 시선 회전 · 조사 버튼</div><div class="flex flex-col gap-2"><button id="haunt-interact-button" onclick="hauntInteract()" class="rounded-xl bg-amber-300 text-slate-950 px-4 py-3 text-xs font-black">✋ 조사하기</button><button id="haunt-light-button" onclick="hauntToggleLight()" class="rounded-xl bg-slate-700 text-white px-4 py-3 text-xs font-black">🔦 손전등 켜짐</button></div></footer>';
+      '<div id="haunt-stage" class="haunt-stage haunt-walk-stage"><div class="haunt-horror-vignette"></div><div id="haunt-scare-text" class="haunt-scare-text"></div><div class="haunt-crosshair">＋</div><div id="haunt-target-label" class="haunt-target-label">주변을 걸으며 조사할 물건을 찾아보세요</div><div id="haunt-feedback" class="haunt-feedback" '+(hauntFeedback?'':'hidden')+'>'+(hauntFeedback?'<b class="text-amber-200">✋ '+hauntFeedback.title+'</b><p class="mt-1 text-sm leading-6">'+hauntFeedback.body+'</p>':'')+'</div><div class="haunt-location">📍 입구 거실 · 이동하며 장소를 탐색하세요</div></div>'+
+      '<footer class="haunt-walk-controls"><div class="haunt-joystick" aria-label="이동 조작"><button class="haunt-move up" onpointerdown="hauntStartMove(event,0,1)" onpointerup="hauntStopMove()" onpointercancel="hauntStopMove()">▲</button><button class="haunt-move left" onpointerdown="hauntStartMove(event,-1,0)" onpointerup="hauntStopMove()" onpointercancel="hauntStopMove()" onpointerleave="hauntStopMove()">◀</button><button class="haunt-move down" onpointerdown="hauntStartMove(event,0,-1)" onpointerup="hauntStopMove()" onpointercancel="hauntStopMove()" onpointerleave="hauntStopMove()">▼</button><button class="haunt-move right" onpointerdown="hauntStartMove(event,1,0)" onpointerup="hauntStopMove()" onpointercancel="hauntStopMove()" onpointerleave="hauntStopMove()">▶</button></div><div class="haunt-instructions"><b>PC</b> WASD / 방향키 이동 · 마우스 드래그 또는 클릭 후 마우스 회전 · E 조사<br><b>모바일</b> 왼쪽 이동 패드 · 화면 드래그로 시선 회전 · 조사 버튼</div><div class="flex flex-col gap-2"><button id="haunt-interact-button" onclick="hauntInteract()" class="rounded-xl bg-amber-300 text-slate-950 px-4 py-3 text-xs font-black">✋ 조사하기</button><button id="haunt-light-button" onclick="hauntToggleLight()" class="rounded-xl bg-slate-700 text-white px-4 py-3 text-xs font-black">🔦 손전등 켜짐</button></div></footer>';
       try{hauntBuildWorld();}catch(err){console.error('Haunted house 3D initialization failed:',err);const stage=document.getElementById('haunt-stage');if(stage)stage.innerHTML='<div class="p-6 text-center text-white"><div class="text-4xl mb-3">⚠️</div><b>3D 탐험 화면을 불러오지 못했습니다.</b><p class="text-sm text-slate-300 mt-2">브라우저의 그래픽 가속을 확인한 뒤 다시 시도해 주세요.</p></div>';}
     }
     window.addEventListener('mousemove',e=>{if(document.pointerLockElement&&hauntRenderer)hauntLookDelta(e.movementX,e.movementY);});
