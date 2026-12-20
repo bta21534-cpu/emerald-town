@@ -1682,13 +1682,27 @@
         loginStage = 'Firebase 서버 연결';
         setLoginStatus('Firebase 서버 연결 단계입니다.');
         if (!firebaseInitPromise) firebaseInitPromise = initFirebaseBackend();
+        let startupReady = false;
         try {
-          await withLoginTimeout(firebaseInitPromise, 18000, 'Firebase 로그인 서버 응답이 지연되고 있습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.');
+          startupReady = await withLoginTimeout(firebaseInitPromise, 18000, 'Firebase 로그인 서버 응답이 지연되고 있습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.');
         } catch (initError) {
+          // The page-load initialization may have failed or timed out. Do not let
+          // its rejected/resolved-false promise block the user's first manual login.
+          console.warn('Initial Firebase startup did not finish; retrying backend initialization for this login:', initError);
           firebaseInitPromise = null;
-          throw initError;
         }
-        if (!auth || !firebaseModulesReady) throw new Error('로그인 서버가 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.');
+        if (!startupReady || !auth || !firebaseModulesReady) {
+          // Startup initialization is shared with auto-restore. If that attempt failed,
+          // explicitly create a fresh initialization promise before authenticating.
+          firebaseInitPromise = initFirebaseBackend();
+          try {
+            await withLoginTimeout(firebaseInitPromise, 25000, 'Firebase 로그인 서버 재연결 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.');
+          } catch (retryError) {
+            firebaseInitPromise = null;
+            throw retryError;
+          }
+        }
+        if (!auth || !firebaseModulesReady) throw new Error('로그인 서버가 준비되지 않았습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.');
         // Persistence was configured once during Firebase initialization. Do not
         // call setPersistence again here: credential operations must not race with it.
         loginStage = '로그인 저장소 확인';
