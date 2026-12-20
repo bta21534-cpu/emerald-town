@@ -2254,6 +2254,7 @@
       const plaster=hauntMakeMaterial(0x4a4540),dark=hauntMakeMaterial(0x201e1b),floor=hauntMakeMaterial(0x39312a),wood=hauntMakeMaterial(0x503a29),rust=hauntMakeMaterial(0x34383a,.65),fabric=hauntMakeMaterial(0x29282b);
       // Four connected spaces: entrance room, corridor, bedroom and side kitchen/bathroom.
       hauntAddRoomFloor(0,0,10,10,floor);hauntAddRoomFloor(0,-8.5,3,9,floor);hauntAddRoomFloor(0,-16,10,8,floor);hauntAddRoomFloor(9,-16,8,8,floor);
+      const ceilingMat=hauntMakeMaterial(0x282a2a);for(const [cx,cz,cw,cd] of [[0,0,10,10],[0,-8.5,3,9],[0,-16,10,8],[9,-16,8,8]]){const ceil=new T.Mesh(new T.BoxGeometry(cw,.18,cd),ceilingMat);ceil.position.set(cx,3.72,cz);hauntScene.add(ceil);}
       // Entrance room walls with an open passage into the corridor.
       hauntWall(-5,1.8,0,.22,3.6,10,plaster);hauntWall(5,1.8,0,.22,3.6,10,plaster);hauntWall(0,1.8,5,10,3.6,.22,dark);hauntWall(-3.55,1.8,-5,2.9,3.6,.22,plaster);hauntWall(3.55,1.8,-5,2.9,3.6,.22,plaster);
       hauntWall(-1.62,1.8,-8.5,.22,3.6,9,plaster);hauntWall(1.62,1.8,-8.5,.22,3.6,9,plaster);
@@ -2310,7 +2311,7 @@
     function hauntKeyUp(e){hauntKeys[e.code]=false;}
     function hauntSetMove(x,z){hauntMove={x,z};}
     function hauntLookDelta(dx,dy){hauntYaw-=dx*.0022;hauntPitch=Math.max(-1.42,Math.min(1.42,hauntPitch-dy*.0022));}
-    function hauntCanMove(x,z){const r=.28;for(const c of hauntColliders){if(x+r>c.minX&&x-r<c.maxX&&z+r>c.minZ&&z-r<c.maxZ)return false;}return (Math.abs(x)<12.55&&z<5.25&&z>-20.2)||(x>4.8&&x<13.2&&z>-20.2&&z<-11.7);}
+    function hauntCanMove(x,z){const r=.28;for(const c of hauntColliders){if(x+r>c.minX&&x-r<c.maxX&&z+r>c.minZ&&z-r<c.maxZ)return false;}const main=Math.abs(x)<4.72&&z<4.72&&z>-4.72;const hall=Math.abs(x)<1.34&&z<=-4.72&&z>-12.25;const bed=Math.abs(x)<4.72&&z<=-12.25&&z>-19.72;const side=x>5.28&&x<12.72&&z>-19.72&&z<-12.28;const toSide=x>4.72&&x<5.28&&z<-14&&z>-16;return main||hall||bed||side||toSide;}
     function hauntLoop(){
       if(!hauntRenderer||!hauntScene||!hauntCamera)return;
       hauntFrame=requestAnimationFrame(hauntLoop);const dt=Math.min(.04,hauntClock.getDelta());
@@ -2320,7 +2321,6 @@
       const dx=(Math.sin(hauntYaw)*forward+Math.cos(hauntYaw)*side)/len*speed,dz=(-Math.cos(hauntYaw)*forward+Math.sin(hauntYaw)*side)/len*speed;
       if(hauntCanMove(hauntPlayer.x+dx,hauntPlayer.z))hauntPlayer.x+=dx;
       if(hauntCanMove(hauntPlayer.x,hauntPlayer.z+dz))hauntPlayer.z+=dz;
-      if(hauntPointerLock&&document.pointerLockElement){/* mouse movement is handled globally below */}
       hauntCamera.position.set(hauntPlayer.x,hauntPlayer.y,hauntPlayer.z);hauntCamera.rotation.set(hauntPitch,hauntYaw,0,'YXZ');
       if(hauntFlashLight3D){hauntFlashLight3D.position.copy(hauntCamera.position);const dir=new THREE.Vector3(0,0,-1).applyQuaternion(hauntCamera.quaternion);hauntFlashLight3D.target.position.copy(hauntCamera.position).add(dir.multiplyScalar(5));hauntFlashLight3D.intensity=hauntFlashlight?95:0;}
       hauntRaycaster.setFromCamera(new THREE.Vector2(0,0),hauntCamera);const hits=hauntRaycaster.intersectObjects(hauntInteractables,false);hauntTarget=hits.length&&hits[0].distance<3.2?hits[0].object:null;
