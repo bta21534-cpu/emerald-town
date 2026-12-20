@@ -3984,7 +3984,7 @@
         '<div><h3 class="text-lg font-black text-orange-950">🍽️ 간편 요리 코너</h3><p class="text-xs text-slate-600">피자·햄버거·치킨을 별도 탭 없이 한 조리실에서 만들 수 있습니다.</p></div>'+
         groups.map(group=>{
           const recipes=SPECIAL_FOOD_RECIPES[group.type]||[];
-          const visible=SPECIAL_FOOD_INGREDIENTS.filter(x=>x.category===group.category||x.category==='공통 재료');
+          const visible=SPECIAL_FOOD_INGREDIENTS.filter(x=>group.type==='garden'?['양상추','토마토','배추','딸기','감자','당근','오이','방울토마토'].includes(x.name):(x.category===group.category||x.category==='공통 재료'));
           return '<div class="space-y-3"><h4 class="font-black text-slate-900">'+group.title+'</h4>'+
             '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">'+visible.map(x=>'<div class="p-2 rounded-xl border '+((stock[x.name]||0)>0?'border-emerald-300 bg-emerald-50':'bg-white')+'"><b class="text-xs">'+x.icon+' '+x.name+'</b><div class="text-[10px] text-slate-600">보유 '+(stock[x.name]||0)+'개 · '+formatKRW(x.price)+'</div>(group.type==='garden'?'<span class="mt-2 block rounded-lg bg-emerald-100 py-1.5 text-center text-[10px] font-black text-emerald-800">텃밭 수확물</span>':'<button onclick="buySpecialFoodIngredient(\''+x.name+'\',1)" class="mt-2 w-full rounded-lg bg-emerald-600 text-white py-1.5 text-[10px] font-bold">재료 구매</button>')</div>').join('')+'</div>'+
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+recipes.map(r=>{
