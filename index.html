@@ -4006,13 +4006,6 @@
       if(!quick){showToast(recipe.icon+' '+recipe.name+' 완성!','emerald');renderCookingSubContent();}
       return dish;
     }
-    function sellSpecialFoodInStore(idx){
-      if(!ensureStoreIsOpen())return;const dish=(currentUser.specialDishes||[])[idx];if(!dish)return;
-      const allowed=dish.type==='pizza'?'피자 가게':dish.type==='chicken'?'치킨 가게':'햄버거 가게';if(currentUser.store.category!==allowed){showToast(allowed+'에서만 판매할 수 있습니다.','amber');return;}
-      const price=Math.max(1000,Math.floor(Number(document.getElementById('special-food-price-'+idx)?.value)||dish.sellPrice));
-      currentUser.specialDishes.splice(idx,1);recordStoreRevenue(price,dish.name+' 판매');renderStoreView();
-    }
-
     function renderSpecialFoodKitchenPanel(u) {
       if(!u.specialFoodStock||typeof u.specialFoodStock!=='object')u.specialFoodStock={};
       const stock=u.specialFoodStock;
