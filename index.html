@@ -1966,16 +1966,18 @@
     const COOKING_TOOLS = [
       { id: 'pan_grill', tool: '후라이팬', action: '굽기', icon: '🍳', color: 'sky' },
       { id: 'pan_fry', tool: '후라이팬', action: '볶기', icon: '🥘', color: 'emerald' },
-      { id: 'oven_bake', tool: '오븐', action: '오븐 굽기', icon: '♨️', color: 'amber' },
-      { id: 'oven_cake', tool: '오븐', action: '케이크 만들기', icon: '🎂', color: 'pink' },
-      { id: 'board_cut', tool: '도마', action: '썰기', icon: '🔪', color: 'teal' },
-      { id: 'board_sushi', tool: '초밥 만들기', action: '조리', icon: '🍣', color: 'rose' },
-      { id: 'bowl_mix', tool: '볼', action: '무치기', icon: '🥣', color: 'indigo' },
-      { id: 'bowl_bibim', tool: '볼', action: '비비기', icon: '🍚', color: 'amber' },
-      { id: 'blender_grind', tool: '믹서', action: '갈기', icon: '🥤', color: 'cyan' },
+      { id: 'board_cut', tool: '도마', action: '썰기·손질하기', icon: '🔪', color: 'teal' },
+      { id: 'board_sushi', tool: '도마', action: '뭉치기', icon: '🍣', color: 'rose' },
       { id: 'pot_boil', tool: '냄비', action: '끓이기', icon: '🍲', color: 'orange' },
-      { id: 'pot_steam', tool: '찜기/냄비', action: '찌기', icon: '♨️', color: 'teal' },
-      { id: 'pot_simmer', tool: '냄비', action: '삶기', icon: '🥘', color: 'violet' }
+      { id: 'pot_steam', tool: '냄비', action: '찌기', icon: '♨️', color: 'teal' },
+      { id: 'pot_simmer', tool: '냄비', action: '삶기', icon: '🥘', color: 'violet' },
+      { id: 'oven_bake', tool: '오븐', action: '굽기', icon: '♨️', color: 'amber' }
+    ];
+    const COOKING_TOOL_GROUPS = [
+      { id: 'pan', name: '후라이팬', icon: '🍳', tools: ['pan_grill','pan_fry'] },
+      { id: 'board', name: '도마', icon: '🔪', tools: ['board_cut','board_sushi'] },
+      { id: 'pot', name: '냄비', icon: '🍲', tools: ['pot_boil','pot_steam','pot_simmer'] },
+      { id: 'oven', name: '오븐', icon: '♨️', tools: ['oven_bake'] }
     ];
 
     const RECIPES = [];
@@ -1987,15 +1989,15 @@
         { name: '해산물 듬뿍 김치볶음밥', toolId: 'pan_fry', icon: '🥘', ings: ['쌀', '새우', '오징어', '달걀', '대파'], sell: 52000 },
         { name: '간편 즉석밥 달걀간장밥', toolId: 'pan_fry', icon: '🍚', ings: ['즉석밥', '달걀', '간장', '참기름', '김'], sell: 36000 },
         { name: '고소한 버터 간장밥', toolId: 'pan_fry', icon: '🍚', ings: ['흰쌀밥', '버터', '간장', '달걀'], sell: 39000 },
-        { name: '건강한 현미 채소밥', toolId: 'bowl_mix', icon: '🥗', ings: ['현미밥', '당근', '시금치', '표고버섯', '참기름'], sell: 48000 },
-        { name: '오색 잡곡 영양밥', toolId: 'bowl_mix', icon: '🍚', ings: ['잡곡밥', '검은콩', '병아리콩', '옥수수', '참기름'], sell: 52000 },
+        { name: '건강한 현미 채소밥', toolId: 'board_cut', icon: '🥗', ings: ['현미밥', '당근', '시금치', '표고버섯', '참기름'], sell: 48000 },
+        { name: '오색 잡곡 영양밥', toolId: 'board_cut', icon: '🍚', ings: ['잡곡밥', '검은콩', '병아리콩', '옥수수', '참기름'], sell: 52000 },
         { name: '매콤 제육 덮밥', toolId: 'pan_fry', icon: '🍛', ings: ['흰쌀밥', '돼지고기', '양파', '고추장', '대파'], sell: 59000 },
         { name: '소불고기 덮밥', toolId: 'pan_fry', icon: '🍛', ings: ['흰쌀밥', '소고기', '양파', '간장', '설탕'], sell: 68000 },
-        { name: '참치마요 즉석밥', toolId: 'bowl_mix', icon: '🍚', ings: ['즉석밥', '참치', '마요네즈', '김', '깨'], sell: 46000 },
+        { name: '참치마요 즉석밥', toolId: 'board_cut', icon: '🍚', ings: ['즉석밥', '참치', '마요네즈', '김', '깨'], sell: 46000 },
         { name: '김치 치즈 볶음밥', toolId: 'pan_fry', icon: '🥘', ings: ['볶음밥용 밥', '김치', '베이컨', '모짜렐라치즈', '대파'], sell: 57000 },
         { name: '흑미 버섯 솥밥', toolId: 'pan_fry', icon: '🍄', ings: ['흑미밥', '표고버섯', '새송이버섯', '간장', '참기름'], sell: 61000 },
-        { name: '보리밥 강된장 비빔밥', toolId: 'bowl_mix', icon: '🥬', ings: ['보리밥', '된장', '애호박', '시금치', '참기름'], sell: 54000 },
-        { name: '귀리밥 닭가슴살 건강볼', toolId: 'bowl_mix', icon: '🥣', ings: ['귀리밥', '닭가슴살', '아보카도', '방울토마토', '올리브오일'], sell: 63000 },
+        { name: '보리밥 강된장 비빔밥', toolId: 'board_cut', icon: '🥬', ings: ['보리밥', '된장', '애호박', '시금치', '참기름'], sell: 54000 },
+        { name: '귀리밥 닭가슴살 건강볼', toolId: 'board_cut', icon: '🥣', ings: ['귀리밥', '닭가슴살', '아보카도', '방울토마토', '올리브오일'], sell: 63000 },
         { name: '곤약밥 새우 볶음밥', toolId: 'pan_fry', icon: '🦐', ings: ['곤약밥', '새우', '달걀', '당근', '대파'], sell: 56000 },
         { name: '소고기 야채 굴소스 볶음', toolId: 'pan_fry', icon: '🍲', ings: ['소고기', '양파', '파프리카', '굴소스'], sell: 64000 },
         { name: '트러플 크림 파스타', toolId: 'pan_fry', icon: '🍝', ings: ['스파게티면', '생크림', '트러플', '파마산치즈'], sell: 120000 },
@@ -2003,22 +2005,22 @@
         { name: '통 랍스터 치즈 오븐구이', toolId: 'oven_bake', icon: '🦞', ings: ['랍스터', '모짜렐라치즈', '버터', '마늘'], sell: 240000 },
         { name: '바삭 크루아상 베이크', toolId: 'oven_bake', icon: '🥐', ings: ['강력분', '무염버터', '우유', '설탕'], sell: 38000 },
         { name: '페퍼로니 콤비네이션 피자', toolId: 'oven_bake', icon: '🍕', ings: ['밀가루', '토마토', '모짜렐라치즈', '살라미'], sell: 75000 },
-        { name: '로열 딸기 생크림 케이크', toolId: 'oven_cake', icon: '🎂', ings: ['박력분', '달걀', '생크림', '딸기', '설탕'], sell: 115000 },
-        { name: '벨기에 다크 초콜릿 케이크', toolId: 'oven_cake', icon: '🍫', ings: ['박력분', '다크초콜릿', '버터', '달걀', '코코아파우더'], sell: 125000 },
-        { name: '제주 말차 티라미수 케이크', toolId: 'oven_cake', icon: '🍵', ings: ['박력분', '말차가루', '크림치즈', '생크림', '설탕'], sell: 130000 },
-        { name: '티라미수 마스카포네 케이크', toolId: 'oven_cake', icon: '🍰', ings: ['박력분', '마스카포네치즈', '코코아파우더', '생크림', '달걀'], sell: 148000 },
+        { name: '로열 딸기 생크림 케이크', toolId: 'oven_bake', icon: '🎂', ings: ['박력분', '달걀', '생크림', '딸기', '설탕'], sell: 115000 },
+        { name: '벨기에 다크 초콜릿 케이크', toolId: 'oven_bake', icon: '🍫', ings: ['박력분', '다크초콜릿', '버터', '달걀', '코코아파우더'], sell: 125000 },
+        { name: '제주 말차 티라미수 케이크', toolId: 'oven_bake', icon: '🍵', ings: ['박력분', '말차가루', '크림치즈', '생크림', '설탕'], sell: 130000 },
+        { name: '티라미수 마스카포네 케이크', toolId: 'oven_bake', icon: '🍰', ings: ['박력분', '마스카포네치즈', '코코아파우더', '생크림', '달걀'], sell: 148000 },
         { name: '프리미엄 모둠 사시미 플래터', toolId: 'board_cut', icon: '🐟', ings: ['광어', '연어', '참치', '와사비', '무'], sell: 160000 },
         { name: '신선 과일 타워 카빙', toolId: 'board_cut', icon: '🍉', ings: ['수박', '멜론', '샤인머스캣', '파인애플'], sell: 65000 },
         { name: '특선 생연어 초밥 세트', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '연어', '단촛물', '와사비'], sell: 78000 },
         { name: '참치 대뱃살 황제 초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '참치', '단촛물', '김', '와사비'], sell: 140000 },
         { name: '장어 데리야끼 초밥', toolId: 'board_sushi', icon: '🍱', ings: ['쌀', '장어', '간장', '설탕', '깨'], sell: 98000 },
         { name: '캐비어 광어 지느러미 초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '광어', '성게알', '단촛물', '와사비'], sell: 185000 },
-        { name: '아보카도 리코타 샐러드 볼', toolId: 'bowl_mix', icon: '🥗', ings: ['아보카도', '리코타치즈', '방울토마토', '올리브오일'], sell: 55000 },
-        { name: '에메랄드 특제 비빔밥', toolId: 'bowl_mix', icon: '🍚', ings: ['쌀', '소고기', '시금치', '당근', '고추장', '참기름'], sell: 58000 },
-        { name: '리얼 망고 코코넛 스무디', toolId: 'blender_grind', icon: '🥭', ings: ['망고', '코코넛', '우유', '꿀'], sell: 36000 },
-        { name: '딸기 바나나 단백질 쉐이크', toolId: 'blender_grind', icon: '🍓', ings: ['딸기', '바나나', '우유', '그릭요거트'], sell: 34000 },
+        { name: '아보카도 리코타 샐러드 볼', toolId: 'board_cut', icon: '🥗', ings: ['아보카도', '리코타치즈', '방울토마토', '올리브오일'], sell: 55000 },
+        { name: '에메랄드 특제 비빔밥', toolId: 'board_cut', icon: '🍚', ings: ['쌀', '소고기', '시금치', '당근', '고추장', '참기름'], sell: 58000 },
+        { name: '리얼 망고 코코넛 스무디', toolId: 'board_cut', icon: '🥭', ings: ['망고', '코코넛', '우유', '꿀'], sell: 36000 },
+        { name: '딸기 바나나 단백질 쉐이크', toolId: 'board_cut', icon: '🍓', ings: ['딸기', '바나나', '우유', '그릭요거트'], sell: 34000 },
         { name: '푸아그라 블랙트러플 안심구이', toolId: 'pan_grill', icon: '👑', ings: ['한우안심', '푸아그라', '블랙트러플', '버터'], sell: 380000 },
-        { name: '금박 피스타치오 로열 케이크', toolId: 'oven_cake', icon: '🎂', ings: ['박력분', '피스타치오페이스트', '금박가루', '생크림'], sell: 320000 },
+        { name: '금박 피스타치오 로열 케이크', toolId: 'oven_bake', icon: '🎂', ings: ['박력분', '피스타치오페이스트', '금박가루', '생크림'], sell: 320000 },
         { name: '캐비어 우니 랍스터 롤초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '랍스터', '캐비어', '성게알', '김'], sell: 360000 },
         { name: '명란 크림 페투치네', toolId: 'pan_fry', icon: '🍝', ings: ['페투치네면', '명란젓', '생크림', '파마산치즈'], sell: 92000 },
         { name: '매콤 해물 짬뽕 볶음면', toolId: 'pan_fry', icon: '🍜', ings: ['중화면', '오징어', '홍합', '청양고추', '고추기름'], sell: 87000 },
@@ -2029,25 +2031,29 @@
         { name: '치즈 폭탄 등갈비 오븐구이', toolId: 'oven_bake', icon: '🍖', ings: ['등갈비', '모짜렐라치즈', '돈까스소스', '마늘'], sell: 128000 },
         { name: '바질 토마토 라자냐', toolId: 'oven_bake', icon: '🍝', ings: ['라자냐', '토마토소스', '모짜렐라치즈', '바질'], sell: 94000 },
         { name: '고르곤졸라 꿀 피자', toolId: 'oven_bake', icon: '🍕', ings: ['밀가루', '고르곤졸라치즈', '꿀', '호두'], sell: 88000 },
-        { name: '블루베리 레몬 타르트', toolId: 'oven_cake', icon: '🫐', ings: ['박력분', '블루베리', '레몬커드', '버터'], sell: 84000 },
-        { name: '피스타치오 마카롱 타워', toolId: 'oven_cake', icon: '🍬', ings: ['아몬드가루', '피스타치오페이스트', '슈가파우더', '달걀'], sell: 155000 },
-        { name: '얼그레이 복숭아 무스', toolId: 'oven_cake', icon: '🍑', ings: ['얼그레이찻잎', '복숭아', '생크림', '젤라틴'], sell: 132000 },
+        { name: '블루베리 레몬 타르트', toolId: 'oven_bake', icon: '🫐', ings: ['박력분', '블루베리', '레몬커드', '버터'], sell: 84000 },
+        { name: '피스타치오 마카롱 타워', toolId: 'oven_bake', icon: '🍬', ings: ['아몬드가루', '피스타치오페이스트', '슈가파우더', '달걀'], sell: 155000 },
+        { name: '얼그레이 복숭아 무스', toolId: 'oven_bake', icon: '🍑', ings: ['얼그레이찻잎', '복숭아', '생크림', '젤라틴'], sell: 132000 },
         { name: '바닐라 크림 베이글', toolId: 'oven_bake', icon: '🥯', ings: ['베이글', '크림치즈', '바닐라빈', '슈가파우더'], sell: 49000 },
         { name: '한우 타다키 카르파초', toolId: 'board_cut', icon: '🥩', ings: ['한우등심', '루꼴라', '레몬즙', '파마산치즈'], sell: 118000 },
         { name: '문어 루꼴라 샐러드', toolId: 'board_cut', icon: '🐙', ings: ['문어', '루꼴라', '방울토마토', '발사믹식초'], sell: 79000 },
         { name: '꽃게살 아보카도 초밥', toolId: 'board_sushi', icon: '🦀', ings: ['쌀', '꽃게', '아보카도', '단촛물'], sell: 108000 },
         { name: '날치알 유부 초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '날치알', '유부', '단촛물'], sell: 72000 },
-        { name: '페타치즈 그릭 샐러드', toolId: 'bowl_mix', icon: '🥗', ings: ['페타치즈', '오이', '토마토', '올리브오일'], sell: 56000 },
-        { name: '케일 퀴노아 파워볼', toolId: 'bowl_mix', icon: '🥬', ings: ['케일', '퀴노아', '아보카도', '레몬즙'], sell: 62000 },
-        { name: '망고 패션프루트 에이드', toolId: 'blender_grind', icon: '🥭', ings: ['망고', '패션프루트', '레몬즙', '꿀'], sell: 42000 },
-        { name: '블랙베리 바나나 스무디', toolId: 'blender_grind', icon: '🫐', ings: ['블랙베리', '바나나', '코코넛밀크', '꿀'], sell: 39000 },
+        { name: '새우 초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '새우', '단촛물', '와사비'], sell: 76000 },
+        { name: '계란 초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '달걀', '김', '단촛물'], sell: 52000 },
+        { name: '오이 유부 초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '유부', '오이', '단촛물'], sell: 58000 },
+        { name: '연어 아보카도 롤스시', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '연어', '아보카도', '김', '단촛물'], sell: 92000 },
+        { name: '페타치즈 그릭 샐러드', toolId: 'board_cut', icon: '🥗', ings: ['페타치즈', '오이', '토마토', '올리브오일'], sell: 56000 },
+        { name: '케일 퀴노아 파워볼', toolId: 'board_cut', icon: '🥬', ings: ['케일', '퀴노아', '아보카도', '레몬즙'], sell: 62000 },
+        { name: '망고 패션프루트 에이드', toolId: 'board_cut', icon: '🥭', ings: ['망고', '패션프루트', '레몬즙', '꿀'], sell: 42000 },
+        { name: '블랙베리 바나나 스무디', toolId: 'board_cut', icon: '🫐', ings: ['블랙베리', '바나나', '코코넛밀크', '꿀'], sell: 39000 },
         { name: '대게살 크림 고로케', toolId: 'pan_fry', icon: '🦀', ings: ['대게', '감자', '빵가루', '버터'], sell: 98000 },
         { name: '닭안심 바질 크림볶음', toolId: 'pan_fry', icon: '🍗', ings: ['닭안심', '바질', '생크림', '마늘'], sell: 74000 },
         { name: '유자 꿀 글레이즈 연어', toolId: 'pan_grill', icon: '🐟', ings: ['연어', '유자', '꿀', '간장'], sell: 96000 },
-        { name: '코코넛 망고 판나코타', toolId: 'oven_cake', icon: '🥥', ings: ['코코넛밀크', '망고퓨레', '젤라틴', '생크림'], sell: 88000 },
+        { name: '코코넛 망고 판나코타', toolId: 'oven_bake', icon: '🥥', ings: ['코코넛밀크', '망고퓨레', '젤라틴', '생크림'], sell: 88000 },
         { name: '매콤 꽃게 커리', toolId: 'pan_fry', icon: '🦀', ings: ['꽃게', '그린커리페이스트', '코코넛밀크', '양파'], sell: 116000 },
         { name: '훈연 오리 루꼴라 샌드위치', toolId: 'board_cut', icon: '🥪', ings: ['훈제오리', '바게트', '루꼴라', '머스타드'], sell: 68000 },
-        { name: '고구마 무스 컵케이크', toolId: 'oven_cake', icon: '🧁', ings: ['박력분', '고구마무스', '달걀', '생크림'], sell: 65000 },
+        { name: '고구마 무스 컵케이크', toolId: 'oven_bake', icon: '🧁', ings: ['박력분', '고구마무스', '달걀', '생크림'], sell: 65000 },
         { name: '대구살 타코 플래터', toolId: 'board_cut', icon: '🌮', ings: ['대구살', '또띠아', '양배추', '스위트칠리소스'], sell: 78000 }
 ,
         { name: '얼큰 소고기 무국', toolId: 'pot_boil', icon: '🍲', ings: ['양지머리', '무', '대파', '마늘', '소금', '후추'], sell: 52000 },
@@ -3697,20 +3703,20 @@
               `}
             </div>
 
-            <!-- Step 1: Select Tool -->
-            <div class="glass-card rounded-3xl p-4">
-              <div class="text-xs font-extrabold text-sky-900 mb-2.5">1단계: 조리 기구 및 조리법 선택</div>
+            <!-- Step 1: Choose one of four kitchen stations, then choose its action -->
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+              <div class="text-xs font-extrabold text-sky-900">1단계: 조리 도구 선택</div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                ${COOKING_TOOLS.map(t => `
-                  <button onclick="selectCookingTool('${t.id}')"
-                    class="p-3 rounded-2xl border text-left transition flex items-center gap-2.5 ${selectedToolId === t.id ? 'bg-gradient-to-r from-sky-500 to-emerald-500 text-white border-transparent shadow-md' : 'bg-white border-sky-100 hover:bg-sky-50 text-slate-700'}">
-                    <span class="text-2xl">${t.icon}</span>
-                    <div>
-                      <div class="text-[11px] font-bold opacity-85">${t.tool}</div>
-                      <div class="text-xs sm:text-sm font-black">${t.action}</div>
-                    </div>
-                  </button>
-                `).join('')}
+                ${COOKING_TOOL_GROUPS.map(g => {
+                  const active = g.tools.includes(selectedToolId);
+                  return `<button onclick="selectCookingTool('${g.tools[0]}')" class="p-3 rounded-2xl border text-center ${active ? 'bg-gradient-to-r from-sky-500 to-emerald-500 text-white border-transparent shadow-md' : 'bg-white border-sky-100 text-slate-700'}"><span class="text-2xl">${g.icon}</span><div class="text-sm font-black mt-1">${g.name}</div></button>`;
+                }).join('')}
+              </div>
+              <div class="rounded-2xl bg-slate-50 p-3">
+                <div class="text-[11px] font-extrabold text-slate-600 mb-2">2단계: ${COOKING_TOOLS.find(t=>t.id===selectedToolId)?.tool || '조리'} 세부 도구·조리법</div>
+                <div class="flex flex-wrap gap-2">
+                  ${COOKING_TOOLS.filter(t => COOKING_TOOL_GROUPS.find(g=>g.tools.includes(selectedToolId))?.tools.includes(t.id)).map(t => `<button onclick="selectCookingTool('${t.id}')" class="px-3 py-2 rounded-xl text-xs font-black border ${selectedToolId===t.id?'bg-emerald-600 text-white border-emerald-600':'bg-white text-slate-700 border-slate-200'}">${t.icon} ${t.action}</button>`).join('')}
+                </div>
               </div>
             </div>
 
