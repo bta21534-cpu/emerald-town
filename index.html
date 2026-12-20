@@ -595,7 +595,7 @@
           <div class="et-input-shell"><span class="et-input-icon">▣</span><input id="auth-password" type="password" required maxlength="24" placeholder="비밀번호를 입력하세요" autocomplete="current-password" /></div>
           <p class="et-hint">처음 방문하셨다면 입력한 닉네임과 비밀번호로 계정이 만들어집니다.</p>
         </div>
-        <button type="submit" class="et-start-button"><span class="et-start-symbol">▶</span><span>게임 시작</span><span class="et-start-arrow">⟶</span></button>
+        <button type="button" onclick="handleAuthSubmit()" class="et-start-button"><span class="et-start-symbol">▶</span><span>게임 시작</span><span class="et-start-arrow">⟶</span></button>
         <div id="login-status" role="status" aria-live="polite" class="hidden et-status"></div>
       </form>
 
@@ -1656,7 +1656,7 @@
     }
 
     async function handleAuthSubmit(e) {
-      e.preventDefault();
+      if (e && typeof e.preventDefault === "function") e.preventDefault();
       const form = document.getElementById('login-form');
       const submitButton = form?.querySelector('button[type="submit"]');
       const nickname = document.getElementById('auth-nickname').value.trim();
@@ -9795,64 +9795,7 @@ const STUDENT_QUIZ_BANK=[
       return false;
     });
 
-    // emerald-login-submit-guard-v3: capture login submits at document level.
-    // This remains effective even if a form-level listener is replaced by another script.
-    (() => {
-      if (document.documentElement.dataset.etLoginCaptureBound === '1') return;
-      document.documentElement.dataset.etLoginCaptureBound = '1';
-      document.addEventListener('submit', (event) => {
-        const form = event.target;
-        if (!form || form.id !== 'login-form') return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        if (form.dataset.loginBusy === '1') return;
-        form.dataset.loginBusy = '1';
-        const status = document.getElementById('login-status');
-        const submitButton = form.querySelector('button[type="submit"]');
-        if (status) {
-          status.classList.remove('hidden');
-          status.textContent = '로그인 요청을 접수했습니다. 인증 서버에 연결하고 있습니다…';
-          status.setAttribute('aria-live', 'assertive');
-        }
-        window.__etLoginAttemptAt = Date.now();
-        try {
-          Promise.resolve(handleAuthSubmit(event))
-            .catch((error) => {
-              console.error('Login capture handler caught an unexpected error:', error);
-              if (status) {
-                status.classList.remove('hidden');
-                status.textContent = '로그인 처리 오류: ' + (error?.message || String(error || '알 수 없는 오류'));
-              }
-              if (submitButton) submitButton.disabled = false;
-            })
-            .finally(() => { form.dataset.loginBusy = '0'; });
-        } catch (error) {
-          console.error('Login capture handler failed synchronously:', error);
-          if (status) {
-            status.classList.remove('hidden');
-            status.textContent = '로그인 실행 오류: ' + (error?.message || String(error || '알 수 없는 오류'));
-          }
-          if (submitButton) submitButton.disabled = false;
-          form.dataset.loginBusy = '0';
-        }
-      }, true);
-    })();
 
-    window.addEventListener('error', (event) => {
-      if (!window.__etLoginAttemptAt || Date.now() - window.__etLoginAttemptAt > 30000) return;
-      const status = document.getElementById('login-status');
-      if (status && !status.classList.contains('hidden')) {
-        status.textContent = '로그인 중 브라우저 오류: ' + (event.message || '스크립트 실행 오류');
-      }
-    });
-    window.addEventListener('unhandledrejection', (event) => {
-      if (!window.__etLoginAttemptAt || Date.now() - window.__etLoginAttemptAt > 30000) return;
-      const status = document.getElementById('login-status');
-      if (status && !status.classList.contains('hidden')) {
-        const reason = event.reason;
-        status.textContent = '로그인 중 비동기 오류: ' + (reason?.message || String(reason || '알 수 없는 오류'));
-      }
-    });
   </script>
 </body>
 </html>
