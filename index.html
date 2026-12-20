@@ -729,6 +729,7 @@
             <i class="fa-solid fa-hammer text-sm sm:text-base mb-0.5"></i>
             <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">가구 제작</span>
           </button>
+          <button id="admin-nav-btn" onclick="switchMainTab('admin')" data-tab="admin" class="nav-btn hidden flex-1 min-w-[50px] flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-amber-700 hover:bg-amber-50 transition"><i class="fa-solid fa-crown text-sm sm:text-base mb-0.5"></i><span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">관리자</span></button>
           <button onclick="switchMainTab('ranking')" data-tab="ranking" class="nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition">
             <i class="fa-solid fa-house-signal text-sm sm:text-base mb-0.5"></i>
             <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">메인</span>
@@ -2882,7 +2883,9 @@
           button.disabled = true;
           button.setAttribute('aria-busy', 'true');
           try {
-            if (action === 'bulk-error-reward') {
+            if (action === 'bulk-custom-gold') {
+              await adminGrantCustomGoldToAll();
+            } else if (action === 'bulk-error-reward') {
               await adminGrantErrorCheckRewardToAll();
             } else if (action === 'bulk-welcome-bonus') {
               await adminGrantWelcomeBonusToAll();
@@ -2968,6 +2971,14 @@
               <button type="button" data-admin-action="bulk-error-reward" ${adminUsersSyncStatus!=='synced'||!db||!fbUser||serverMembers.filter(m=>!m.townUpdateReward_20261219At).length===0?'disabled':''} class="px-4 py-3 rounded-xl bg-amber-600 text-white text-xs font-black disabled:opacity-40">전 회원에게 200만원 지급</button>
             </div>
             <p class="text-[11px] text-slate-600">관리자 계정으로 한 번 실행하면 현재 서버에서 확인된 기존 회원에게만 지급됩니다. 오프라인 회원도 서버 회원 목록에 포함되며, 소유 정보가 확인되지 않는 계정은 안전을 위해 제외됩니다.</p>
+          </section>
+          <section class="glass-card rounded-3xl p-4 sm:p-5 border-2 border-violet-300 bg-violet-50/70 space-y-3">
+            <div><h3 class="font-black text-violet-950">💰 전체 회원 골드 지급</h3><p class="text-xs text-violet-800 mt-1">관리자가 지정한 금액을 현재 서버에서 확인된 모든 회원에게 지급합니다.</p></div>
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+              <label class="text-xs font-bold text-slate-700">회원 1명당 지급 골드<input id="admin-bulk-gold-amount" type="number" min="1" max="1000000000000" step="1" value="1000000" class="mt-1 w-full rounded-xl border border-violet-200 bg-white p-3 text-sm"/></label>
+              <label class="text-xs font-bold text-slate-700">지급 사유<input id="admin-bulk-gold-reason" maxlength="80" value="관리자 전체 회원 지급" class="mt-1 w-full rounded-xl border border-violet-200 bg-white p-3 text-sm"/></label>
+              <button type="button" data-admin-action="bulk-custom-gold" class="self-end px-5 py-3 rounded-xl bg-violet-700 text-white text-xs font-black">전체 회원에게 지급</button>
+            </div><p id="admin-bulk-gold-status" class="text-[11px] text-slate-600">지급 전 서버 동기화 상태를 확인합니다.</p>
           </section>
           <section class="glass-card rounded-3xl p-4 sm:p-5 border border-emerald-200 bg-emerald-50/60 space-y-3">
             <div><h3 class="font-black text-emerald-950">📣 메인 광장 공식 공지 작성</h3><p class="text-xs text-emerald-800 mt-1">이곳에 등록한 글만 메인 광장 광고 배너에 표시됩니다.</p></div>
@@ -3296,6 +3307,33 @@
         const hint = code.includes('permission-denied') ? ' Firestore 규칙의 관리자 UID/이메일 및 players/town_feed 경로를 확인해야 합니다.' : '';
         fail('골드 지급 실패: ' + detail + hint, code);
       }
+    }
+
+
+    async function adminGrantCustomGoldToAll() {
+      if(!requireVerifiedAdminSession())return;
+      if(!db||!fbUser||adminUsersSyncStatus!=='synced'||typeof runTransaction!=='function'){showToast('전체 회원 서버 동기화가 완료된 뒤 다시 시도해 주세요.','rose');return;}
+      const amount=Number(document.getElementById('admin-bulk-gold-amount')?.value);
+      const reason=String(document.getElementById('admin-bulk-gold-reason')?.value||'관리자 전체 회원 지급').trim().slice(0,80)||'관리자 전체 회원 지급';
+      if(!Number.isSafeInteger(amount)||amount<1||amount>1000000000000){showToast('1 이상 1조 이하의 정수를 입력해 주세요.','amber');return;}
+      const members=Object.values({...allServerUsersMap,[currentUser.nickname]:currentUser}).filter(m=>m&&m.nickname&&m.ownerUid&&m.authEmail);
+      if(!members.length){showToast('지급할 서버 회원을 찾지 못했습니다.','rose');return;}
+      if(!window.confirm('서버 회원 '+members.length+'명에게 각각 '+formatKRW(amount)+'을 지급합니다. 총액 '+formatKRW(amount*members.length)+' / 사유: '+reason+' 진행할까요?'))return;
+      const status=document.getElementById('admin-bulk-gold-status');if(status)status.textContent='전체 회원 지급 처리 중…';
+      let paid=0;const failed=[];
+      for(const member of members){try{
+        const result=await runTransaction(db,async transaction=>{
+          const ref=getPlayerDocRef(member.nickname),snap=await transaction.get(ref);if(!snap.exists())throw new Error('회원 문서를 찾을 수 없습니다.');
+          const live=snap.data();if(live.ownerUid!==member.ownerUid||live.authEmail!==member.authEmail)throw new Error('계정 소유 정보가 일치하지 않습니다.');
+          const gold=Math.max(0,Math.floor(Number(live.gold)||0));if(!Number.isSafeInteger(gold)||gold+amount>Number.MAX_SAFE_INTEGER)throw new Error('골드 금액 범위를 초과했습니다.');
+          const now=Date.now(),nextGold=gold+amount;transaction.update(ref,{gold:nextGold,lastAdminGoldGrantAt:now,lastAdminGoldGrantAmount:amount,lastAdminGoldGrantReason:reason});
+          return {...live,gold:nextGold,lastAdminGoldGrantAt:now,lastAdminGoldGrantAmount:amount,lastAdminGoldGrantReason:reason};
+        });allServerUsersMap[member.nickname]=result;if(member.nickname===currentUser.nickname)currentUser=result;paid++;
+      }catch(e){failed.push(member.nickname+' ('+(e?.code||e?.message||'저장 실패')+')');}}
+      saveLocalUsers(allServerUsersMap);updateTopHeader();
+      if(paid)await pushTownActivity('gold_grant','💰','관리자 <strong>'+escapeProfileText(currentUser.nickname)+'</strong>님이 전체 회원 '+paid+'명에게 1인당 <strong>'+formatKRW(amount)+'</strong>을 지급했습니다. 사유: '+escapeProfileText(reason));
+      const summary='지급 '+paid+'명 · 실패 '+failed.length+'명';if(status)status.textContent=summary+(failed.length?' · 실패 회원은 콘솔 확인':' · 완료');
+      showToast('전체 회원 골드 지급 완료: '+summary,failed.length?'amber':'emerald');if(failed.length)console.warn('Bulk gold grant failures:',failed);if(activeTab==='admin')renderAdminView();
     }
 
     async function adminGrantWelcomeBonusToAll() {
@@ -8244,7 +8282,7 @@ const STUDENT_QUIZ_BANK=[
       '</div>';
     }
     function startUniversityQuiz(){if(!currentUser)return;universityQuizResult=null;const p=getUniversityQuizProgress();if(p.count>=25)return showToast('대학 입시 퀴즈 25회를 모두 완료했습니다.','amber');const used=currentUser.universityQuizUsedDate===p.date&&Array.isArray(currentUser.universityQuizUsed)?currentUser.universityQuizUsed:[];const available=UNIVERSITY_QUIZ_BANK.map((q,i)=>i).filter(i=>!used.includes(i));if(!available.length)return showToast('오늘 출제할 새로운 문제가 없습니다. 내일 다시 도전해 주세요.','amber');if(!consumeStamina(5,'에메랄 대학 퀴즈'))return;const idx=available[Math.floor(Math.random()*available.length)];currentUser.universityQuizDate=p.date;currentUser.universityQuizCount=p.count+1;currentUser.universityQuizUsedDate=p.date;currentUser.universityQuizUsed=used.concat([idx]);if(currentUser.universityQuizRewardsDate!==p.date){currentUser.universityQuizRewardsDate=p.date;currentUser.universityQuizRewardValues=[];}const rewardUsed=Array.isArray(currentUser.universityQuizRewardValues)?currentUser.universityQuizRewardValues:[];let rewardPool=Array.from({length:89},(_,n)=>20000+n*10000).filter(v=>!rewardUsed.includes(v));if(!rewardPool.length)rewardPool=Array.from({length:89},(_,n)=>20000+n*10000);const reward=rewardPool[Math.floor(Math.random()*rewardPool.length)];currentUser.universityQuizRewardValues=rewardUsed.concat([reward]);activeUniversityQuiz={q:UNIVERSITY_QUIZ_BANK[idx],reward};saveCurrentUser();renderUniversityView();}
-    async function submitUniversityQuiz(i){if(!activeUniversityQuiz)return;const attempt=activeUniversityQuiz;const q=attempt.q;activeUniversityQuiz=null;if(q.type==='story'){const outcome=q.outcomes[Number(i)];if(outcome){const min=Number(outcome.min)||0,max=Number(outcome.max)||0;const reward=min===max?min:Math.floor(Math.random()*(max-min+1))+min;universityQuizResult={success:reward>0,title:reward>0?'선택 결과':'아무 일도 없었다',message:reward>0?outcome.text:'아무 일도 없었다.',reward};if(reward>0){const boostedReward=reward*2;universityQuizResult.reward=boostedReward;addGold(boostedReward,'에메랄 대학 상황형 퀴즈 보상');if(boostedReward>=500000)await pushTownActivity('university_quiz_reward','🎓','<strong>'+escapeProfileText(currentUser.nickname)+'</strong>님이 에메랄 대학 퀴즈에서 <strong>'+formatKRW(boostedReward)+'</strong>을 획득했습니다! 상황: <strong>'+escapeProfileText(q.q)+'</strong>');}}}else if(Number(i)===q.c){const reward=Number(attempt.reward)||20000;universityQuizResult={success:true,title:'정답입니다!',message:'정답을 맞혀 장학금을 받았습니다.',reward};addGold(reward,'에메랄 대학 퀴즈 정답 장학금');if(reward>=500000)await pushTownActivity('university_quiz_reward','🎓','<strong>'+escapeProfileText(currentUser.nickname)+'</strong>님이 에메랄 대학 퀴즈에서 <strong>'+formatKRW(reward)+'</strong>을 획득했습니다! 맞힌 문제: <strong>'+escapeProfileText(q.q)+'</strong>');}else{universityQuizResult={success:false,title:'아무 일도 없었다',message:'아무 일도 없었다.',reward:0};}saveCurrentUser();renderUniversityView();}
+    async function submitUniversityQuiz(i){if(!activeUniversityQuiz)return;const attempt=activeUniversityQuiz;const q=attempt.q;activeUniversityQuiz=null;if(q.type==='story'){const outcome=q.outcomes[Number(i)];if(outcome){const min=Number(outcome.min)||0,max=Number(outcome.max)||0;const reward=min===max?min:Math.floor(Math.random()*(max-min+1))+min;universityQuizResult={success:reward>0,title:outcome.failed?'아무 일도 없었다':'선택 결과',message:outcome.failed?'아무 일도 없었다.':outcome.text,reward};if(reward>0){const boostedReward=reward*2;universityQuizResult.reward=boostedReward;addGold(boostedReward,'에메랄 대학 상황형 퀴즈 보상');if(boostedReward>=500000)await pushTownActivity('university_quiz_reward','🎓','<strong>'+escapeProfileText(currentUser.nickname)+'</strong>님이 에메랄 대학 퀴즈에서 <strong>'+formatKRW(boostedReward)+'</strong>을 획득했습니다! 상황: <strong>'+escapeProfileText(q.q)+'</strong>');}}}else if(Number(i)===q.c){const reward=Number(attempt.reward)||20000;universityQuizResult={success:true,title:'정답입니다!',message:'정답을 맞혀 장학금을 받았습니다.',reward};addGold(reward,'에메랄 대학 퀴즈 정답 장학금');if(reward>=500000)await pushTownActivity('university_quiz_reward','🎓','<strong>'+escapeProfileText(currentUser.nickname)+'</strong>님이 에메랄 대학 퀴즈에서 <strong>'+formatKRW(reward)+'</strong>을 획득했습니다! 맞힌 문제: <strong>'+escapeProfileText(q.q)+'</strong>');}else{universityQuizResult={success:false,title:'아무 일도 없었다',message:'아무 일도 없었다.',reward:0};}saveCurrentUser();renderUniversityView();}
         let activeLobbyFloor = '3F';
 
     const FLOOR3_STORE_FOODS = [
