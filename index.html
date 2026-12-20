@@ -8236,9 +8236,9 @@ const STUDENT_QUIZ_BANK=[
     function renderCampusJobGame(){
       const g=activeCampusJob;if(!g)return;const el=document.getElementById('view-university');if(!el)return;
       const level=CAMPUS_JOB_LEVELS.find(x=>x.id===g.levelId),job=g.job,rounds=g.levelId==='easy'?3:g.levelId==='normal'?4:5;
-      const prompts={flip:['상을 어느 방향으로 힘껏 뒤집을까요?','그릇이 몰린 쪽을 피해 뒤집어 보세요.','마지막 상 뒤집기!'],cloth:['식탁보를 어느 방향으로 당길까요?','잔과 접시가 흔들리지 않게 해보세요.','마지막 식탁보 당기기!'],ramen:['라면을 어느 테이블로 전달할까요?','손님이 아닌 빈 테이블의 그릇을 노리세요.','마지막 정확도 도전!']};
-      const choices=job.game==='flip'?['왼쪽 아래로 낮게','정면으로 균형 있게','오른쪽 위로 급하게']:job.game==='cloth'?['천천히 수평으로','한 번에 곧게 당기기','비스듬히 세게 당기기']:['왼쪽 빈 테이블','가운데 빈 테이블','오른쪽 빈 테이블'];
-      g.target=job.game==='flip'?1:job.game==='cloth'?0:((g.round+1)%3);g.rounds=rounds;
+      const prompts={flip:['상을 어느 방향으로 힘껏 뒤집을까요?','그릇이 몰린 쪽을 피해 뒤집어 보세요.','마지막 상 뒤집기!'],cloth:['식탁보를 어느 방향으로 당길까요?','잔과 접시가 흔들리지 않게 해보세요.','마지막 식탁보 당기기!'],ramen:['라면을 어느 테이블로 전달할까요?','진상 손님 앞 식탁의 그릇에 라면을 정확히 전달하세요.','마지막 정확도 도전!']};
+      const choices=job.game==='flip'?['왼쪽 아래로 낮게','정면으로 균형 있게','오른쪽 위로 급하게']:job.game==='cloth'?['천천히 수평으로','한 번에 곧게 당기기','비스듬히 세게 당기기']:['왼쪽 손님 앞 식탁','가운데 손님 앞 식탁','오른쪽 손님 앞 식탁'];
+      g.target=(g.round+1)%3;g.rounds=rounds;
       el.insertAdjacentHTML('beforeend','<div id="campus-job-overlay" class="fixed inset-0 z-[120] bg-slate-950/80 p-4 flex items-center justify-center"><section class="w-full max-w-md rounded-3xl bg-white p-5 space-y-4"><div class="text-center"><div class="text-4xl">'+job.icon+'</div><h3 class="text-xl font-black">'+job.title+' · '+level.name+'</h3><p class="text-sm text-slate-600">도전 '+(g.round+1)+'/'+rounds+' · 성공 '+g.score+' · 파손 '+g.broken+'</p><p class="font-bold mt-3">'+prompts[job.game][g.round%3]+'</p></div><div class="grid gap-2">'+choices.map((v,i)=>'<button onclick="playCampusJobRound('+i+')" class="rounded-xl border-2 border-emerald-200 p-3 font-bold hover:bg-emerald-50">'+v+'</button>').join('')+'</div><button onclick="cancelCampusJob()" class="w-full text-sm text-slate-500 py-2">그만두기</button></section></div>');
     }
     function playCampusJobRound(choice){
