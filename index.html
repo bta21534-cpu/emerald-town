@@ -3904,14 +3904,15 @@
       {name:'진저비어',category:'탄산·믹서',icon:'🫚',price:4200},{name:'진저에일',category:'탄산·믹서',icon:'🫧',price:3500},{name:'레몬 소다',category:'탄산·믹서',icon:'🍋',price:3500},{name:'자몽 소다',category:'탄산·믹서',icon:'🍊',price:3800},{name:'토닉워터 라이트',category:'탄산·믹서',icon:'🫧',price:3200},{name:'드라이 토닉워터',category:'탄산·믹서',icon:'🫧',price:3600},{name:'레몬 탄산수',category:'탄산·믹서',icon:'🍋',price:3000},{name:'라임 탄산수',category:'탄산·믹서',icon:'🍈',price:3000},{name:'자몽 탄산수',category:'탄산·믹서',icon:'🍊',price:3200},{name:'콜라 제로',category:'탄산·믹서',icon:'🥤',price:2800},{name:'레몬라임 소다',category:'탄산·믹서',icon:'🥤',price:3300},{name:'크림 소다',category:'탄산·믹서',icon:'🥤',price:3800},
       {name:'오이 슬라이스',category:'가니시·기타',icon:'🥒',price:1200},{name:'자몽 슬라이스',category:'가니시·기타',icon:'🍊',price:1600},{name:'오렌지 슬라이스',category:'가니시·기타',icon:'🍊',price:1500},{name:'체리',category:'가니시·기타',icon:'🍒',price:1800},{name:'마라스키노 체리',category:'가니시·기타',icon:'🍒',price:2200},{name:'로즈마리',category:'가니시·기타',icon:'🌿',price:1800},{name:'바질',category:'가니시·기타',icon:'🌱',price:1700},{name:'타임',category:'가니시·기타',icon:'🌿',price:1700},{name:'세이지',category:'가니시·기타',icon:'🌿',price:1900},{name:'핑크 페퍼',category:'가니시·기타',icon:'🫚',price:2100},{name:'계피 스틱',category:'가니시·기타',icon:'🪵',price:1500},{name:'팔각',category:'가니시·기타',icon:'⭐',price:1700},{name:'소금 림 믹스',category:'가니시·기타',icon:'🧂',price:2000},{name:'설탕 림 믹스',category:'가니시·기타',icon:'🍬',price:1800},{name:'말린 오렌지',category:'가니시·기타',icon:'🍊',price:2200},{name:'말린 라임',category:'가니시·기타',icon:'🍈',price:2200},{name:'말린 레몬',category:'가니시·기타',icon:'🍋',price:2200},{name:'식용 꽃',category:'가니시·기타',icon:'🌸',price:3200},{name:'코코넛 크림',category:'가니시·기타',icon:'🥥',price:4500},{name:'달걀 흰자',category:'가니시·기타',icon:'🥚',price:1800}
     );
+    COCKTAIL_INGREDIENTS.push(...[]);
     const COCKTAIL_CATEGORIES=['전체','기주','리큐르','주스·시럽','탄산·믹서','가니시·기타'];
     const COCKTAIL_RECIPES=[{name:'클래식 모히토',icon:'🍃',ingredients:['화이트럼','라임 주스','설탕 시럽','탄산수','민트','얼음'],price:42000},{name:'진토닉',icon:'🍸',ingredients:['진','토닉워터','라임','얼음'],price:38000},{name:'블루 라군',icon:'🌊',ingredients:['보드카','블루 큐라소','레몬 주스','얼음'],price:45000},{name:'마가리타',icon:'🍹',ingredients:['데킬라','트리플섹','라임 주스','얼음'],price:48000},{name:'스크루드라이버',icon:'🍊',ingredients:['보드카','오렌지 주스','얼음'],price:36000},{name:'위스키 사워',icon:'🥃',ingredients:['위스키','레몬 주스','설탕 시럽','얼음'],price:47000}];
     function setSpecialIngredientCategory(cat){specialIngredientCategory=cat;renderCookingSubContent();}
     function setCocktailCategory(cat){cocktailCategory=cat;renderCookingSubContent();}
-    function buyCocktailIngredient(name){const x=COCKTAIL_INGREDIENTS.find(i=>i.name===name);if(!x)return;if(!spendGold(x.price,'칵테일 재료 구매: '+name))return;currentUser.cocktailStock[name]=(currentUser.cocktailStock[name]||0)+1;saveCurrentUser();renderCookingSubContentPreservingScroll();}
+    function buyCocktailIngredient(name){const x=COCKTAIL_INGREDIENTS.find(i=>i.name===name);if(!x||!currentUser)return;if(!currentUser.cocktailStock||typeof currentUser.cocktailStock!=='object')currentUser.cocktailStock={};if(!spendGold(x.price,'칵테일 재료 구매: '+name))return;currentUser.cocktailStock[name]=(Number(currentUser.cocktailStock[name])||0)+1;if(!currentUser.ingredients||typeof currentUser.ingredients!=='object')currentUser.ingredients={};currentUser.ingredients[name]=(Number(currentUser.ingredients[name])||0)+1;saveCurrentUser();showToast('🥃 '+name+' 1개를 재료함에 보관했어요.','emerald');renderCookingSubContentPreservingScroll();}
     function addCocktailIngredient(name){const stock=currentUser.cocktailStock[name]||0;if(cocktailMixTray.filter(x=>x===name).length>=stock){showToast('재료 재고가 부족합니다.','amber');return;}if(cocktailMixTray.length<8){cocktailMixTray.push(name);renderCookingSubContent();}}
     function removeCocktailIngredient(i){cocktailMixTray.splice(i,1);renderCookingSubContent();}
-    function makeCocktail(){if(!cocktailMixTray.length){showToast('재료를 선택해 주세요.','amber');return;}const chosen=[...new Set(cocktailMixTray)];for(const n of cocktailMixTray){if(!(currentUser.cocktailStock[n]>0)){showToast('재료 부족: '+n,'rose');return;}}const r=COCKTAIL_RECIPES.find(x=>x.ingredients.length===chosen.length&&x.ingredients.every(n=>chosen.includes(n)));const base=chosen.find(n=>['진','보드카','화이트럼','위스키','데킬라'].includes(n))||chosen[0];cocktailMixTray.forEach(n=>currentUser.cocktailStock[n]--);currentUser.cocktails=currentUser.cocktails||[];const cookingLevel=addCookingExperience();currentUser.cocktails.push({name:r?r.name:(chosen.length>=3?'나만의 ':'창작 ')+(base||'하우스')+' 칵테일',icon:'🥃',sellPrice:r?r.price:28000+chosen.length*6000,ingredients:chosen,quality:cookingLevel>=5?'perfect':'normal',qualityLabel:cookingLevel>=5?'완벽':'일반'});cocktailMixTray=[];saveCurrentUser();showToast('🥃 칵테일 완성!','emerald');renderCookingView();}
+    function makeCocktail(){if(!cocktailMixTray.length){showToast('재료를 선택해 주세요.','amber');return;}const chosen=[...new Set(cocktailMixTray)];for(const n of cocktailMixTray){if(!(currentUser.cocktailStock[n]>0)){showToast('재료 부족: '+n,'rose');return;}}const r=COCKTAIL_RECIPES.find(x=>x.ingredients.length===chosen.length&&x.ingredients.every(n=>chosen.includes(n)));const base=chosen.find(n=>['진','보드카','화이트럼','위스키','데킬라'].includes(n))||chosen[0];cocktailMixTray.forEach(n=>{currentUser.cocktailStock[n]--;if(currentUser.ingredients)currentUser.ingredients[n]=Math.max(0,(Number(currentUser.ingredients[n])||0)-1);});currentUser.cocktails=currentUser.cocktails||[];const cookingLevel=addCookingExperience();currentUser.cocktails.push({name:r?r.name:(chosen.length>=3?'나만의 ':'창작 ')+(base||'하우스')+' 칵테일',icon:'🥃',sellPrice:r?r.price:28000+chosen.length*6000,ingredients:chosen,quality:cookingLevel>=5?'perfect':'normal',qualityLabel:cookingLevel>=5?'완벽':'일반'});cocktailMixTray=[];saveCurrentUser();showToast('🥃 칵테일 완성!','emerald');renderCookingView();}
 
     const SPECIAL_FOOD_RECIPES = {
       pizza: [
@@ -4252,6 +4253,7 @@
       {name:'메이플 시럽',icon:'🍁',category:'시럽·토핑',price:4200},{name:'헤이즐넛 시럽',icon:'🌰',category:'시럽·토핑',price:3900},{name:'아몬드 시럽',icon:'🍯',category:'시럽·토핑',price:3900},{name:'코코넛 시럽',icon:'🥥',category:'시럽·토핑',price:3900},{name:'피스타치오 시럽',icon:'🍯',category:'시럽·토핑',price:4800},{name:'라벤더 시럽',icon:'🪻',category:'시럽·토핑',price:4500},{name:'장미 시럽',icon:'🌹',category:'시럽·토핑',price:4500},{name:'흑당 시럽',icon:'🍯',category:'시럽·토핑',price:3500},{name:'꿀',icon:'🍯',category:'시럽·토핑',price:3000},{name:'연유',icon:'🥫',category:'시럽·토핑',price:3200},{name:'화이트 초콜릿 소스',icon:'🍫',category:'시럽·토핑',price:4200},{name:'다크 초콜릿 소스',icon:'🍫',category:'시럽·토핑',price:4300},{name:'솔티드 카라멜 소스',icon:'🍮',category:'시럽·토핑',price:4400},{name:'쿠키 크럼블',icon:'🍪',category:'시럽·토핑',price:2800},{name:'초코칩',icon:'🍫',category:'시럽·토핑',price:2600},{name:'시나몬 파우더',icon:'🟤',category:'시럽·토핑',price:1800},{name:'코코아 파우더',icon:'🍫',category:'시럽·토핑',price:2200},{name:'말차 파우더',icon:'🍵',category:'시럽·토핑',price:5200},{name:'흑임자 페이스트',icon:'⚫',category:'시럽·토핑',price:4300},{name:'인절미 파우더',icon:'🌾',category:'시럽·토핑',price:3000},
       {name:'바나나 퓨레',icon:'🍌',category:'시럽·토핑',price:3500},{name:'딸기 퓨레',icon:'🍓',category:'시럽·토핑',price:4200},{name:'망고 퓨레',icon:'🥭',category:'시럽·토핑',price:4500},{name:'블루베리 퓨레',icon:'🫐',category:'시럽·토핑',price:4300},{name:'복숭아 퓨레',icon:'🍑',category:'시럽·토핑',price:4200},{name:'유자청',icon:'🍋',category:'시럽·토핑',price:3300},{name:'레몬 제스트',icon:'🍋',category:'시럽·토핑',price:1800},{name:'오렌지 제스트',icon:'🍊',category:'시럽·토핑',price:1800},{name:'마시멜로',icon:'🍡',category:'시럽·토핑',price:2500},{name:'머랭 토핑',icon:'☁️',category:'시럽·토핑',price:3000},{name:'바닐라 아이스크림',icon:'🍨',category:'시럽·토핑',price:4800},{name:'초콜릿 아이스크림',icon:'🍨',category:'시럽·토핑',price:4800},{name:'카라멜 팝콘 토핑',icon:'🍿',category:'시럽·토핑',price:3200},{name:'로투스 크럼블',icon:'🍪',category:'시럽·토핑',price:3000},{name:'아몬드 슬라이스',icon:'🌰',category:'시럽·토핑',price:2600},{name:'피칸 조각',icon:'🌰',category:'시럽·토핑',price:3200},{name:'코코넛 플레이크',icon:'🥥',category:'시럽·토핑',price:2500},{name:'말린 장미 꽃잎',icon:'🌹',category:'시럽·토핑',price:2900},{name:'식용 금가루',icon:'✨',category:'시럽·토핑',price:15000},{name:'소금 크림',icon:'🧂',category:'시럽·토핑',price:3500}
     );
+    BARISTA_INGREDIENTS.push(...[]);
     const BARISTA_RECIPES = [
       {id:'espresso',name:'에스프레소',icon:'☕',ingredients:{'커피 원두':1,'물':1},price:18000},
       {id:'americano',name:'아메리카노',icon:'☕',ingredients:{'커피 원두':1,'물':2},price:22000},
@@ -4269,7 +4271,9 @@
       if(!currentUser.baristaStock||typeof currentUser.baristaStock!=='object')currentUser.baristaStock={};
       const count=Math.max(1,Math.min(20,Number(qty)||1));
       if(!spendGold(item.price*count,'☕ 바리스타 재료 '+name+' '+count+'개 구매'))return;
-      currentUser.baristaStock[name]=(Number(currentUser.baristaStock[name])||0)+count;saveCurrentUser();renderCookingSubContentPreservingScroll();
+      currentUser.baristaStock[name]=(Number(currentUser.baristaStock[name])||0)+count;
+      if(!currentUser.ingredients||typeof currentUser.ingredients!=='object')currentUser.ingredients={};currentUser.ingredients[name]=(Number(currentUser.ingredients[name])||0)+count;
+      saveCurrentUser();showToast('🫘 '+name+' '+count+'개를 재료함에 보관했어요.','emerald');renderCookingSubContentPreservingScroll();
     }
     function addCoffeeIngredient(name){const stock=Number(currentUser?.baristaStock?.[name])||0;if(coffeeMixTray.filter(x=>x===name).length>=stock){showToast('재료 재고가 부족합니다.','amber');return;}if(coffeeMixTray.length<8){coffeeMixTray.push(name);renderCookingSubContent();}}
     function removeCoffeeIngredient(i){coffeeMixTray.splice(i,1);renderCookingSubContent();}
@@ -4279,7 +4283,7 @@
       const used=coffeeMixTray.reduce((a,n)=>(a[n]=(a[n]||0)+1,a),{});
       for(const [name,qty] of Object.entries(used)){if((Number(currentUser.baristaStock[name])||0)<qty){showToast('재료 부족: '+name,'rose');return;}}
       const recipe=BARISTA_RECIPES.find(x=>Object.keys(x.ingredients).length===Object.keys(used).length&&Object.entries(x.ingredients).every(([n,q])=>used[n]===q));
-      Object.entries(used).forEach(([name,qty])=>currentUser.baristaStock[name]=Math.max(0,(Number(currentUser.baristaStock[name])||0)-qty));
+      Object.entries(used).forEach(([name,qty])=>{currentUser.baristaStock[name]=Math.max(0,(Number(currentUser.baristaStock[name])||0)-qty);if(currentUser.ingredients)currentUser.ingredients[name]=Math.max(0,(Number(currentUser.ingredients[name])||0)-qty);});
       const level=addCookingExperience(),perfect=level>=5, name=recipe?recipe.name:'나만의 '+(used['커피 원두']?'블렌딩 커피':'창작 커피');
       const price=recipe?.price||Math.max(14000,18000+coffeeMixTray.length*2500);
       const drink={id:'coffee_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),name:perfect?'셰프의 '+name:name,icon:'☕',sellPrice:price,quality:perfect?'perfect':'normal',qualityLabel:perfect?'완벽':'일반',ingredients:{...used},madeAt:Date.now()};
@@ -4410,7 +4414,7 @@
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-56 overflow-y-auto pr-1">
                   ${quickIngs.map(ing => {
-                    const owned = u.ingredients[ing.name] || 0;
+                    const owned = Number(u.ingredients?.[ing.name])||0;
                     return `
                       <div class="p-2 rounded-xl border ${owned > 0 ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-100'} flex items-center justify-between gap-1">
                         <button onclick="addMixIngredient('${ing.name}')" class="text-left flex-1 min-w-0">
@@ -4482,8 +4486,10 @@
           (learned.length?learned.map(r=>'<div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-2"><div class="flex items-center gap-2"><span class="text-2xl">'+r.icon+'</span><div><b class="text-xs">'+r.name+'</b><div class="text-[10px] text-slate-500">'+(r.cuisine||'나의 발견 레시피')+'</div></div></div><p class="text-[10px] text-slate-500">재료: '+r.ingredients.join(' · ')+'</p><div class="flex justify-between items-center gap-2"><span class="text-[10px] font-bold text-emerald-700">판매 기준가 '+formatKRW(r.sellPrice)+'</span><button onclick="deleteDiscoveredRecipe(\''+r.id+'\')" class="rounded-lg bg-rose-100 text-rose-700 px-2 py-2 text-[10px] font-bold">삭제</button><button onclick="selectCookingTool(\''+(r.toolId||'pan_grill')+'\');setCookingSubTab(\''+(r.toolId==='board_sushi'?'sushi':r.toolId==='blender_grind'?'blender':'cook')+'\')" class="rounded-lg btn-gradient px-3 py-2 text-[10px] font-bold">이 요리 만들기</button></div></div>').join(''):'<div class="col-span-full rounded-2xl bg-slate-50 p-6 text-center text-xs text-slate-400">아직 발견한 레시피가 없습니다. 요리하기에서 재료를 조합해 보세요.</div>')+
           '</div></div>';
       } else if (cookingSubTab === 'ingredients') {
-        const categories = ['전체', ...Object.keys(INGREDIENT_CATEGORIES)];
-        const filteredIngs = ALL_INGREDIENTS
+        const drinkInventory = [...BARISTA_INGREDIENTS,...COCKTAIL_INGREDIENTS].map(item=>({...item,category:'커피·칵테일'}));
+        const allInventoryItems = [...ALL_INGREDIENTS,...drinkInventory].filter((item,index,arr)=>arr.findIndex(x=>x.name===item.name)===index);
+        const categories = ['전체', ...Object.keys(INGREDIENT_CATEGORIES),'커피·칵테일'];
+        const filteredIngs = allInventoryItems
           .filter(item =>
             (selectedIngCategory === '전체' || item.category === selectedIngCategory) &&
             (!ingSearchQuery || item.name.includes(ingSearchQuery))
@@ -4507,7 +4513,7 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-[60vh] overflow-y-auto pr-1">
               ${filteredIngs.map(ing => {
-                const owned = u.ingredients[ing.name] || 0;
+                const owned = Number(u.ingredients?.[ing.name])||0;
                 return `
                   <div class="p-3 rounded-2xl border ${owned > 0 ? 'border-emerald-300 bg-emerald-50/40' : 'border-sky-100 bg-white'} flex flex-col justify-between gap-2">
                     <div class="flex items-center justify-between">
@@ -4577,14 +4583,16 @@
     function renderCookingViewPreservingScroll(){const y=window.scrollY||document.documentElement.scrollTop||0;renderCookingView();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'auto'}));setTimeout(()=>window.scrollTo({top:y,behavior:'auto'}),80);}
 
     function buyIngredient(name, qty) {
-      const ing = ALL_INGREDIENTS.find(i => i.name === name);
+      const ing = ALL_INGREDIENTS.find(i => i.name === name) || BARISTA_INGREDIENTS.find(i=>i.name===name) || COCKTAIL_INGREDIENTS.find(i=>i.name===name);
       if (!ing) return;
       const cost = ing.price * qty;
       if (!spendGold(cost, `${ing.icon} ${name} ${qty}개 구매 → 재료함 추가`)) return;
       currentUser.ingredients[name] = (currentUser.ingredients[name] || 0) + qty;
+      if(BARISTA_INGREDIENTS.some(i=>i.name===name)){currentUser.baristaStock=currentUser.baristaStock||{};currentUser.baristaStock[name]=(Number(currentUser.baristaStock[name])||0)+qty;}
+      if(COCKTAIL_INGREDIENTS.some(i=>i.name===name)){currentUser.cocktailStock=currentUser.cocktailStock||{};currentUser.cocktailStock[name]=(Number(currentUser.cocktailStock[name])||0)+qty;}
       if (['cook','blender','sushi'].includes(cookingSubTab) && cookingMixTray.length < 6) cookingMixTray.push(name);
       saveCurrentUser();
-      showToast(`${ing.icon} ${name} ${qty}개를 재료함에 넣었습니다. 바로 조리할 수 있어요!`, 'emerald');
+      showToast(`${ing.icon} ${name} ${qty}개를 재료함에 넣었습니다. 바로 사용할 수 있어요!`, 'emerald');
       renderCookingViewPreservingScroll();
     }
 
