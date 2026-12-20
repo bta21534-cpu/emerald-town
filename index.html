@@ -1893,7 +1893,7 @@
 
     // Horror experience replaces the former pet-care tab. No pet/account data is modified.
     const HORROR_SITES=[
-      {id:'hospital',name:'폐병원',icon:'🏥',desc:'정전된 병동과 닫힌 수술실. 멀리서 호출 벨이 울린다.',rooms:['응급실 입구','접수大厅','3층 병동','수술실 앞','지하 기록보관실'],events:['꺼진 호출벨이 혼자 울렸다.','커튼 뒤로 희미한 형체가 지나갔다.','빈 휠체어가 복도 끝을 향해 조금 움직였다.','간호사 호출등이 한 번 깜박였다.']},
+      {id:'hospital',name:'폐병원',icon:'🏥',desc:'정전된 병동과 닫힌 수술실. 멀리서 호출 벨이 울린다.',rooms:['응급실 입구','접수실','3층 병동','수술실 앞','지하 기록보관실'],events:['꺼진 호출벨이 혼자 울렸다.','커튼 뒤로 희미한 형체가 지나갔다.','빈 휠체어가 복도 끝을 향해 조금 움직였다.','간호사 호출등이 한 번 깜박였다.']},
       {id:'factory',name:'폐공장',icon:'🏭',desc:'멈춘 기계와 녹슨 철문. 어딘가에서 금속을 두드리는 소리가 난다.',rooms:['정문 경비실','조립 라인','보일러실','창고 통로','지하 기계실'],events:['멈춰 있던 컨베이어 벨트가 짧게 움직였다.','기계 뒤편에 사람 키만 한 그림자가 섰다.','천장에서 쇳소리가 세 번 울렸다.','잠긴 철문 안쪽에서 발소리가 들렸다.']},
       {id:'funeral',name:'폐장례식장',icon:'🕯️',desc:'오래전 문을 닫은 장례식장. 빈 분향실에 희미한 향 냄새가 남아 있다.',rooms:['빈소 복도','분향실','영정 사진실','접객실','지하 안치실 앞'],events:['꺼진 향로에서 가느다란 연기가 피어올랐다.','영정 사진의 유리 표면에 흐릿한 그림자가 비쳤다.','복도 끝 조문객 의자가 천천히 흔들렸다.','아무도 없는 방에서 낮은 흐느낌이 들렸다.']},
       {id:'house',name:'폐가',icon:'🏚️',desc:'잡초가 무성한 외딴집. 삐걱대는 마룻바닥 아래에서 소리가 들린다.',rooms:['대문 앞','거실','안방','다락방 계단','지하 저장고'],events:['닫혀 있던 방문이 아주 조금 열렸다.','창문 너머로 반투명한 형체가 스쳐 갔다.','마룻바닥 아래에서 누군가 노크했다.','벽시계가 멈춘 시각에 다시 움직이기 시작했다.']}
@@ -3078,42 +3078,9 @@
             </div>
             <div class="flex items-center gap-2">
               <span class="px-3 py-1.5 rounded-2xl bg-emerald-100 text-emerald-800 text-xs font-black">인테리어 점수: ${homeScore}점</span>
-              <button onclick="setHomeSubTab('room')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${homeSubTab === 'room' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">내 방 & 펫</button>
+              <button onclick="setHomeSubTab('room')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${homeSubTab === 'room' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">내 방</button>
               <button onclick="setHomeSubTab('shop')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${homeSubTab === 'shop' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">인테리어 상점</button>
             </div>
-          </div>
-
-          <!-- Pets Living Inside My Home -->
-          <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3 border border-emerald-200">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-black text-emerald-900">🐾 우리 집 거실에서 자라는 반려동물 (${u.pets.length}마리)</h3>
-              <button onclick="switchMainTab('pets')" class="text-xs font-bold text-sky-700 hover:underline">반려동물 입양소 가기 →</button>
-            </div>
-            ${u.pets.length === 0 ? `
-              <div class="p-4 rounded-2xl bg-emerald-50/60 text-xs text-slate-600 flex items-center justify-between">
-                <span>아직 집에 함께 사는 반려동물이 없습니다. 입양소에서 귀여운 친구를 데려오세요!</span>
-                <button onclick="switchMainTab('pets')" class="btn-gradient px-3.5 py-2 rounded-xl text-xs font-bold">입양하기</button>
-              </div>
-            ` : `
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                ${u.pets.map((p, idx) => `
-                  <div class="p-3.5 rounded-2xl bg-gradient-to-br from-white to-emerald-50/60 border border-emerald-100 space-y-2.5">
-                    <div class="flex items-center gap-2.5">
-                      <span class="text-3xl animate-float">${p.icon}</span>
-                      <div>
-                        <div class="text-sm font-black text-slate-900">${p.name} <span class="text-[11px] font-bold text-emerald-700">Lv.${p.level}</span></div>
-                        <div class="text-[11px] text-slate-500">${p.species} · 친밀도 ${p.affection}% · 배부름 ${p.hunger}%</div>
-                      </div>
-                    </div>
-                    <div class="grid grid-cols-3 gap-1.5">
-                      <button onclick="interactPet(${idx}, 'feed')" class="py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold">🍖 밥주기</button>
-                      <button onclick="interactPet(${idx}, 'play')" class="py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-bold">🎾 놀아주기</button>
-                      <button onclick="interactPet(${idx}, 'walk')" class="py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold">🌳 산책</button>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            `}
           </div>
 
           ${homeSubTab === 'room' ? `
