@@ -174,6 +174,29 @@
     @keyframes ghostDrift{0%,100%{transform:translate(0,0)}50%{transform:translate(-13px,-12px)}}
     .horror-flashlight{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 180px 150px at 50% 65%,#fef3c755,transparent 75%);mix-blend-mode:screen;opacity:.8}
     .horror-log{background:#080d14cc;border:1px solid #94a3b833;border-radius:14px;padding:12px;color:#d1d5db}
+    .horror-vr{position:relative;height:clamp(390px,65vh,620px);min-height:390px;overflow:hidden;border-radius:22px;background:#05080d;perspective:900px;touch-action:none;user-select:none;cursor:grab;isolation:isolate}
+    .horror-vr:active{cursor:grabbing}
+    .horror-vr .vr-world{position:absolute;inset:-8%;transform-style:preserve-3d;transform:translate3d(calc(var(--look-x,0)*-1px),calc(var(--look-y,0)*-1px),0);transition:transform .12s ease-out}
+    .horror-vr .vr-back{position:absolute;left:20%;right:20%;top:8%;height:65%;background:linear-gradient(180deg,#202a32,#111820 70%,#080d12);border:3px solid #34404a;box-shadow:inset 0 0 70px #000}
+    .horror-vr .vr-back:before{content:"";position:absolute;left:42%;top:18%;width:16%;height:48%;border:5px solid #4b5563;background:linear-gradient(90deg,#05080b,#25313a,#05080b);box-shadow:0 0 18px #000}
+    .horror-vr .vr-left,.horror-vr .vr-right{position:absolute;top:0;width:52%;height:76%;background:repeating-linear-gradient(180deg,#29343b 0 90px,#1a242b 92px 95px);border:3px solid #36424a}
+    .horror-vr .vr-left{left:-22%;transform-origin:right center;transform:rotateY(68deg);box-shadow:inset -35px 0 55px #000}
+    .horror-vr .vr-right{right:-22%;transform-origin:left center;transform:rotateY(-68deg);box-shadow:inset 35px 0 55px #000}
+    .horror-vr .vr-floor{position:absolute;left:5%;right:5%;bottom:-25%;height:62%;transform:rotateX(67deg);transform-origin:top center;background:repeating-linear-gradient(90deg,#343b3e 0 95px,#242a2d 97px 100px),linear-gradient(#4b5150,#111);border-top:5px solid #50595b;box-shadow:inset 0 25px 45px #000}
+    .horror-vr .vr-ceiling{position:absolute;left:5%;right:5%;top:-40%;height:65%;transform:rotateX(-67deg);transform-origin:bottom center;background:repeating-linear-gradient(90deg,#1d252b 0 95px,#11181e 97px 100px);opacity:.9}
+    .horror-vr .vr-prop{position:absolute;z-index:4;transform:translate(-50%,-50%);border:1px solid #cbd5e155;border-radius:13px;background:#0b111acc;color:#fff;padding:8px 10px;min-width:66px;box-shadow:0 8px 24px #0009;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:25px;cursor:pointer;transition:filter .15s,transform .15s}
+    .horror-vr .vr-prop:active{transform:translate(-50%,-50%) scale(.94)}
+    .horror-vr .vr-prop small{font-size:10px;font-weight:900;white-space:nowrap;color:#e2e8f0}
+    .horror-vr .vr-prop.examined{border-color:#fbbf24;background:#422006dd}
+    .horror-vr .vr-darkness{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse 190px 160px at var(--beam-x,50%) var(--beam-y,58%),transparent 0 35%,#000b 100%);mix-blend-mode:multiply}
+    .horror-vr .vr-grain{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E")}
+    .horror-vr .vr-ghost{position:absolute;z-index:3;left:55%;top:23%;width:58px;height:150px;border-radius:45% 45% 20% 20%;background:linear-gradient(#f1f5f577,#cbd5e122 70%,transparent);filter:blur(1px);opacity:.58;box-shadow:0 0 36px #dbeafe66;animation:ghostDrift 4s ease-in-out infinite;pointer-events:none}
+    .horror-vr .vr-ghost:before{content:"";position:absolute;top:-22px;left:8px;width:42px;height:48px;border-radius:50%;background:#e2e8f088}
+    .horror-vr .vr-ghost:after{content:"";position:absolute;top:0;left:19px;width:5px;height:4px;border-radius:50%;background:#111827;box-shadow:15px 0 #111827}
+    .horror-vr .vr-hud{position:absolute;z-index:8;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;text-shadow:0 2px 5px #000}
+    .horror-vr .vr-hint{position:absolute;z-index:8;left:12px;right:12px;bottom:12px;text-align:center;color:#e2e8f0;font-size:11px;text-shadow:0 2px 5px #000;pointer-events:none}
+    @media(max-width:640px){.horror-vr{height:440px}.horror-vr .vr-prop{padding:7px 8px;font-size:22px}.horror-vr .vr-prop small{font-size:9px}}
+
     .pet-animal{position:relative;z-index:3;font-size:78px;line-height:1;display:inline-block;transform-origin:50% 85%;filter:drop-shadow(0 5px 3px #33415533);will-change:transform}
     .pet-stage.pet-3d-ready .pet-animal{opacity:0}
     .pet-stage.activity-idle .pet-animal{animation:petBreathing 3.2s ease-in-out infinite}
@@ -1910,18 +1933,35 @@
       {title:'벽 너머의 노크',duration:'약 2분',body:'새로 이사한 방에서는 매일 밤 벽을 세 번 두드리는 소리가 났다. 옆집은 비어 있었다. 어느 밤, 나는 장난처럼 벽을 세 번 두드렸다. 잠시 뒤 벽 반대편에서 네 번의 노크가 돌아왔다.'},
       {title:'녹음 파일',duration:'약 2분',body:'잠든 사이 이상한 소리가 들려 수면 녹음을 확인했다. 새벽 녹음에는 내가 잠꼬대하는 목소리가 담겨 있었다. 그런데 마지막 부분에서 다른 목소리가 아주 또렷하게 말했다. “그 사람은 지금 네 뒤에 있어.”'}
     ];
+    const HORROR_PROPS={
+      hospital:[['🛏️','환자 침대','침대 시트 아래에서 차가운 바람이 새어 나온다.'],['📟','호출 벨','버튼을 누르자 다른 병실에서 호출등이 켜졌다.'],['🗄️','약품 캐비닛','오래된 차트 한 장에 오늘 날짜가 적혀 있다.'],['🦽','휠체어','손잡이에 방금 누군가 잡았던 듯한 온기가 남아 있다.'],['🚪','병실 문','문틈 너머에서 낮은 숨소리가 들린다.']],
+      factory:[['⚙️','멈춘 기계','전원이 끊겼는데 톱니가 한 번 움직였다.'],['🧰','공구 상자','안쪽에서 낡은 출입증을 발견했다.'],['📋','작업 일지','마지막 줄에 아직 퇴근하지 않은 사람의 이름이 있다.'],['🛢️','기름통','바닥에 이어진 발자국이 갑자기 사라진다.'],['🚪','철문','반대편에서 누군가 손잡이를 천천히 돌린다.']],
+      funeral:[['🕯️','꺼진 향로','꺼진 향 끝에서 연기가 가늘게 피어오른다.'],['🖼️','영정 사진','유리 표면에 내 뒤편의 형체가 비친다.'],['🪑','조문객 의자','의자가 저절로 바닥을 긁으며 돌아간다.'],['📦','헌 물품함','안에서 오래된 방명록이 나온다.'],['🚪','빈소 문','문 너머에서 조용히 세 번 두드린다.']],
+      house:[['📻','낡은 라디오','주파수를 맞추자 누군가 내 위치를 속삭인다.'],['🕰️','벽시계','멈춘 시계 초침이 거꾸로 움직인다.'],['🗝️','녹슨 열쇠','열쇠에 묻은 흙이 아직 젖어 있다.'],['🧳','오래된 여행 가방','안에는 가족사진 한 장과 낯선 메모가 있다.'],['🚪','잠긴 방문','문 아래로 그림자가 천천히 지나간다.']]
+    };
+    let horrorLookX=0,horrorLookY=0,horrorDrag=null,horrorExamined={};
     function horrorSetSection(v){horrorSection=v;renderHorrorView();}
-    function horrorChooseSite(id){horrorSiteId=id;horrorRoom=0;horrorLog=['손전등을 켜고 '+HORROR_SITES.find(x=>x.id===id).name+' 안으로 들어섰다.'];horrorGhost=false;renderHorrorView();}
+    function horrorChooseSite(id){horrorSiteId=id;horrorRoom=0;horrorLookX=0;horrorLookY=0;horrorExamined={};horrorLog=['손전등을 켜고 '+HORROR_SITES.find(x=>x.id===id).name+' 안으로 들어섰다.'];horrorGhost=false;renderHorrorView();}
     function horrorExplore(action){
       const site=HORROR_SITES.find(x=>x.id===horrorSiteId);if(!site)return;
-      if(action==='next')horrorRoom=(horrorRoom+1)%site.rooms.length;
-      if(action==='back')horrorRoom=(horrorRoom+site.rooms.length-1)%site.rooms.length;
+      if(action==='next')horrorRoom=Math.min(site.rooms.length-1,horrorRoom+1);
+      if(action==='back')horrorRoom=Math.max(0,horrorRoom-1);
+      if(action==='look'){horrorLookX=0;horrorLookY=0;}
       const event=site.events[Math.floor(Math.random()*site.events.length)];
-      horrorGhost=Math.random()<.62;
+      horrorGhost=Math.random()<.38;
       horrorLog.unshift(site.rooms[horrorRoom]+' — '+event);
-      if(horrorGhost)horrorLog.unshift('손전등 불빛 끝에 반투명한 형체가 잠깐 나타났다…');
-      horrorLog=horrorLog.slice(0,6);renderHorrorView();
+      if(horrorGhost)horrorLog.unshift('불빛 끝에 반투명한 형체가 잠깐 나타났다…');
+      horrorLog=horrorLog.slice(0,8);renderHorrorView();
     }
+    function horrorInspectProp(index){
+      const props=HORROR_PROPS[horrorSiteId]||HORROR_PROPS.house,prop=props[index%props.length],key=horrorSiteId+':'+horrorRoom+':'+index;
+      if(horrorExamined[key]){horrorLog.unshift(prop[1]+'을(를) 다시 살펴봤다. 더 이상 움직임은 없다.');}
+      else{horrorExamined[key]=true;horrorLog.unshift('🔎 '+prop[1]+' 조사 — '+prop[2]);if(Math.random()<.24){horrorGhost=true;horrorLog.unshift('등 뒤에서 기척이 느껴진다. 돌아보자 희미한 형체가 사라졌다…');}}
+      horrorLog=horrorLog.slice(0,8);renderHorrorView();
+    }
+    function horrorLookStart(e){if(e.target.closest('.vr-prop'))return;horrorDrag={x:e.clientX,y:e.clientY,startX:horrorLookX,startY:horrorLookY};try{e.currentTarget.setPointerCapture(e.pointerId);}catch(err){}}
+    function horrorLookMove(e){if(!horrorDrag)return;horrorLookX=Math.max(-150,Math.min(150,horrorDrag.startX+(e.clientX-horrorDrag.x)*.72));horrorLookY=Math.max(-75,Math.min(75,horrorDrag.startY+(e.clientY-horrorDrag.y)*.45));const v=e.currentTarget;v.style.setProperty('--look-x',horrorLookX);v.style.setProperty('--look-y',horrorLookY);v.style.setProperty('--beam-x',Math.max(15,Math.min(85,50+horrorLookX*.16))+'%');v.style.setProperty('--beam-y',Math.max(28,Math.min(78,58+horrorLookY*.18))+'%');}
+    function horrorLookEnd(){horrorDrag=null;}
     function horrorToggleFlash(){horrorFlash=!horrorFlash;renderHorrorView();}
     function horrorPlayRadio(){
       const item=HORROR_RADIO[horrorRadioIndex%HORROR_RADIO.length];
@@ -1930,12 +1970,14 @@
     }
     function renderHorrorView(){
       const el=document.getElementById('view-horror');if(!el)return;
-      const site=HORROR_SITES.find(x=>x.id===horrorSiteId)||HORROR_SITES[0];
+      const site=HORROR_SITES.find(x=>x.id===horrorSiteId)||HORROR_SITES[0],props=HORROR_PROPS[site.id]||HORROR_PROPS.house;
       let h='<div class="space-y-4 text-slate-800"><section class="rounded-3xl p-5 text-white bg-gradient-to-br from-slate-950 via-slate-800 to-indigo-950"><div class="text-xs tracking-[.3em] text-slate-400">EMERALD TOWN · NIGHT FILES</div><h2 class="text-2xl font-black mt-2">👁️ 공포 체험</h2><p class="text-sm text-slate-300 mt-1">불빛이 닿지 않는 곳에서, 무언가 당신을 지켜보고 있습니다.</p></section><div class="grid grid-cols-3 gap-2">'+[['explore','🏚️ 폐가 체험'],['tales','📖 실화 괴담'],['radio','📻 공포 라디오']].map(x=>'<button onclick="horrorSetSection(\''+x[0]+'\')" class="rounded-xl p-3 text-xs sm:text-sm font-black '+(horrorSection===x[0]?'bg-slate-900 text-white':'bg-white border border-slate-200')+'">'+x[1]+'</button>').join('')+'</div>';
       if(horrorSection==='explore'){
-        h+='<section class="glass-card rounded-3xl p-4"><h3 class="font-black text-lg">체험할 장소 선택</h3><p class="text-xs text-slate-500 mb-3">장소를 선택하면 내부를 직접 이동하며 조사할 수 있습니다.</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">'+HORROR_SITES.map(x=>'<button onclick="horrorChooseSite(\''+x.id+'\')" class="rounded-2xl p-3 text-left border '+(x.id===horrorSiteId?'border-slate-900 bg-slate-100':'bg-white')+'"><div class="text-3xl">'+x.icon+'</div><b class="text-sm">'+x.name+'</b><div class="text-[10px] text-slate-500 mt-1">'+x.desc+'</div></button>').join('')+'</div></section>';
-        h+='<section class="horror-scene site-'+site.id+' p-4 sm:p-6"><div class="relative z-10 flex justify-between text-xs text-slate-300"><span>'+site.icon+' '+site.name+'</span><span>탐색 구역 '+(horrorRoom+1)+' / '+site.rooms.length+'</span></div><div class="relative z-10 mt-24 sm:mt-28"><div class="text-xs text-slate-400">현재 위치</div><h3 class="text-2xl font-black text-white">'+site.rooms[horrorRoom]+'</h3><p class="text-xs text-slate-300 mt-2">'+site.desc+'</p></div>'+(horrorGhost?'<div class="horror-ghost"></div>':'')+(horrorFlash?'<div class="horror-flashlight"></div>':'')+'<div class="relative z-10 mt-12 flex flex-wrap gap-2"><button onclick="horrorExplore(\'back\')" class="rounded-xl bg-white/15 border border-white/20 px-4 py-3 text-sm">← 이전 구역</button><button onclick="horrorExplore(\'next\')" class="rounded-xl bg-white/15 border border-white/20 px-4 py-3 text-sm">다음 구역 →</button><button onclick="horrorExplore(\'look\')" class="rounded-xl bg-amber-100 text-slate-900 px-4 py-3 text-sm font-black">🔦 주변 조사</button><button onclick="horrorToggleFlash()" class="rounded-xl bg-white/15 border border-white/20 px-4 py-3 text-sm">'+(horrorFlash?'손전등 끄기':'손전등 켜기')+'</button></div><p class="relative z-10 text-[10px] text-slate-400 mt-3">※ 가상 공포 체험입니다. 실제 폐건물에 무단으로 들어가지 마세요.</p></section>';
-        h+='<section class="glass-card rounded-3xl p-4"><h3 class="font-black mb-2">현장 기록</h3><div class="space-y-2">'+(horrorLog.length?horrorLog.map(x=>'<div class="horror-log text-sm">'+x+'</div>').join(''):'<div class="text-sm text-slate-500">아직 기록이 없습니다. 주변을 조사해 보세요.</div>')+'</div></section>';
+        h+='<section class="glass-card rounded-3xl p-4"><h3 class="font-black text-lg">체험할 장소 선택</h3><p class="text-xs text-slate-500 mb-3">장소를 선택하면 내부를 1인칭 시점으로 둘러보고 물건을 직접 조사할 수 있습니다.</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">'+HORROR_SITES.map(x=>'<button onclick="horrorChooseSite(\''+x.id+'\')" class="rounded-2xl p-3 text-left border '+(x.id===horrorSiteId?'border-slate-900 bg-slate-100':'bg-white')+'"><div class="text-3xl">'+x.icon+'</div><b class="text-sm">'+x.name+'</b><div class="text-[10px] text-slate-500 mt-1">'+x.desc+'</div></button>').join('')+'</div></section>';
+        h+='<section class="rounded-3xl p-3 bg-slate-950 text-white"><div class="flex items-center justify-between gap-2 mb-2"><div><b class="text-sm">'+site.icon+' '+site.name+'</b><div class="text-[10px] text-slate-400">'+site.rooms[horrorRoom]+' · '+(horrorRoom+1)+' / '+site.rooms.length+'</div></div><button onclick="horrorToggleFlash()" class="rounded-xl px-3 py-2 text-xs font-black '+(horrorFlash?'bg-amber-300 text-slate-900':'bg-slate-700')+'">'+(horrorFlash?'🔦 손전등 켜짐':'🌑 손전등 꺼짐')+'</button></div>';
+        h+='<div class="horror-vr site-'+site.id+'" style="--look-x:'+horrorLookX+';--look-y:'+horrorLookY+';--beam-x:50%;--beam-y:58%" onpointerdown="horrorLookStart(event)" onpointermove="horrorLookMove(event)" onpointerup="horrorLookEnd()" onpointercancel="horrorLookEnd()"><div class="vr-world"><div class="vr-ceiling"></div><div class="vr-left"></div><div class="vr-right"></div><div class="vr-back"></div><div class="vr-floor"></div>'+props.map((p,i)=>'<button class="vr-prop '+(horrorExamined[horrorSiteId+':'+horrorRoom+':'+i]?'examined':'')+'" style="left:'+([18,34,52,70,84][i])+'%;top:'+([58,48,61,43,57][i])+'%" onclick="event.stopPropagation();horrorInspectProp('+i+')"><span>'+p[0]+'</span><small>'+p[1]+'</small></button>').join('')+(horrorGhost?'<div class="vr-ghost"></div>':'')+'</div>'+(horrorFlash?'<div class="vr-darkness"></div>':'')+'<div class="vr-grain"></div><div class="vr-hud"><span class="text-xs font-black">'+site.name+'</span><span class="text-xs">시야를 드래그해 둘러보세요</span></div><div class="vr-hint">물건을 눌러 조사 · 화면을 드래그해 시선 이동</div></div>';
+        h+='<div class="grid grid-cols-3 gap-2 mt-3"><button onclick="horrorExplore(\'back\')" '+(horrorRoom===0?'disabled':'')+' class="rounded-xl bg-white/10 border border-white/20 px-3 py-3 text-xs disabled:opacity-30">← 이전 구역</button><button onclick="horrorExplore(\'look\')" class="rounded-xl bg-amber-200 text-slate-900 px-3 py-3 text-xs font-black">🔦 정면 보기</button><button onclick="horrorExplore(\'next\')" '+(horrorRoom===site.rooms.length-1?'disabled':'')+' class="rounded-xl bg-white/10 border border-white/20 px-3 py-3 text-xs disabled:opacity-30">다음 구역 →</button></div><p class="text-[10px] text-slate-400 mt-3">※ 가상 공포 체험입니다. 실제 폐건물에 무단으로 들어가지 마세요.</p></section>';
+        h+='<section class="glass-card rounded-3xl p-4"><h3 class="font-black mb-2">현장 기록</h3><div class="space-y-2">'+(horrorLog.length?horrorLog.map(x=>'<div class="horror-log text-sm">'+x+'</div>').join(''):'<div class="text-sm text-slate-500">주변 물건을 눌러 조사해 보세요.</div>')+'</div></section>';
       }else if(horrorSection==='tales'){
         h+='<section class="glass-card rounded-3xl p-4"><h3 class="text-lg font-black">📖 실화 괴담</h3><p class="text-xs text-slate-500 mb-3">제보·구전 괴담 형식을 바탕으로 재구성한 이야기입니다. 검증된 실제 사건 기록과 창작 각색을 구분해 읽어 주세요.</p><div class="space-y-3">'+HORROR_TALES.map((x,i)=>'<article class="rounded-2xl border bg-white p-4"><div class="text-[10px] text-rose-700 font-bold">'+x.tag+'</div><h4 class="font-black mt-1">'+x.title+'</h4><p class="text-sm leading-7 text-slate-700 mt-2">'+x.body+'</p></article>').join('')+'</div></section>';
       }else{
