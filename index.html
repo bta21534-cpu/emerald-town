@@ -3561,6 +3561,7 @@
       cookingSubTab = ['pizza','chicken','burger'].includes(tab) ? 'cook' : tab;
       if (cookingSubTab === 'sushi') selectedToolId = 'board_sushi';
       if (cookingSubTab === 'blender') selectedToolId = 'blender_grind';
+      if (cookingSubTab === 'cook' && ['board_sushi','blender_grind'].includes(selectedToolId)) selectedToolId = 'pan_grill';
       renderCookingView();
     }
 
