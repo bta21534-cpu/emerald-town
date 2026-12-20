@@ -4086,6 +4086,38 @@
           };
         }
       }
+      if (!matched && !isSushiMode && !isBlenderMode) {
+        // 정식 레시피가 아니어도 가장 핵심이 되는 재료를 기준으로 창작 요리를 완성합니다.
+        // 음식 이름 자체가 재료로 들어온 경우와 개별 재료(닭고기, 우동면, 떡 등)를 함께 지원합니다.
+        const mainIngredientTypes = [
+          {keys:['닭볶음탕','닭도리탕','닭고기','닭다리','닭가슴살','닭'],name:'닭고기',dish:'닭볶음탕 스타일 창작 요리',icon:'🍗',price:52000},
+          {keys:['우동','우동면'],name:'우동',dish:'우동 창작 요리',icon:'🍜',price:42000},
+          {keys:['떡볶이','떡','밀떡','쌀떡'],name:'떡',dish:'떡볶이 스타일 창작 요리',icon:'🍲',price:39000},
+          {keys:['돼지고기','삼겹살','목살','돼지'],name:'돼지고기',dish:'돼지고기 창작 요리',icon:'🥩',price:48000},
+          {keys:['소고기','불고기','차돌박이','양지'],name:'소고기',dish:'소고기 창작 요리',icon:'🥩',price:56000},
+          {keys:['라면','라면사리'],name:'라면',dish:'라면 창작 요리',icon:'🍜',price:35000},
+          {keys:['파스타면','스파게티면','면'],name:'면',dish:'면 요리 창작 요리',icon:'🍝',price:36000},
+          {keys:['김치'],name:'김치',dish:'김치 창작 요리',icon:'🥘',price:33000},
+          {keys:['감자'],name:'감자',dish:'감자 창작 요리',icon:'🥔',price:28000},
+          {keys:['해산물','새우','오징어','문어','조개','홍합'],name:'해산물',dish:'해산물 창작 요리',icon:'🦐',price:50000},
+          {keys:['두부'],name:'두부',dish:'두부 창작 요리',icon:'🍲',price:30000},
+          {keys:['계란','달걀'],name:'달걀',dish:'달걀 창작 요리',icon:'🍳',price:26000}
+        ];
+        const mainType = mainIngredientTypes.find(type =>
+          uniqueTray.some(ing => type.keys.some(key => ing.includes(key)))
+        );
+        if (mainType) {
+          const sideCount = Math.max(0, uniqueTray.length - 1);
+          matched = {
+            id:'creative_dish_'+mainType.name+'_'+uniqueTray.slice().sort().join('_'),
+            name:sideCount >= 2 ? mainType.dish.replace('창작 요리','괴상한 창작 요리') : mainType.dish,
+            icon:mainType.icon,
+            sellPrice:mainType.price + Math.min(sideCount,8)*4500,
+            ingredients:uniqueTray, toolId:selectedToolId,
+            cuisine:'주재료 기반 창작 요리', custom:true
+          };
+        }
+      }
       if (!matched && (isSushiMode || isBlenderMode)) {
         matched = { id:(isSushiMode?'custom_sushi_':'custom_blender_')+Date.now(),
           name:isSushiMode?(uniqueTray.some(n=>/유부/.test(n))?'창작 유부초밥':'오늘의 모둠 초밥'):'오늘의 과일 스무디',
