@@ -292,6 +292,76 @@
     .pet-room-pet.resting .pet-animal{font-size:35px;animation:petRestBreath 2.2s ease-in-out infinite}@keyframes petRestBreath{50%{transform:translateY(2px) scaleY(.96)}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" defer></script>
+
+  <style id="emerald-arcade-cabinet-theme">
+    /* Arcade cabinet login presentation only. Authentication markup and handlers remain untouched. */
+    #auth-screen{
+      position:relative; isolation:isolate; overflow:hidden;
+      background:
+        radial-gradient(ellipse at 50% 8%,rgba(34,211,238,.18),transparent 36%),
+        radial-gradient(ellipse at 50% 90%,rgba(16,185,129,.16),transparent 42%),
+        linear-gradient(145deg,#050817 0%,#071b2b 48%,#10102b 100%) !important;
+    }
+    #auth-screen:before{
+      content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.22;
+      background-image:linear-gradient(rgba(103,232,249,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(103,232,249,.13) 1px,transparent 1px);
+      background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 90%);
+    }
+    #auth-screen>div{
+      position:relative;isolation:isolate;overflow:visible;
+      max-width:560px !important;
+      padding:clamp(20px,4vw,36px) !important;
+      border:8px solid #26364d !important;border-radius:34px !important;
+      background:linear-gradient(155deg,#17263d 0%,#091525 48%,#10172d 100%) !important;
+      box-shadow:inset 0 0 0 2px rgba(148,163,184,.2),inset 0 12px 24px rgba(255,255,255,.045),0 0 0 3px #07101f,0 24px 75px rgba(0,0,0,.72),0 0 38px rgba(16,185,129,.18) !important;
+    }
+    #auth-screen>div:before{
+      content:"";display:block;height:9px;border-radius:99px;margin:-13px 18% 20px;
+      background:linear-gradient(90deg,#34d399,#22d3ee,#a78bfa,#f472b6);
+      box-shadow:0 0 14px rgba(34,211,238,.55),0 0 28px rgba(52,211,153,.25);
+    }
+    #auth-screen>div:after{
+      content:"";position:absolute;left:50%;bottom:-23px;transform:translateX(-50%);
+      width:132px;height:12px;border-radius:0 0 12px 12px;
+      background:linear-gradient(90deg,#26364d,#53647b,#26364d);
+      border:2px solid #64748b;border-top:0;box-shadow:0 8px 14px #0008;
+      pointer-events:none;
+    }
+    #auth-screen>div>div:first-child>div:first-child{
+      border:4px solid #52647d !important;border-radius:19px !important;
+      box-shadow:inset 0 0 0 2px #0a1222,0 0 0 2px #070d19,0 0 24px rgba(34,211,238,.22) !important;
+    }
+    #auth-screen h1{letter-spacing:.035em;text-shadow:0 0 18px rgba(52,211,153,.24)}
+    #auth-screen #tab-login-btn,#auth-screen #tab-recover-btn{
+      border-radius:11px !important;min-height:46px;
+    }
+    #auth-screen input{
+      min-height:50px;border-radius:12px !important;
+      background:linear-gradient(180deg,#050d1b,#101d31) !important;
+      border:1px solid #52647d !important;
+      box-shadow:inset 0 2px 7px rgba(0,0,0,.45);
+    }
+    #auth-screen input:focus{border-color:#34d399 !important;box-shadow:0 0 0 3px rgba(52,211,153,.18),inset 0 2px 7px rgba(0,0,0,.4)}
+    #auth-screen #login-form button[type="submit"]{
+      min-height:58px;border-radius:13px !important;
+      border:2px solid #a7f3d0 !important;
+      background:linear-gradient(180deg,#34d399 0%,#059669 55%,#047857 100%) !important;
+      color:#031b17 !important;text-shadow:0 1px rgba(255,255,255,.22);
+      box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 5px 0 #064e3b,0 9px 20px rgba(16,185,129,.25) !important;
+      transition:transform .12s ease,filter .12s ease;
+    }
+    #auth-screen #login-form button[type="submit"]:active{transform:translateY(3px);filter:brightness(.92);box-shadow:inset 0 2px 0 rgba(0,0,0,.12),0 2px 0 #064e3b !important}
+    #auth-screen #recover-form button[type="submit"]{border-radius:12px !important;min-height:52px}
+    #auth-screen #login-status,#auth-screen #recover-result{overflow-wrap:anywhere}
+    @media(max-width:480px){
+      #auth-screen{padding:18px 12px 34px !important}
+      #auth-screen>div{border-width:6px !important;border-radius:25px !important}
+      #auth-screen>div:before{margin-left:12%;margin-right:12%}
+      #auth-screen>div:after{bottom:-19px}
+    }
+    @media(prefers-reduced-motion:reduce){#auth-screen *{transition:none !important;animation:none !important}}
+  </style>
+
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-200 selection:text-emerald-950">
 
