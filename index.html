@@ -4055,6 +4055,37 @@
         r.ingredients.length === uniqueTray.length &&
         r.ingredients.every(ing => uniqueTray.includes(ing))
       );
+      if (!matched && isSushiMode) {
+        // 선택한 주재료를 기준으로 초밥 종류를 구분합니다.
+        const sushiTypes = [
+          {key:'성게알',name:'성게알 군함 초밥',icon:'🍣',price:168000},
+          {key:'광어',name:'광어 초밥',icon:'🍣',price:88000},
+          {key:'연어',name:'연어 초밥',icon:'🍣',price:82000},
+          {key:'참치',name:'참치 초밥',icon:'🍣',price:108000},
+          {key:'도미',name:'도미 초밥',icon:'🍣',price:96000},
+          {key:'새우',name:'새우 초밥',icon:'🍣',price:76000},
+          {key:'장어',name:'장어 초밥',icon:'🍣',price:98000},
+          {key:'문어',name:'문어 초밥',icon:'🍣',price:84000},
+          {key:'오징어',name:'오징어 초밥',icon:'🍣',price:79000},
+          {key:'날치알',name:'날치알 군함 초밥',icon:'🍣',price:92000},
+          {key:'유부',name:'유부 초밥',icon:'🍣',price:58000},
+          {key:'달걀',name:'계란 초밥',icon:'🍣',price:52000}
+        ];
+        const sushiType = sushiTypes.find(x => uniqueTray.some(n => n === x.key || n.includes(x.key)));
+        const hasRice = uniqueTray.some(n => ['쌀','흰쌀밥','초밥용쌀','밥'].includes(n));
+        if (sushiType && hasRice) {
+          const toppings = uniqueTray.filter(n => !['쌀','흰쌀밥','초밥용쌀','밥','단촛물','쌀식초','식초','와사비','고추냉이','간장','간장베이스','김','김밥김'].includes(n));
+          const premium = uniqueTray.includes('성게알') || uniqueTray.includes('캐비어');
+          matched = {
+            id:'custom_sushi_'+sushiType.key+'_'+uniqueTray.slice().sort().join('_'),
+            name:uniqueTray.includes('성게알') && uniqueTray.includes('광어') ? '광어 성게알 초밥' :
+              uniqueTray.includes('성게알') && uniqueTray.includes('연어') ? '연어 성게알 초밥' :
+              (toppings.length > 1 ? sushiType.name.replace(' 초밥',' 모둠 초밥') : sushiType.name),
+            icon:sushiType.icon, sellPrice:sushiType.price+(premium?28000:0)+(toppings.length>1?12000:0),
+            ingredients:uniqueTray, toolId:'board_sushi', cuisine:'수제 초밥', custom:true
+          };
+        }
+      }
       if (!matched && (isSushiMode || isBlenderMode)) {
         matched = { id:(isSushiMode?'custom_sushi_':'custom_blender_')+Date.now(),
           name:isSushiMode?(uniqueTray.some(n=>/유부/.test(n))?'창작 유부초밥':'오늘의 모둠 초밥'):'오늘의 과일 스무디',
