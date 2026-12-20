@@ -1429,6 +1429,10 @@
       if (!Number.isFinite(user.store.vaultBalance)) user.store.vaultBalance = 0;
       if (!user.store.npcOrder || typeof user.store.npcOrder !== 'object') user.store.npcOrder = null;
       if (!Array.isArray(user.store.listedItems)) user.store.listedItems = [];
+      if (!['high','medium','low'].includes(user.store.trafficLevel)) user.store.trafficLevel = 'medium';
+      if (!Array.isArray(user.store.reviews)) user.store.reviews = [];
+      if (!Number.isFinite(user.store.totalRating)) user.store.totalRating = 0;
+      if (!Number.isFinite(user.store.reviewCount)) user.store.reviewCount = 0;
       if (!user.specialFoodStock || typeof user.specialFoodStock !== 'object' || Array.isArray(user.specialFoodStock)) user.specialFoodStock = {};
       if (!Array.isArray(user.specialDishes)) user.specialDishes = [];
       if (!user.bank) user.bank = { balance: 0, lastInterestTime: Date.now(), totalEarnedInterest: 0 };
@@ -4909,16 +4913,56 @@
     function ensureNpcStoreOrder(){
       if(!currentUser?.store?.isOpen)return;
       if(!Array.isArray(currentUser.store.listedItems))currentUser.store.listedItems=[];
-      const order=currentUser.store.npcOrder;
-      if(order?.listingId&&currentUser.store.listedItems.some(x=>x.id===order.listingId&&Number(x.quantity)>0))return;
+      if(!Array.isArray(currentUser.store.reviews))currentUser.store.reviews=[];
       currentUser.store.npcOrder=null;
-      const available=currentUser.store.listedItems.filter(x=>x&&Number(x.quantity)>0);
-      if(!available.length)return;
+    }
+    const NPC_STORE_REVIEW_TEXT={
+      5:['정말 만족스러워요! 다음에도 방문할게요.','가격도 품질도 훌륭해요.','기대 이상이에요. 주변에도 추천할게요.'],
+      4:['괜찮은 상품이에요. 만족합니다.','친절하고 상품도 좋아요.','전반적으로 만족스러운 구매였어요.'],
+      3:['무난하게 구매했어요.','평범하지만 나쁘지 않아요.','다음에는 다른 상품도 살펴볼게요.'],
+      2:['가격에 비해 조금 아쉬워요.','기대했던 것보다는 평범했어요.'],
+      1:['만족스럽지 않았어요. 다음에는 고민할 것 같아요.']
+    };
+    function getNpcReviewScore(listing){
+      const base=(STORE_CATEGORIES[currentUser.store.category]||STORE_CATEGORIES['카페']).items.find(x=>x.id===listing.itemId)?.defaultPrice;
+      const ratio=base?Number(listing.price)/base:1;
+      const roll=Math.random();
+      if(ratio>=2.2)return roll<.55?1:roll<.85?2:3;
+      if(ratio>=1.5)return roll<.2?2:roll<.65?3:roll<.9?4:5;
+      return roll<.08?2:roll<.28?3:roll<.65?4:5;
+    }
+    function purchaseNpcStoreItem(){
+      const store=currentUser?.store;
+      if(!store?.isOpen||!Array.isArray(store.listedItems))return false;
+      const available=store.listedItems.filter(x=>x&&Number(x.quantity)>0&&Number(x.price)>0);
+      if(!available.length)return false;
+      const traffic=store.trafficLevel||'medium';
+      const chance={high:1,medium:.72,low:.42}[traffic]||.72;
+      if(Math.random()>chance)return false;
       const listing=available[Math.floor(Math.random()*available.length)];
       const customer=NPC_CUSTOMER_NAMES[Math.floor(Math.random()*NPC_CUSTOMER_NAMES.length)];
-      currentUser.store.npcOrder={kind:'listed',listingId:listing.id,itemName:listing.itemName,icon:listing.icon||'📦',price:listing.price,customer};
-      saveCurrentUser();
+      const score=getNpcReviewScore(listing);
+      listing.quantity=Math.max(0,Number(listing.quantity)-1);
+      if(listing.quantity<=0)store.listedItems=store.listedItems.filter(x=>x.id!==listing.id);
+      store.servedCustomers=(store.servedCustomers||0)+1;
+      store.totalRating=(store.totalRating||0)+score;
+      store.reviewCount=(store.reviewCount||0)+1;
+      store.reviews=Array.isArray(store.reviews)?store.reviews:[];
+      store.reviews.unshift({id:'review_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),customer,itemName:listing.itemName,icon:listing.icon||'📦',price:listing.price,rating:score,comment:NPC_STORE_REVIEW_TEXT[score][Math.floor(Math.random()*NPC_STORE_REVIEW_TEXT[score].length)],createdAt:Date.now()});
+      store.reviews=store.reviews.slice(0,40);
+      recordStoreRevenue(listing.price,'🛍️ NPC '+customer+'님의 자동 구매 · '+listing.itemName);
+      if(activeTab==='store')renderStoreView();
+      return true;
     }
+    let npcStoreShoppingTimer=null;
+    function startNpcStoreShopping(){
+      if(npcStoreShoppingTimer)return;
+      npcStoreShoppingTimer=setInterval(()=>{
+        if(!currentUser?.store?.isOpen)return;
+        purchaseNpcStoreItem();
+      },15000);
+    }
+    startNpcStoreShopping();
     function addStoreListing({kind,itemId,itemName,icon,price,payload=null}){
       if(!ensureStoreIsOpen())return false;
       const store=currentUser.store;
@@ -5076,6 +5120,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
             <div class="rounded-xl bg-amber-50 p-3"><b>🏬 분점</b><p class="text-xs">2단계부터 개설 가능 · 1개당 250,000원 · 최대 3개</p><button onclick="openStoreBranch()" ${(u.store.level||1)<2||(u.store.branches||[]).length>=3?'disabled':''} class="mt-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-black disabled:opacity-40">분점 개설하기</button><div class="text-xs mt-2">${(u.store.branches||[]).map(b=>'🏪 '+escapeProfileText(b.name)).join(' · ')||'개설된 분점 없음'}</div></div>
           </section>
           ${!isStoreOpen ? `
+                <div class="rounded-2xl bg-white/15 border border-white/30 p-3 space-y-2"><label class="block text-xs font-black">📍 가게 위치 · 유동인구 선택</label><select id="store-traffic-level" class="w-full rounded-xl px-3 py-2 text-sm font-bold text-slate-900" onchange="currentUser.store.trafficLevel=this.value;saveCurrentUser()"><option value="high" ${(u.store.trafficLevel||'medium')==='high'?'selected':''}>🚶‍♀️🚶‍♂️ 유동인구 많음 · 손님 방문 빈도 높음</option><option value="medium" ${(u.store.trafficLevel||'medium')==='medium'?'selected':''}>🚶 유동인구 보통 · 균형형</option><option value="low" ${(u.store.trafficLevel||'medium')==='low'?'selected':''}>🌿 유동인구 적음 · 한적한 상권</option></select><p class="text-[10px] text-sky-100">선택한 상권에 따라 NPC의 자동 방문 및 구매 빈도가 달라집니다.</p></div>
                 <button onclick="prepareAndOpenStore()" class="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow-lg">
                   🧹 가게 오픈 준비하기 (⚡ 체력 50 소모)
                 </button>
@@ -5108,16 +5153,16 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
           </div>
           ${isStoreOpen ? `
             <div class="glass-card rounded-3xl p-5 border-2 border-sky-200 space-y-3">
-              <div class="flex items-center justify-between"><div><div class="text-xs font-bold text-sky-700">🧑‍🤝‍🧑 NPC 손님 방문</div><div class="text-lg font-black text-sky-950">${u.store.npcOrder?.customer||'손님'}님의 주문</div></div><span class="text-3xl">${u.store.npcOrder?.icon||'🧑'}</span></div>
-              <div class="p-3 rounded-xl bg-sky-50"><div class="text-sm font-black">${u.store.npcOrder?.itemName||'손님이 상품을 기다리고 있습니다'}</div><div class="text-xs text-slate-600 mt-1">${u.store.npcOrder?('주문 금액 '+formatKRW(u.store.npcOrder.price)):'진열대에 상품을 올리면 손님이 주문합니다.'}</div></div>
-              <p class="text-[10px] text-slate-500">${u.store.npcOrder?'손님이 요청한 상품을 확인한 뒤 판매를 완료하세요. 판매 시 진열 재고 1개가 차감됩니다.':'현재 주문 가능한 진열 상품이 없습니다.'}</p>
-              <button onclick="serveNpcStoreOrder()" ${u.store.npcOrder?'':'disabled'} class="btn-gradient w-full py-3 rounded-xl text-xs font-black disabled:opacity-40">🛒 주문 상품 건네기 · 결제 받기</button>
+              <div class="flex items-center justify-between"><div><div class="text-xs font-bold text-sky-700">🧑‍🤝‍🧑 NPC 자율 쇼핑</div><div class="text-lg font-black text-sky-950">${({high:'유동인구 많음',medium:'유동인구 보통',low:'유동인구 적음'}[u.store.trafficLevel||'medium'])} 상권</div></div><span class="text-3xl">🛍️</span></div>
+              <div class="rounded-xl bg-sky-50 p-3"><b class="text-sm">NPC가 진열 상품을 직접 구매합니다.</b><p class="mt-1 text-xs text-slate-600">영업 중에는 약 15초 간격으로 손님이 방문하며, 상권 유동인구에 따라 구매 확률이 달라집니다. 판매 시 재고와 가게 금고가 자동 반영됩니다.</p></div>
+              <div class="grid grid-cols-2 gap-2 text-center"><div class="rounded-xl bg-white p-3"><b class="text-xl">${u.store.servedCustomers||0}</b><div class="text-[10px] text-slate-500">누적 구매 고객</div></div><div class="rounded-xl bg-white p-3"><b class="text-xl">${u.store.reviewCount?((u.store.totalRating||0)/u.store.reviewCount).toFixed(1):'—'} ★</b><div class="text-[10px] text-slate-500">평균 후기 평점</div></div></div>
             </div>
           ` : ''}
 
 
+          ${isStoreOpen ? `<section class="glass-card rounded-3xl p-5 border-2 border-violet-200 space-y-3"><h3 class="font-black text-violet-950">⭐ NPC 구매 후기</h3><p class="text-xs text-slate-500">실제 구매가 발생하면 손님이 별점과 후기를 남깁니다.</p>${(u.store.reviews||[]).length?(u.store.reviews||[]).slice(0,8).map(r=>'<article class="rounded-xl border bg-white p-3"><div class="flex items-center justify-between gap-2"><b class="text-xs">'+escapeProfileText(r.customer)+' · '+(r.icon||'📦')+' '+escapeProfileText(r.itemName)+'</b><span class="text-amber-500 text-xs font-black">'+'★'.repeat(Math.max(1,Math.min(5,Number(r.rating)||1)))+'</span></div><p class="mt-1 text-xs text-slate-700">'+escapeProfileText(r.comment)+'</p><div class="mt-1 text-[10px] text-slate-400">'+new Date(r.createdAt||Date.now()).toLocaleString('ko-KR')+' · '+formatKRW(r.price)+'</div></article>').join(''):'<div class="rounded-xl bg-slate-50 p-3 text-xs text-slate-500">아직 구매 후기가 없습니다. NPC가 상품을 구매하면 후기가 등록됩니다.</div>'}</section>` : ''}
           <section id="store-operate-section" class="glass-card rounded-3xl p-5 border-2 border-amber-200 space-y-3">
-            <div class="flex items-center justify-between gap-2"><div><h3 class="font-black text-amber-950">🛍️ 가게 영업 · 손님용 상품 진열대</h3><p class="text-xs text-slate-600">판매 버튼을 누르면 상품이 진열되고, NPC 손님이 주문할 때 재고 1개가 판매됩니다.</p></div><span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-black">${(u.store.listedItems||[]).reduce((n,x)=>n+(Number(x.quantity)||0),0)}개 진열</span></div>
+            <div class="flex items-center justify-between gap-2"><div><h3 class="font-black text-amber-950">🛍️ 가게 영업 · 손님용 상품 진열대</h3><p class="text-xs text-slate-600">상품을 진열하면 NPC가 영업 중 자유롭게 방문해 구매합니다. 구매 시 재고가 자동 차감됩니다.</p></div><span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-black">${(u.store.listedItems||[]).reduce((n,x)=>n+(Number(x.quantity)||0),0)}개 진열</span></div>
             ${(u.store.listedItems||[]).length?'<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+(u.store.listedItems||[]).map(x=>'<div class="p-3 rounded-xl bg-white border flex items-center justify-between gap-2"><div><b class="text-xs">'+(x.icon||'📦')+' '+escapeProfileText(x.itemName)+'</b><div class="text-[10px] text-slate-500">가격 '+formatKRW(x.price)+' · 재고 '+x.quantity+'개</div></div><span class="text-[10px] font-bold text-emerald-700">진열 중</span></div>').join('')+'</div>':'<p class="text-xs text-slate-500 rounded-xl bg-slate-50 p-3">아직 진열한 상품이 없습니다. 판매 버튼으로 상품을 올려 주세요.</p>'}
           </section>
           <section class="glass-card rounded-3xl p-5 border border-teal-200 space-y-3">
@@ -5281,6 +5326,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
       if (!consumeStamina(50, '🧹 가게 오픈 준비 (매장 청소 및 진열 세팅)')) return;
       currentUser.store.isOpen = true;
       currentUser.store.openedDate = getTodayDateString();
+      if(!['high','medium','low'].includes(currentUser.store.trafficLevel))currentUser.store.trafficLevel='medium';
       currentUser.store.lastOpenedAt = Date.now();
       saveCurrentUser();
       pushTownActivity('store_open', '🏪', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(currentUser.store.name)}</strong> 가게를 오픈했습니다!`);
