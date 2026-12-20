@@ -3645,6 +3645,7 @@
               <span class="px-3 py-1.5 rounded-2xl bg-emerald-100 text-emerald-800 text-xs font-black">인테리어 점수: ${homeScore}점</span>
               <button onclick="setHomeSubTab('room')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${homeSubTab === 'room' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">집 꾸미기</button>
               <button onclick="setHomeSubTab('shop')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${homeSubTab === 'shop' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">인테리어 상점</button>
+              <button onclick="setHomeSubTab('pets')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${homeSubTab === 'pets' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">🐾 반려동물</button>
             </div>
           </div>
 
@@ -3693,6 +3694,8 @@
                 </div>
               </div>
             </div>
+          ` : homeSubTab === 'pets' ? `
+            <div id="home-pets-panel"></div>
           ` : `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               ${HOME_ITEMS_CATALOG.map(item => `
@@ -3716,6 +3719,7 @@
 
         </div>
       `;
+      if (homeSubTab === 'pets') renderPetsView();
     }
 
     function setHomeSubTab(t) { homeSubTab = t; renderHomeView(); }
@@ -4831,10 +4835,10 @@
       '반려동물샵': {
         icon: '🐾',
         items: [
-          { id: 'petshop_1', name: '유기농 연어 강아지/고양이 사료', icon: '🦴', defaultPrice: 35000 },
-          { id: 'petshop_2', name: '에메랄드 푹신 펫 하우스', icon: '🛖', defaultPrice: 85000 },
-          { id: 'petshop_3', name: '자동 레이저 캣타워 장난감', icon: '🧶', defaultPrice: 42000 },
-          { id: 'petshop_4', name: '프리미엄 펫 스파 샴푸 세트', icon: '🧴', defaultPrice: 28000 }
+          { id: 'petshop_groom', name: '반려동물 전문 미용 서비스', icon: '✂️', defaultPrice: 25000 },
+          { id: 'petshop_ear', name: '귀 청소 및 귀 관리 서비스', icon: '🧼', defaultPrice: 12000 },
+          { id: 'petshop_nails', name: '발톱 다듬기 서비스', icon: '🐾', defaultPrice: 9000 },
+          { id: 'petshop_spa', name: '목욕 및 털 관리 패키지', icon: '🛁', defaultPrice: 32000 }
         ]
       },
       '다이소': {
@@ -4843,16 +4847,34 @@
           { id: 'daiso_1', name: '다용도 투명 수납 정리함', icon: '📦', defaultPrice: 3000 },
           { id: 'daiso_2', name: '고속 충전 C타입 케이블', icon: '🔌', defaultPrice: 5000 },
           { id: 'daiso_3', name: '파스텔 주방 실리콘 조리도구', icon: '🥄', defaultPrice: 2000 },
-          { id: 'daiso_4', name: '미니 LED 무드등', icon: '💡', defaultPrice: 5000 }
+          { id: 'daiso_4', name: '미니 LED 무드등', icon: '💡', defaultPrice: 5000 },
+          { id: 'daiso_5', name: '캐릭터 볼펜 3종 세트', icon: '🖊️', defaultPrice: 2000 },
+          { id: 'daiso_6', name: '미니 청소 브러시', icon: '🧹', defaultPrice: 1500 },
+          { id: 'daiso_7', name: '접이식 장바구니', icon: '🛍️', defaultPrice: 3000 },
+          { id: 'daiso_8', name: '욕실 미끄럼 방지 매트', icon: '🧼', defaultPrice: 5000 },
+          { id: 'daiso_9', name: '여행용 공병 5종 세트', icon: '🧴', defaultPrice: 3000 },
+          { id: 'daiso_10', name: '주방 수세미 4개 묶음', icon: '🧽', defaultPrice: 2000 }
         ]
       },
       '마트': {
         icon: '🛒',
         items: [
           { id: 'mart_1', name: '1등급 한우 국거리 600g 팩', icon: '🥩', defaultPrice: 48000 },
-          { id: 'mart_2', name: '신선 대용량 과일 종합 박스', icon: '🍎', defaultPrice: 36000 },
-          { id: 'mart_3', name: '프리미엄 올리브유 2병 세트', icon: '🍾', defaultPrice: 29000 },
-          { id: 'mart_4', name: '무항생제 특란 30구 한판', icon: '🥚', defaultPrice: 12000 }
+          { id: 'mart_2', name: '신선 대용량 과일 종합 박스', icon: '🍎', defaultPrice: 12000 },
+          { id: 'mart_3', name: '프리미엄 올리브유', icon: '🫒', defaultPrice: 9000 },
+          { id: 'mart_4', name: '무항생제 특란 10구', icon: '🥚', defaultPrice: 6500 },
+          { id: 'mart_5', name: '즉석밥 6개 묶음', icon: '🍚', defaultPrice: 7500 },
+          { id: 'mart_6', name: '3분 카레와 짜장 세트', icon: '🍛', defaultPrice: 6800 },
+          { id: 'mart_7', name: '냉동 만두 1kg', icon: '🥟', defaultPrice: 8900 },
+          { id: 'mart_8', name: '봉지라면 5개 묶음', icon: '🍜', defaultPrice: 5500 },
+          { id: 'mart_9', name: '냉동 피자 2판 세트', icon: '🍕', defaultPrice: 11000 },
+          { id: 'mart_10', name: '파스타면 500g', icon: '🍝', defaultPrice: 3500 },
+          { id: 'mart_11', name: '국산 양파 1kg', icon: '🧅', defaultPrice: 3500 },
+          { id: 'mart_12', name: '감자 1kg', icon: '🥔', defaultPrice: 4000 },
+          { id: 'mart_13', name: '우유 1L', icon: '🥛', defaultPrice: 3200 },
+          { id: 'mart_14', name: '밀가루 1kg', icon: '🌾', defaultPrice: 2500 },
+          { id: 'mart_15', name: '버터 450g', icon: '🧈', defaultPrice: 7800 },
+          { id: 'mart_16', name: '돼지고기 앞다리살 600g', icon: '🥓', defaultPrice: 9800 }
         ]
       },
       '이케아': {
@@ -4861,7 +4883,11 @@
           { id: 'ikea_1', name: '말름 화이트 3단 서랍장', icon: '🗄️', defaultPrice: 149000 },
           { id: 'ikea_2', name: '포엥 원목 암체어 의자', icon: '🪑', defaultPrice: 129000 },
           { id: 'ikea_3', name: '빌리 스카이 북케이스 책장', icon: '📚', defaultPrice: 99000 },
-          { id: 'ikea_4', name: '스웨덴 미트볼 & 링곤베리 팩', icon: '🧆', defaultPrice: 19000 }
+          { id: 'ikea_4', name: '에메랄드 패브릭 3인 소파', icon: '🛋️', defaultPrice: 249000 },
+          { id: 'ikea_5', name: '원목 확장형 식탁', icon: '🪑', defaultPrice: 189000 },
+          { id: 'ikea_6', name: '모던 침대 프레임', icon: '🛏️', defaultPrice: 219000 },
+          { id: 'ikea_7', name: '스탠드 조명', icon: '💡', defaultPrice: 59000 },
+          { id: 'ikea_8', name: '북유럽 러그', icon: '🧶', defaultPrice: 79000 }
         ]
       },
       '슈퍼': {
@@ -9035,7 +9061,7 @@ const STUDENT_QUIZ_BANK=[
         else{const choices=petNaturalActivities(live);live.activity=choices[Math.floor(Math.random()*choices.length)];}
         if(live.activity==='flutter'||live.activity==='peck')playPetSound('bird');
         if(live.activity==='tail')playPetSound('happy');
-        saveCurrentUser();if(activeTab==='pets')renderPetsView();if(activeTab==='home')renderHomeView();
+        saveCurrentUser();if(activeTab==='home')renderHomeView();
         schedulePetIdle(live,live.activity==='idle'?5200:2600+Math.floor(Math.random()*2200));
       },delay);
       petBehaviorTimers.set(key,timer);
@@ -9287,13 +9313,22 @@ const STUDENT_QUIZ_BANK=[
     }
     window.addEventListener("load",initPet3DStages,{once:true});
 
+    function usePetShopService(index, service){
+      ensurePetHome();const pet=currentUser?.pets?.[index];if(!pet)return;
+      const services={groom:{name:'미용',price:25000,field:'groomedAt',activity:'idle'},ear:{name:'귀 청소',price:12000,field:'earsCleanedAt',activity:'sit'},nails:{name:'발톱깎기',price:9000,field:'nailsTrimmedAt',activity:'sit'}};
+      const job=services[service];if(!job)return;
+      if(!spendGold(job.price,'🐾 '+pet.name+' '+job.name+' 서비스'))return;
+      pet[job.field]=Date.now();pet.lastPetShopService=job.name;pet.activity=job.activity;
+      saveCurrentUser();showToast('🐾 '+pet.name+' '+job.name+' 완료!','emerald');renderHomeView();
+    }
+
     function renderPetsView(){
-      const el=document.getElementById('view-pets'),u=currentUser;if(!el||!u)return;ensurePetHome();u.pets.forEach(p=>{if(!p.resting&&!petBehaviorTimers.has(p.id||p.name||'pet'))schedulePetIdle(p,3500+Math.floor(Math.random()*4500));});
+      const el=document.getElementById('home-pets-panel')||document.getElementById('view-pets'),u=currentUser;if(!el||!u)return;ensurePetHome();u.pets.forEach(p=>{if(!p.resting&&!petBehaviorTimers.has(p.id||p.name||'pet'))schedulePetIdle(p,3500+Math.floor(Math.random()*4500));});
       const list=PET_SPECIES.filter(p=>p.category===petCategoryFilter),shop=PET_FURNITURE.filter(f=>!['사료','간식','물'].includes(f.cat)&&(petFurnitureFilter==='전체'||f.cat===petFurnitureFilter));
-      let h='<div class="space-y-5"><section class="glass-card rounded-3xl p-5"><h2 class="text-xl font-black">🐾 에메랄드 타운 반려동물 생활관</h2><p class="text-xs text-slate-500">실제 반려동물 종류와 털색을 고르고 먹이·물·놀이·산책을 돌봐주세요.</p><b class="text-xs text-emerald-700">키우는 동물 '+u.pets.length+'마리 · 등록 '+PET_SPECIES.length+'종</b><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">'+[['care','🐾 돌보기'],['meals','🍚 식사'],['home','🏠 집 꾸미기'],['shop','🧸 가구 상점']].map(t=>'<button onclick="setPetTab(\''+t[0]+'\')" class="rounded-xl p-3 text-xs font-black '+(petActiveTab===t[0]?'bg-emerald-600 text-white':'bg-white border')+'">'+t[1]+'</button>').join('')+'</div></section>';
+      let h='<div class="space-y-5"><section class="glass-card rounded-3xl p-5"><h2 class="text-xl font-black">🐾 에메랄드 타운 반려동물 생활관</h2><p class="text-xs text-slate-500">실제 반려동물 종류와 털색을 고르고 먹이·물·놀이·산책을 돌봐주세요.</p><p class="text-xs text-emerald-700">펫 살롱에서 미용·귀 청소·발톱깎기 서비스를 이용할 수 있어요.</p><b class="text-xs text-emerald-700">키우는 동물 '+u.pets.length+'마리 · 등록 '+PET_SPECIES.length+'종</b><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">'+[['care','🐾 돌보기'],['meals','🍚 식사'],['home','🏠 집 꾸미기'],['shop','🧸 가구 상점']].map(t=>'<button onclick="setPetTab(\''+t[0]+'\')" class="rounded-xl p-3 text-xs font-black '+(petActiveTab===t[0]?'bg-emerald-600 text-white':'bg-white border')+'">'+t[1]+'</button>').join('')+'</div></section>';
       if(petActiveTab==='care'){
         h+='<section class="glass-card rounded-3xl p-4 space-y-3"><h3 class="font-black">💚 함께 사는 반려동물</h3>';
-        h+=u.pets.map((p,i)=>'<article class="rounded-2xl border bg-white p-3 space-y-2"><div class="pet-stage '+petKindClass(p)+' activity-'+(p.activity||'idle')+'"><canvas class="pet-3d-canvas" data-pet-index="'+i+'" aria-label="'+p.species+' 3D 모델"></canvas><span class="pet-animal">'+p.icon+'</span>'+(p.activity==='play'?'<span class="pet-play-prop">'+petPlayProp(p)+'</span>':'')+(p.activity==='drink'?'<span class="pet-sound-hint">💧</span>':p.activity==='sniff'?'<span class="pet-sound-hint">👃</span>':'')+'<small>'+petActivityLabel(p)+'</small></div><b>'+p.name+' · Lv.'+(p.level||1)+'</b><p class="text-xs text-slate-500">'+p.species+' · '+p.color+'</p><div class="grid grid-cols-2 text-[11px]"><span>친밀도 '+(p.affection||0)+'%</span><span>배부름 '+(p.hunger||0)+'%</span><span>수분 '+(p.water||0)+'%</span><span>활력 '+(p.energy||0)+'%</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1"><button onclick="interactPet('+i+',\'play\')" class="rounded-lg bg-violet-50 p-2 text-[11px]">🎾 놀기</button><button onclick="interactPet('+i+',\'toy\')" class="rounded-lg bg-fuchsia-50 p-2 text-[11px]">🧸 장난감</button><button onclick="interactPet('+i+',\'sniff\')" class="rounded-lg bg-amber-50 p-2 text-[11px]">👃 냄새 맡기</button><button onclick="interactPet('+i+',\'walk\')" class="rounded-lg bg-emerald-50 p-2 text-[11px]">🌳 산책</button><button onclick="restPet('+i+')" class="rounded-lg bg-sky-50 p-2 text-[11px]">'+(p.resting?'🌤️ 깨우기':'🛏️ 앉거나 눕기')+'</button><button onclick="cancelAdoptPet('+i+')" class="rounded-lg bg-rose-50 p-2 text-[11px] text-rose-700">입양 취소</button></div></article>').join('')+'<h3 class="font-black pt-3">종류별 입양</h3><div class="flex gap-2 overflow-x-auto">'+PET_CATEGORIES.map(c=>'<button onclick="setPetCategory(\''+c.id+'\')" class="shrink-0 rounded-full px-3 py-2 text-xs '+(petCategoryFilter===c.id?'bg-emerald-600 text-white':'bg-white border')+'">'+c.label+' ('+PET_SPECIES.filter(x=>x.category===c.id).length+')</button>').join('')+'</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">'+list.map(p=>'<article class="rounded-xl border bg-white p-3"><div class="pet-stage pet-preview-stage '+petKindClass(p)+'"><canvas class="pet-3d-canvas" data-pet-preview="'+p.id+'" aria-label="'+p.species+' 서 있거나 앉아 있는 3D 미리보기"></canvas><span class="pet-animal" hidden>'+p.icon+'</span></div><b class="block mt-2">'+p.species+'</b><small>'+formatKRW(p.price)+'</small><p class="text-xs text-slate-500">'+p.desc+'</p><p class="text-[10px] text-slate-500">색상: '+p.colors.join(' · ')+'</p><button onclick="openAdoptModal(\''+p.id+'\')" class="btn-gradient mt-2 w-full rounded-xl py-2 text-xs">입양하고 색상 선택</button></article>').join('')+'</div></section>';
+        h+=u.pets.map((p,i)=>'<article class="rounded-2xl border bg-white p-3 space-y-2"><div class="pet-stage '+petKindClass(p)+' activity-'+(p.activity||'idle')+'"><canvas class="pet-3d-canvas" data-pet-index="'+i+'" aria-label="'+p.species+' 3D 모델"></canvas><span class="pet-animal">'+p.icon+'</span>'+(p.activity==='play'?'<span class="pet-play-prop">'+petPlayProp(p)+'</span>':'')+(p.activity==='drink'?'<span class="pet-sound-hint">💧</span>':p.activity==='sniff'?'<span class="pet-sound-hint">👃</span>':'')+'<small>'+petActivityLabel(p)+'</small></div><b>'+p.name+' · Lv.'+(p.level||1)+'</b><p class="text-xs text-slate-500">'+p.species+' · '+p.color+'</p><div class="grid grid-cols-2 text-[11px]"><span>친밀도 '+(p.affection||0)+'%</span><span>배부름 '+(p.hunger||0)+'%</span><span>수분 '+(p.water||0)+'%</span><span>활력 '+(p.energy||0)+'%</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1"><button onclick="interactPet('+i+',\'play\')" class="rounded-lg bg-violet-50 p-2 text-[11px]">🎾 놀기</button><button onclick="interactPet('+i+',\'toy\')" class="rounded-lg bg-fuchsia-50 p-2 text-[11px]">🧸 장난감</button><button onclick="interactPet('+i+',\'sniff\')" class="rounded-lg bg-amber-50 p-2 text-[11px]">👃 냄새 맡기</button><button onclick="interactPet('+i+',\'walk\')" class="rounded-lg bg-emerald-50 p-2 text-[11px]">🌳 산책</button><button onclick="restPet('+i+')" class="rounded-lg bg-sky-50 p-2 text-[11px]">'+(p.resting?'🌤️ 깨우기':'🛏️ 앉거나 눕기')+'</button><button onclick="cancelAdoptPet('+i+')" class="rounded-lg bg-rose-50 p-2 text-[11px] text-rose-700">입양 취소</button></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1 mt-2"><button onclick="usePetShopService('+i+',\'groom\')" class="rounded-lg bg-fuchsia-50 p-2 text-[11px]">✂️ 미용 · 25,000G</button><button onclick="usePetShopService('+i+',\'ear\')" class="rounded-lg bg-sky-50 p-2 text-[11px]">🧼 귀 청소 · 12,000G</button><button onclick="usePetShopService('+i+',\'nails\')" class="rounded-lg bg-amber-50 p-2 text-[11px]">🐾 발톱깎기 · 9,000G</button></div></article>').join('')+'<h3 class="font-black pt-3">종류별 입양</h3><div class="flex gap-2 overflow-x-auto">'+PET_CATEGORIES.map(c=>'<button onclick="setPetCategory(\''+c.id+'\')" class="shrink-0 rounded-full px-3 py-2 text-xs '+(petCategoryFilter===c.id?'bg-emerald-600 text-white':'bg-white border')+'">'+c.label+' ('+PET_SPECIES.filter(x=>x.category===c.id).length+')</button>').join('')+'</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">'+list.map(p=>'<article class="rounded-xl border bg-white p-3"><div class="pet-stage pet-preview-stage '+petKindClass(p)+'"><canvas class="pet-3d-canvas" data-pet-preview="'+p.id+'" aria-label="'+p.species+' 서 있거나 앉아 있는 3D 미리보기"></canvas><span class="pet-animal" hidden>'+p.icon+'</span></div><b class="block mt-2">'+p.species+'</b><small>'+formatKRW(p.price)+'</small><p class="text-xs text-slate-500">'+p.desc+'</p><p class="text-[10px] text-slate-500">색상: '+p.colors.join(' · ')+'</p><button onclick="openAdoptModal(\''+p.id+'\')" class="btn-gradient mt-2 w-full rounded-xl py-2 text-xs">입양하고 색상 선택</button></article>').join('')+'</div></section>';
 
       }else if(petActiveTab==='meals'){
         const mealItems=PET_FURNITURE.filter(f=>['사료','간식','물'].includes(f.cat));
@@ -9315,14 +9350,14 @@ const STUDENT_QUIZ_BANK=[
         '<button onclick="closeModal()" class="rounded-xl bg-slate-100 px-3 py-2 text-xs">취소</button><button onclick="confirmAdoptPet(\''+p.id+'\')" class="btn-gradient rounded-xl px-4 py-2 text-xs">입양 확정</button>');
       initPet3DStages();
     }
-    function confirmAdoptPet(id){const p=PET_SPECIES.find(x=>x.id===id);if(!p)return;const name=document.getElementById('adopt-pet-name')?.value.trim()||p.species,color=document.getElementById('adopt-pet-color')?.value||p.colors[0];if(!spendGold(p.price,'🐾 '+name+' 입양 완료'))return;currentUser.pets.push({id:'mypet_'+Date.now(),species:p.species,kind:p.kind,category:p.category,icon:p.icon,color,name,level:1,affection:80,hunger:85,water:85,energy:90,activity:'idle'});closeModal();saveCurrentUser();if(activeTab==='pets')renderPetsView();if(activeTab==='home')renderHomeView();}
+    function confirmAdoptPet(id){const p=PET_SPECIES.find(x=>x.id===id);if(!p)return;const name=document.getElementById('adopt-pet-name')?.value.trim()||p.species,color=document.getElementById('adopt-pet-color')?.value||p.colors[0];if(!spendGold(p.price,'🐾 '+name+' 입양 완료'))return;currentUser.pets.push({id:'mypet_'+Date.now(),species:p.species,kind:p.kind,category:p.category,icon:p.icon,color,name,level:1,affection:80,hunger:85,water:85,energy:90,activity:'idle'});closeModal();saveCurrentUser();if(activeTab==='home')renderHomeView();}
     function restPet(i){ensurePetHome();const p=currentUser.pets[i];if(!p)return;if(p.resting){p.resting=false;p.restingFurnitureId=null;p.activity='idle';showToast(p.name+'이(가) 휴식을 마쳤습니다.','emerald');}else{const spot=currentUser.petHome.placed.find(x=>['bed','kennel','cage','cat_tree','tunnel'].includes(x.id));p.resting=true;p.restingFurnitureId=spot?.id||null;p.energy=Math.min(100,(p.energy||70)+25);p.activity=Math.random()<.5?'sit':'lie';showToast(p.name+'이(가) '+(spot?spot.name+'에서 ':'')+(p.activity==='sit'?'앉아서':'옆으로 누워')+' 편안하게 쉬고 있습니다.','emerald');}saveCurrentUser();renderPetsView();}
     function cancelAdoptPet(i){const p=currentUser?.pets?.[i];if(!p)return;showModal('🐾 입양 취소 확인','<p class="text-sm font-bold">'+p.name+'을(를) 보호소로 돌려보낼까요?</p><p class="mt-2 text-xs text-slate-500">입양 취소 후 반려동물은 목록에서 사라지며 입양비는 환불되지 않습니다. 이 작업은 되돌릴 수 없습니다.</p>','<button onclick="closeModal()" class="rounded-xl bg-slate-100 px-3 py-2 text-xs">계속 키우기</button><button onclick="confirmCancelAdoptPet('+i+')" class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white">입양 취소</button>');}
     function confirmCancelAdoptPet(i){const p=currentUser?.pets?.[i];if(!p)return;currentUser.pets.splice(i,1);closeModal();saveCurrentUser();renderPetsView();showToast(p.name+'이(가) 보호소로 돌아갔습니다.','emerald');}
     function buyPetFurniture(id){ensurePetHome();const f=PET_FURNITURE.find(x=>x.id===id);if(!f||!spendGold(f.price,'🧸 '+f.name+' 구매'))return;currentUser.petHome.inventory.push(id);saveCurrentUser();renderPetsView();}
     function placePetFurniture(i){ensurePetHome();const id=currentUser.petHome.inventory[i],f=PET_FURNITURE.find(x=>x.id===id);if(!f)return;currentUser.petHome.inventory.splice(i,1);const n=currentUser.petHome.placed.length;currentUser.petHome.placed.push({id:f.id,name:f.name,icon:f.icon,x:12+(n%4)*20,y:25+(Math.floor(n/4)%3)*22});saveCurrentUser();petActiveTab='home';renderPetsView();}
     function removePetFurniture(i){ensurePetHome();const x=currentUser.petHome.placed[i];if(!x)return;currentUser.petHome.inventory.push(x.id);currentUser.petHome.placed.splice(i,1);saveCurrentUser();renderPetsView();}
-    function interactPet(i,a){ensurePetHome();const p=currentUser.pets[i];if(!p)return;const stock=currentUser.petHome.inventory;const takeMeal=(cat)=>{const at=stock.findIndex(id=>{const f=PET_FURNITURE.find(x=>x.id===id);return f&&f.cat===cat;});if(at<0){showToast('식사 탭에서 골드로 필요한 먹이·물·간식을 구매해 주세요.','amber');return false;}stock.splice(at,1);return true;};if(a==='sniff'){p.activity='sniff';playPetSound('sniff');p.affection=Math.min(100,(p.affection||0)+2);}else if(a==='feed'){if(!takeMeal('사료'))return;p.hunger=Math.min(100,(p.hunger||0)+28);p.activity='eat';}else if(a==='water'){if(!takeMeal('물'))return;p.water=Math.min(100,(p.water||0)+35);p.activity='drink';playPetSound('water');}else if(a==='treat'){if(!takeMeal('간식'))return;p.affection=Math.min(100,(p.affection||0)+8);p.hunger=Math.min(100,(p.hunger||0)+8);p.activity='eat';}else if(a==='play'||a==='toy'){p.affection=Math.min(100,(p.affection||0)+12);p.energy=Math.max(10,(p.energy||80)-8);p.hunger=Math.max(10,(p.hunger||80)-6);p.activity='play';}else if(a==='walk'){p.affection=Math.min(100,(p.affection||0)+15);p.energy=Math.max(10,(p.energy||80)-14);p.hunger=Math.max(10,(p.hunger||80)-12);p.water=Math.max(10,(p.water||80)-8);p.lastWalkAt=Date.now();p.walkCount=(p.walkCount||0)+1;p.activity='walk';addGold(5000,'🌳 '+p.name+' 산책 완료');}if(p.affection>=100){p.level=(p.level||1)+1;p.affection=65;}saveCurrentUser();if(!['sit','lie'].includes(p.activity))schedulePetIdle(p,a==='walk'?6500:4600);if(activeTab==='pets')renderPetsView();if(activeTab==='home')renderHomeView();}
+    function interactPet(i,a){ensurePetHome();const p=currentUser.pets[i];if(!p)return;const stock=currentUser.petHome.inventory;const takeMeal=(cat)=>{const at=stock.findIndex(id=>{const f=PET_FURNITURE.find(x=>x.id===id);return f&&f.cat===cat;});if(at<0){showToast('식사 탭에서 골드로 필요한 먹이·물·간식을 구매해 주세요.','amber');return false;}stock.splice(at,1);return true;};if(a==='sniff'){p.activity='sniff';playPetSound('sniff');p.affection=Math.min(100,(p.affection||0)+2);}else if(a==='feed'){if(!takeMeal('사료'))return;p.hunger=Math.min(100,(p.hunger||0)+28);p.activity='eat';}else if(a==='water'){if(!takeMeal('물'))return;p.water=Math.min(100,(p.water||0)+35);p.activity='drink';playPetSound('water');}else if(a==='treat'){if(!takeMeal('간식'))return;p.affection=Math.min(100,(p.affection||0)+8);p.hunger=Math.min(100,(p.hunger||0)+8);p.activity='eat';}else if(a==='play'||a==='toy'){p.affection=Math.min(100,(p.affection||0)+12);p.energy=Math.max(10,(p.energy||80)-8);p.hunger=Math.max(10,(p.hunger||80)-6);p.activity='play';}else if(a==='walk'){p.affection=Math.min(100,(p.affection||0)+15);p.energy=Math.max(10,(p.energy||80)-14);p.hunger=Math.max(10,(p.hunger||80)-12);p.water=Math.max(10,(p.water||80)-8);p.lastWalkAt=Date.now();p.walkCount=(p.walkCount||0)+1;p.activity='walk';addGold(5000,'🌳 '+p.name+' 산책 완료');}if(p.affection>=100){p.level=(p.level||1)+1;p.affection=65;}saveCurrentUser();if(!['sit','lie'].includes(p.activity))schedulePetIdle(p,a==='walk'?6500:4600);if(activeTab==='home')renderHomeView();}
 
     function useLobbyFacility(type, cost, heal) {
       if (!spendGold(cost, '☕ 로비 1층 카페 이용')) return;
