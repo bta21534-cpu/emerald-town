@@ -8281,10 +8281,6 @@ const STUDENT_QUIZ_BANK=[
     function getUniversityQuizProgress(u=currentUser){const date=getKoreaDateKey();return u.universityQuizDate===date?{date,count:Math.min(25,Math.max(0,Number(u.universityQuizCount)||0))}:{date,count:0};}
     const CAMPUS_JOB_LEVELS=[{id:'easy',name:'쉬움',mult:1,pay:1},{id:'normal',name:'보통',mult:1.7,pay:1.8},{id:'hard',name:'어려움',mult:2.5,pay:2.8}];
     const UNIVERSITY_PART_TIME_JOBS=[
-      {id:'campus_library',title:'도서관 사서 보조',icon:'📚',base:65000,stamina:8,task:'도서 정리와 반납 도서 분류를 마쳤습니다.'},
-      {id:'campus_cafe',title:'교내 카페 바리스타',icon:'☕',base:75000,stamina:10,task:'음료 제조와 카페 마감 정리를 마쳤습니다.'},
-      {id:'campus_event',title:'축제 행사 스태프',icon:'🎪',base:90000,stamina:12,task:'행사 안내와 부스 운영을 마쳤습니다.'},
-      {id:'campus_tutor',title:'학습 멘토 보조',icon:'📝',base:80000,stamina:10,task:'후배 학생들의 학습과 과제 정리를 도왔습니다.'},
       {id:'table_flip',title:'상 엎기 챌린지',icon:'🍽️',base:110000,stamina:12,game:'flip'},
       {id:'tablecloth',title:'식탁보 빼기',icon:'🍷',base:125000,stamina:12,game:'cloth'},
       {id:'ramen_toss',title:'라면 던지기',icon:'🍜',base:140000,stamina:14,game:'ramen'}
