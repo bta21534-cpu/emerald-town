@@ -595,7 +595,7 @@
           <div class="et-input-shell"><span class="et-input-icon">▣</span><input id="auth-password" type="password" required maxlength="24" placeholder="비밀번호를 입력하세요" autocomplete="current-password" /></div>
           <p class="et-hint">처음 방문하셨다면 입력한 닉네임과 비밀번호로 계정이 만들어집니다.</p>
         </div>
-        <button type="button" onclick="handleAuthSubmit()" class="et-start-button"><span class="et-start-symbol">▶</span><span>게임 시작</span><span class="et-start-arrow">⟶</span></button>
+        <button type="submit" class="et-start-button"><span class="et-start-symbol">▶</span><span>게임 시작</span><span class="et-start-arrow">⟶</span></button>
         <div id="login-status" role="status" aria-live="polite" class="hidden et-status"></div>
       </form>
 
@@ -9696,9 +9696,7 @@ const STUDENT_QUIZ_BANK=[
       startStoreDecorDrag,
       moveStoreDecorDrag,
       endStoreDecorDrag,
-      removeStoreDecorItem,
-      openStoreBranch,
-      updateStoreLevel
+      removeStoreDecorItem
     });
 
     window.activateKartBoost=activateKartBoost;
