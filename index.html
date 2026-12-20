@@ -161,6 +161,19 @@
     #modal-body .pet-preview-stage{height:190px;min-height:190px}
     @media(max-width:640px){.pet-stage{height:190px;min-height:190px}.pet-stage small{max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pet-stage .pet-play-prop{left:calc(50% + 36px)}}
     .pet-stage:before{content:"";position:absolute;left:12%;right:12%;bottom:18px;height:18px;border-radius:50%;background:#64748b16;filter:blur(5px)}
+    .horror-scene{position:relative;isolation:isolate;overflow:hidden;min-height:390px;border-radius:24px;background:#10151b;color:#e5e7eb;box-shadow:inset 0 0 90px #000b}
+    .horror-scene:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,#11182755,#030712d9),radial-gradient(ellipse at 50% 80%,#52606b55,transparent 55%),linear-gradient(110deg,#18212a,#333b40 48%,#0a0d12)}
+    .horror-scene.site-hospital:before{background:linear-gradient(180deg,#0b1420aa,#030712e8),repeating-linear-gradient(90deg,transparent 0 70px,#cbd5e111 71px 73px),linear-gradient(110deg,#60717b,#17242d 48%,#080d13)}
+    .horror-scene.site-factory:before{background:linear-gradient(180deg,#11182799,#030712ee),repeating-linear-gradient(0deg,transparent 0 52px,#cbd5e10d 53px 55px),linear-gradient(110deg,#665747,#242b2e 50%,#080d13)}
+    .horror-scene.site-funeral:before{background:linear-gradient(180deg,#111827bb,#030712ee),radial-gradient(ellipse at 50% 55%,#6b596355,transparent 48%),linear-gradient(100deg,#29222b,#15171e 55%,#05070b)}
+    .horror-scene.site-house:before{background:linear-gradient(180deg,#11182788,#030712ee),repeating-linear-gradient(90deg,transparent 0 90px,#d1d5db0b 91px 93px),linear-gradient(110deg,#554c42,#242329 55%,#080a0f)}
+    .horror-ghost{position:absolute;right:17%;bottom:18%;width:76px;height:155px;border-radius:48% 48% 18% 18%;background:linear-gradient(180deg,#e2e8f0a8,#cbd5e144 65%,transparent);filter:blur(1px);opacity:.38;box-shadow:0 0 34px #dbeafe55;animation:ghostDrift 5s ease-in-out infinite;pointer-events:none}
+    .horror-ghost:before{content:"";position:absolute;top:-24px;left:14px;width:48px;height:55px;border-radius:50%;background:#e2e8f099;box-shadow:0 0 26px #dbeafe77}
+    .horror-ghost:after{content:"";position:absolute;top:0;left:25px;width:7px;height:5px;border-radius:50%;background:#111827;box-shadow:18px 0 #111827}
+    .horror-ghost.ghost-fade{opacity:.16;transform:translateX(-22px) scale(.92)}
+    @keyframes ghostDrift{0%,100%{transform:translate(0,0)}50%{transform:translate(-13px,-12px)}}
+    .horror-flashlight{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 180px 150px at 50% 65%,#fef3c755,transparent 75%);mix-blend-mode:screen;opacity:.8}
+    .horror-log{background:#080d14cc;border:1px solid #94a3b833;border-radius:14px;padding:12px;color:#d1d5db}
     .pet-animal{position:relative;z-index:3;font-size:78px;line-height:1;display:inline-block;transform-origin:50% 85%;filter:drop-shadow(0 5px 3px #33415533);will-change:transform}
     .pet-stage.pet-3d-ready .pet-animal{opacity:0}
     .pet-stage.activity-idle .pet-animal{animation:petBreathing 3.2s ease-in-out infinite}
@@ -430,13 +443,13 @@
       <div id="view-jobs" class="tab-view hidden"></div>
       <div id="view-university" class="tab-view hidden"></div>
       <div id="view-lobby" class="tab-view hidden"></div>
-      <div id="view-pets" class="tab-view hidden"></div>
+      <div id="view-horror" class="tab-view hidden"></div>
       <div id="view-furniture" class="tab-view hidden"></div>
       <div id="view-ranking" class="tab-view hidden"></div>
       <div id="view-admin" class="tab-view hidden"></div>
     </main>
 
-    <!-- Bottom Fixed Navigation Bar (Ordered Right-to-Left: 프로필, 나의 집, 요리, 가게, 차고, 미니게임, 카지노, 직업, 로비, 반려동물, 가구 제작, 메인) -->
+    <!-- Bottom Fixed Navigation Bar (Ordered Right-to-Left: 프로필, 나의 집, 요리, 가게, 차고, 미니게임, 카지노, 직업, 로비, 공포 체험, 가구 제작, 메인) -->
     <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-sky-100 shadow-[0_-6px_20px_rgba(2,132,199,0.08)]">
       <div class="max-w-6xl mx-auto px-1 py-1.5 overflow-x-auto no-scrollbar">
         <div class="flex flex-row-reverse items-center justify-between gap-1 min-w-[660px] sm:min-w-0">
@@ -477,9 +490,9 @@
             <i class="fa-solid fa-building text-sm sm:text-base mb-0.5"></i>
             <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">로비</span>
           </button>
-          <button onclick="switchMainTab('pets')" data-tab="pets" class="nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition">
-            <i class="fa-solid fa-paw text-sm sm:text-base mb-0.5"></i>
-            <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">반려동물</span>
+          <button onclick="switchMainTab('horror')" data-tab="horror" class="nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition">
+            <i class="fa-solid fa-ghost text-sm sm:text-base mb-0.5"></i>
+            <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">공포 체험</span>
           </button>
           <button onclick="switchMainTab('furniture')" data-tab="furniture" class="nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition">
             <i class="fa-solid fa-hammer text-sm sm:text-base mb-0.5"></i>
@@ -1856,7 +1869,7 @@
         jobs: renderJobsView,
         university: renderUniversityView,
         lobby: renderLobbyView,
-        pets: renderPetsView,
+        horror: renderHorrorView,
         furniture: renderFurnitureCraftingView,
         ranking: renderRankingView,
         admin: renderAdminView
@@ -1875,6 +1888,61 @@
           }
         });
       }
+    }
+
+
+    // Horror experience replaces the former pet-care tab. No pet/account data is modified.
+    const HORROR_SITES=[
+      {id:'hospital',name:'폐병원',icon:'🏥',desc:'정전된 병동과 닫힌 수술실. 멀리서 호출 벨이 울린다.',rooms:['응급실 입구','접수大厅','3층 병동','수술실 앞','지하 기록보관실'],events:['꺼진 호출벨이 혼자 울렸다.','커튼 뒤로 희미한 형체가 지나갔다.','빈 휠체어가 복도 끝을 향해 조금 움직였다.','간호사 호출등이 한 번 깜박였다.']},
+      {id:'factory',name:'폐공장',icon:'🏭',desc:'멈춘 기계와 녹슨 철문. 어딘가에서 금속을 두드리는 소리가 난다.',rooms:['정문 경비실','조립 라인','보일러실','창고 통로','지하 기계실'],events:['멈춰 있던 컨베이어 벨트가 짧게 움직였다.','기계 뒤편에 사람 키만 한 그림자가 섰다.','천장에서 쇳소리가 세 번 울렸다.','잠긴 철문 안쪽에서 발소리가 들렸다.']},
+      {id:'funeral',name:'폐장례식장',icon:'🕯️',desc:'오래전 문을 닫은 장례식장. 빈 분향실에 희미한 향 냄새가 남아 있다.',rooms:['빈소 복도','분향실','영정 사진실','접객실','지하 안치실 앞'],events:['꺼진 향로에서 가느다란 연기가 피어올랐다.','영정 사진의 유리 표면에 흐릿한 그림자가 비쳤다.','복도 끝 조문객 의자가 천천히 흔들렸다.','아무도 없는 방에서 낮은 흐느낌이 들렸다.']},
+      {id:'house',name:'폐가',icon:'🏚️',desc:'잡초가 무성한 외딴집. 삐걱대는 마룻바닥 아래에서 소리가 들린다.',rooms:['대문 앞','거실','안방','다락방 계단','지하 저장고'],events:['닫혀 있던 방문이 아주 조금 열렸다.','창문 너머로 반투명한 형체가 스쳐 갔다.','마룻바닥 아래에서 누군가 노크했다.','벽시계가 멈춘 시각에 다시 움직이기 시작했다.']}
+    ];
+    let horrorSection='explore',horrorSiteId='hospital',horrorRoom=0,horrorLog=[],horrorGhost=false,horrorFlash=true,horrorRadioIndex=0;
+    const HORROR_TALES=[
+      {title:'새벽 세 시의 병동',tag:'제보 형식 재구성',body:'야간 순찰을 돌던 직원은 비어 있는 병실에서 호출등이 켜진 것을 보았다. 문을 열자 침대는 비어 있었지만, 침대 옆 바닥에는 젖은 발자국이 복도 쪽으로 이어져 있었다. 다음 날 확인한 CCTV에는 그 병실 문이 밤새 한 번도 열린 적이 없었다고 기록되어 있었다.'},
+      {title:'마지막 교대',tag:'공장 괴담',body:'폐쇄 직전 공장에서 야간 경비를 섰다는 사람의 이야기다. 매일 교대 시간만 되면 가동을 멈춘 조립 라인에서 기계가 돌아가는 소리가 들렸다. 어느 날 경비 일지에는 본인이 쓰지 않은 글씨로 “오늘은 내가 먼저 퇴근한다”라는 문장이 남아 있었다.'},
+      {title:'빈소의 조문객',tag:'지역 괴담 각색',body:'문을 닫은 장례식장을 촬영하던 일행은 빈소 한가운데 놓인 의자 하나가 카메라를 향해 돌아가 있는 것을 발견했다. 촬영을 멈추고 돌아보니 의자는 원래 방향으로 놓여 있었다. 영상에는 의자 뒤편에 희미한 사람 형체가 잠깐 남아 있었다.'},
+      {title:'불 꺼진 집의 창문',tag:'폐가 목격담 형식',body:'마을 끝 빈집은 수년째 비어 있었다. 그런데 비가 오는 밤이면 2층 창문에 누군가 서 있는 모습이 보인다는 이야기가 돌았다. 어느 날 주민이 가까이 다가가자 창문 안의 형체는 천천히 고개를 돌렸고, 집 안에는 전등도 전기도 들어오지 않았다.'}
+    ];
+    const HORROR_RADIO=[
+      {title:'0번 출구',duration:'약 3분',body:'막차가 떠난 뒤 지하철역에는 나 혼자 남아 있었다. 안내 방송이 끝나고 스피커에서 내 이름이 들렸다. 역무실에 물었지만, 오늘은 안내 방송을 한 적이 없다고 했다. 개찰구를 빠져나오려는 순간, 뒤에서 다시 방송이 흘렀다. “승객 한 분이 아직 열차 안에 계십니다.”'},
+      {title:'벽 너머의 노크',duration:'약 2분',body:'새로 이사한 방에서는 매일 밤 벽을 세 번 두드리는 소리가 났다. 옆집은 비어 있었다. 어느 밤, 나는 장난처럼 벽을 세 번 두드렸다. 잠시 뒤 벽 반대편에서 네 번의 노크가 돌아왔다.'},
+      {title:'녹음 파일',duration:'약 2분',body:'잠든 사이 이상한 소리가 들려 수면 녹음을 확인했다. 새벽 녹음에는 내가 잠꼬대하는 목소리가 담겨 있었다. 그런데 마지막 부분에서 다른 목소리가 아주 또렷하게 말했다. “그 사람은 지금 네 뒤에 있어.”'}
+    ];
+    function horrorSetSection(v){horrorSection=v;renderHorrorView();}
+    function horrorChooseSite(id){horrorSiteId=id;horrorRoom=0;horrorLog=['손전등을 켜고 '+HORROR_SITES.find(x=>x.id===id).name+' 안으로 들어섰다.'];horrorGhost=false;renderHorrorView();}
+    function horrorExplore(action){
+      const site=HORROR_SITES.find(x=>x.id===horrorSiteId);if(!site)return;
+      if(action==='next')horrorRoom=(horrorRoom+1)%site.rooms.length;
+      if(action==='back')horrorRoom=(horrorRoom+site.rooms.length-1)%site.rooms.length;
+      const event=site.events[Math.floor(Math.random()*site.events.length)];
+      horrorGhost=Math.random()<.62;
+      horrorLog.unshift(site.rooms[horrorRoom]+' — '+event);
+      if(horrorGhost)horrorLog.unshift('손전등 불빛 끝에 반투명한 형체가 잠깐 나타났다…');
+      horrorLog=horrorLog.slice(0,6);renderHorrorView();
+    }
+    function horrorToggleFlash(){horrorFlash=!horrorFlash;renderHorrorView();}
+    function horrorPlayRadio(){
+      const item=HORROR_RADIO[horrorRadioIndex%HORROR_RADIO.length];
+      if('speechSynthesis'in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(item.body);u.lang='ko-KR';u.rate=.88;window.speechSynthesis.speak(u);}
+      else showToast('이 브라우저에서는 음성 재생을 지원하지 않습니다.','amber');
+    }
+    function renderHorrorView(){
+      const el=document.getElementById('view-horror');if(!el)return;
+      const site=HORROR_SITES.find(x=>x.id===horrorSiteId)||HORROR_SITES[0];
+      let h='<div class="space-y-4 text-slate-800"><section class="rounded-3xl p-5 text-white bg-gradient-to-br from-slate-950 via-slate-800 to-indigo-950"><div class="text-xs tracking-[.3em] text-slate-400">EMERALD TOWN · NIGHT FILES</div><h2 class="text-2xl font-black mt-2">👁️ 공포 체험</h2><p class="text-sm text-slate-300 mt-1">불빛이 닿지 않는 곳에서, 무언가 당신을 지켜보고 있습니다.</p></section><div class="grid grid-cols-3 gap-2">'+[['explore','🏚️ 폐가 체험'],['tales','📖 실화 괴담'],['radio','📻 공포 라디오']].map(x=>'<button onclick="horrorSetSection(\''+x[0]+'\')" class="rounded-xl p-3 text-xs sm:text-sm font-black '+(horrorSection===x[0]?'bg-slate-900 text-white':'bg-white border border-slate-200')+'">'+x[1]+'</button>').join('')+'</div>';
+      if(horrorSection==='explore'){
+        h+='<section class="glass-card rounded-3xl p-4"><h3 class="font-black text-lg">체험할 장소 선택</h3><p class="text-xs text-slate-500 mb-3">장소를 선택하면 내부를 직접 이동하며 조사할 수 있습니다.</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">'+HORROR_SITES.map(x=>'<button onclick="horrorChooseSite(\''+x.id+'\')" class="rounded-2xl p-3 text-left border '+(x.id===horrorSiteId?'border-slate-900 bg-slate-100':'bg-white')+'"><div class="text-3xl">'+x.icon+'</div><b class="text-sm">'+x.name+'</b><div class="text-[10px] text-slate-500 mt-1">'+x.desc+'</div></button>').join('')+'</div></section>';
+        h+='<section class="horror-scene site-'+site.id+' p-4 sm:p-6"><div class="relative z-10 flex justify-between text-xs text-slate-300"><span>'+site.icon+' '+site.name+'</span><span>탐색 구역 '+(horrorRoom+1)+' / '+site.rooms.length+'</span></div><div class="relative z-10 mt-24 sm:mt-28"><div class="text-xs text-slate-400">현재 위치</div><h3 class="text-2xl font-black text-white">'+site.rooms[horrorRoom]+'</h3><p class="text-xs text-slate-300 mt-2">'+site.desc+'</p></div>'+(horrorGhost?'<div class="horror-ghost"></div>':'')+(horrorFlash?'<div class="horror-flashlight"></div>':'')+'<div class="relative z-10 mt-12 flex flex-wrap gap-2"><button onclick="horrorExplore(\'back\')" class="rounded-xl bg-white/15 border border-white/20 px-4 py-3 text-sm">← 이전 구역</button><button onclick="horrorExplore(\'next\')" class="rounded-xl bg-white/15 border border-white/20 px-4 py-3 text-sm">다음 구역 →</button><button onclick="horrorExplore(\'look\')" class="rounded-xl bg-amber-100 text-slate-900 px-4 py-3 text-sm font-black">🔦 주변 조사</button><button onclick="horrorToggleFlash()" class="rounded-xl bg-white/15 border border-white/20 px-4 py-3 text-sm">'+(horrorFlash?'손전등 끄기':'손전등 켜기')+'</button></div><p class="relative z-10 text-[10px] text-slate-400 mt-3">※ 가상 공포 체험입니다. 실제 폐건물에 무단으로 들어가지 마세요.</p></section>';
+        h+='<section class="glass-card rounded-3xl p-4"><h3 class="font-black mb-2">현장 기록</h3><div class="space-y-2">'+(horrorLog.length?horrorLog.map(x=>'<div class="horror-log text-sm">'+x+'</div>').join(''):'<div class="text-sm text-slate-500">아직 기록이 없습니다. 주변을 조사해 보세요.</div>')+'</div></section>';
+      }else if(horrorSection==='tales'){
+        h+='<section class="glass-card rounded-3xl p-4"><h3 class="text-lg font-black">📖 실화 괴담</h3><p class="text-xs text-slate-500 mb-3">제보·구전 괴담 형식을 바탕으로 재구성한 이야기입니다. 검증된 실제 사건 기록과 창작 각색을 구분해 읽어 주세요.</p><div class="space-y-3">'+HORROR_TALES.map((x,i)=>'<article class="rounded-2xl border bg-white p-4"><div class="text-[10px] text-rose-700 font-bold">'+x.tag+'</div><h4 class="font-black mt-1">'+x.title+'</h4><p class="text-sm leading-7 text-slate-700 mt-2">'+x.body+'</p></article>').join('')+'</div></section>';
+      }else{
+        const item=HORROR_RADIO[horrorRadioIndex%HORROR_RADIO.length];
+        h+='<section class="rounded-3xl p-5 bg-slate-950 text-slate-100"><div class="text-xs tracking-widest text-rose-300">NIGHT RADIO · '+String(horrorRadioIndex+1).padStart(2,'0')+'</div><h3 class="text-2xl font-black mt-2">📻 '+item.title+'</h3><div class="text-xs text-slate-400 mt-1">낭독 '+item.duration+'</div><p class="leading-8 text-sm mt-5">'+item.body+'</p><div class="flex gap-2 mt-5"><button onclick="horrorPlayRadio()" class="rounded-xl bg-rose-700 px-4 py-3 text-sm font-black">▶ 이야기 음성 듣기</button><button onclick="horrorRadioIndex=(horrorRadioIndex+1)%HORROR_RADIO.length;renderHorrorView()" class="rounded-xl bg-white/10 border border-white/20 px-4 py-3 text-sm">다음 사연 →</button></div><p class="text-[10px] text-slate-500 mt-3">한국어 음성은 기기의 음성 합성 기능을 사용합니다.</p></section>';
+      }
+      h+='</div>';el.innerHTML=h;
     }
 
     /*************************************************************************
