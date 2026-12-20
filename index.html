@@ -2493,6 +2493,7 @@
       { id: 'pan_grill', tool: '후라이팬', action: '굽기', icon: '🍳', color: 'sky' },
       { id: 'pan_fry', tool: '후라이팬', action: '볶기', icon: '🥘', color: 'emerald' },
       { id: 'board_cut', tool: '도마', action: '썰기·손질하기', icon: '🔪', color: 'teal' },
+      { id: 'board_sushi', tool: '초밥 도마', action: '쥐기·빚기', icon: '🍣', color: 'rose' },
       { id: 'blender_grind', tool: '믹서기', action: '갈기', icon: '🥤', color: 'violet' },
       { id: 'pot_boil', tool: '냄비', action: '끓이기', icon: '🍲', color: 'orange' },
       { id: 'pot_steam', tool: '냄비', action: '찌기', icon: '♨️', color: 'teal' },
@@ -3949,9 +3950,7 @@
               <p class="text-xs text-slate-500">재료를 골라 자유롭게 요리하고, 직접 완성한 레시피는 별도 보관함에서 확인하세요.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button onclick="setCookingSubTab('cook')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'cook' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🔥 요리하기</button>
-              <button onclick="setCookingSubTab('blender')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'blender' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🥤 믹서기</button>
-              <button onclick="setCookingSubTab('sushi')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'sushi' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🍣 초밥</button>
+              <button onclick="setCookingSubTab('cook')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${['cook','blender','sushi'].includes(cookingSubTab) ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🔥 요리하기</button>
               <button onclick="setCookingSubTab('discovered')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'discovered' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">📖 발견한 레시피 (${discoveredSet.size})</button>
               <button onclick="setCookingSubTab('ingredients')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'ingredients' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">
                 🥬 재료함/즉시구매 (${totalIngCount})
@@ -4164,6 +4163,14 @@
 
         box.innerHTML = `
           <div class="space-y-4">
+            <div class="glass-card rounded-2xl p-3 space-y-2">
+              <div class="text-xs font-black text-sky-900">🍳 요리하기 · 조리 방식 선택</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="setCookingSubTab('cook')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'cook' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍳 기본 요리</button>
+                <button onclick="setCookingSubTab('blender')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'blender' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🥤 믹서기 · 갈기</button>
+                <button onclick="setCookingSubTab('sushi')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'sushi' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍣 초밥 만들기</button>
+              </div>
+            </div>
             <!-- Immediate Cooked Dishes Bar (Always Visible Right Away) -->
             <div class="glass-card rounded-3xl p-4 border-2 border-emerald-300 bg-gradient-to-r from-emerald-50/80 via-white to-sky-50/80 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
