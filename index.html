@@ -806,7 +806,8 @@
           measurementId: "G-ECTQEQ5KXH"
         };
     const LEGACY_ADMIN_NICKNAME = '한시화 32';
-    const ADMIN_NICKNAMES = ['한시화'];
+    // Support the original admin profile nickname during account/profile migration.
+    const ADMIN_NICKNAMES = ['한시화', LEGACY_ADMIN_NICKNAME];
     const LOCAL_DB_KEY = 'emerald_town_50f_users_v3';
     const LOCAL_FEED_KEY = 'emerald_town_50f_feed_v1';
     const LOGIN_SESSION_KEY = 'emerald_town_50f_login_session_v1';
@@ -883,7 +884,8 @@
 
     function isAdminUser(nickname) {
       if (!nickname) return false;
-      return ADMIN_NICKNAMES.includes(nickname.trim());
+      const normalized = String(nickname).normalize('NFC').trim();
+      return ADMIN_NICKNAMES.some(name => String(name).normalize('NFC') === normalized);
     }
 
     // Match the client-side administrator identity to the exact identity enforced by firestore.rules.
@@ -1544,7 +1546,7 @@
       const adminBadge = document.getElementById('header-admin-badge');
       const adminNav = document.getElementById('admin-nav-btn');
       const adminTopButton = document.getElementById('admin-top-btn');
-      const isCurrentAdmin = isAdminUser(currentUser.nickname) || isAdminUser(currentUser.displayName);
+      const isCurrentAdmin = isAdminUser(currentUser.nickname);
       if (isCurrentAdmin) {
         adminBadge.classList.remove('hidden');
         if (adminNav) adminNav.classList.remove('hidden');
