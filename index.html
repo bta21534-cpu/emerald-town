@@ -206,6 +206,38 @@
     .horror-vr .vr-hint{position:absolute;z-index:8;left:12px;right:12px;bottom:12px;text-align:center;color:#e2e8f0;font-size:11px;text-shadow:0 2px 5px #000;pointer-events:none}
     @media(max-width:640px){.horror-vr{height:62vh;min-height:480px;max-height:680px}.horror-vr .vr-prop{padding:8px 9px;font-size:22px;min-width:70px}.horror-vr .vr-prop small{font-size:9px}}
 
+    /* Dedicated full-screen haunted-house exploration page */
+    #haunted-house-page{position:fixed;inset:0;z-index:120;background:#050608;color:#f8fafc;overflow:hidden}
+    #haunted-house-page .haunt-shell{height:100dvh;min-height:100%;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 40%,#26313a 0,#101820 48%,#030609 100%)}
+    #haunted-house-page .haunt-topbar{z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px max(14px,env(safe-area-inset-left)) 10px;background:linear-gradient(#05080dee,#05080d99);border-bottom:1px solid #94a3b833}
+    #haunted-house-page .haunt-stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;user-select:none;perspective:1100px;background:radial-gradient(ellipse at 50% 55%,#7c756455,transparent 48%),linear-gradient(#101820,#080b10 70%,#020406)}
+    #haunted-house-page .haunt-world{position:absolute;inset:-5%;transform-style:preserve-3d;transform:rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg));transform-origin:50% 50%;transition:transform .04s linear;will-change:transform}
+    #haunted-house-page .haunt-back{position:absolute;left:20%;right:20%;top:8%;height:68%;border:4px solid #48545b;background:repeating-linear-gradient(90deg,transparent 0 31%,#d1d5db0a 32% 32.5%),linear-gradient(110deg,#323b40,#161e24 58%,#090e13);box-shadow:inset 0 0 100px #000}
+    #haunted-house-page .haunt-back:before{content:"";position:absolute;left:40%;top:18%;width:20%;height:57%;border:7px solid #535d60;background:linear-gradient(90deg,#05080b,#273038,#05080b);box-shadow:0 0 26px #000}
+    #haunted-house-page .haunt-side{position:absolute;top:0;width:55%;height:78%;border:3px solid #3b464b;background:repeating-linear-gradient(180deg,#30383b 0 85px,#1c2428 87px 91px);box-shadow:inset 0 0 65px #000}
+    #haunted-house-page .haunt-side.left{left:-24%;transform-origin:right center;transform:rotateY(68deg)}
+    #haunted-house-page .haunt-side.right{right:-24%;transform-origin:left center;transform:rotateY(-68deg)}
+    #haunted-house-page .haunt-floor{position:absolute;left:4%;right:4%;bottom:-27%;height:62%;transform:rotateX(67deg);transform-origin:top center;background:repeating-linear-gradient(90deg,#414748 0 85px,#292f31 87px 90px),linear-gradient(#4b5150,#090d10);border-top:5px solid #596164}
+    #haunted-house-page .haunt-ceiling{position:absolute;left:4%;right:4%;top:-43%;height:65%;transform:rotateX(-67deg);transform-origin:bottom center;background:repeating-linear-gradient(90deg,#252d32 0 85px,#11171b 87px 90px);border-bottom:4px solid #3b4449}
+    #haunted-house-page .haunt-panel-grid{position:absolute;display:grid;gap:4px;padding:4px;z-index:7}
+    #haunted-house-page .haunt-panel-grid.back{left:20%;right:20%;top:8%;height:68%;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+    #haunted-house-page .haunt-panel-grid.left{left:0;top:8%;width:22%;height:68%;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);transform:skewY(7deg)}
+    #haunted-house-page .haunt-panel-grid.right{right:0;top:8%;width:22%;height:68%;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);transform:skewY(-7deg)}
+    #haunted-house-page .haunt-panel-grid.ceiling{left:22%;right:22%;top:0;height:17%;grid-template-columns:repeat(3,1fr)}
+    #haunted-house-page .haunt-panel-grid.floor{left:12%;right:12%;bottom:0;height:22%;grid-template-columns:repeat(3,1fr)}
+    #haunted-house-page .haunt-panel{min-width:0;border:1px dashed #e2e8f044;border-radius:5px;background:#0b111122;color:#f8fafc;font-size:clamp(8px,1.5vw,12px);font-weight:900;text-shadow:0 2px 4px #000;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px;cursor:pointer}
+    #haunted-house-page .haunt-panel:active,#haunted-house-page .haunt-panel.touched{background:#b4530966;border-color:#fbbf24}
+    #haunted-house-page .haunt-prop{position:absolute;z-index:10;transform:translate(-50%,-50%);padding:8px 10px;border:1px solid #cbd5e155;border-radius:12px;background:#080d13dd;color:white;box-shadow:0 8px 22px #0009;font-size:25px;display:flex;flex-direction:column;align-items:center;gap:2px}
+    #haunted-house-page .haunt-prop small{font-size:10px;font-weight:900;white-space:nowrap}
+    #haunted-house-page .haunt-feedback{position:absolute;z-index:25;top:68px;left:50%;transform:translateX(-50%);width:min(92%,560px);padding:13px 15px;border:1px solid #fbbf2488;border-radius:16px;background:#10151fee;color:#fff7ed;box-shadow:0 12px 40px #000b;animation:hauntReveal .28s ease-out}
+    @keyframes hauntReveal{from{opacity:0;transform:translate(-50%,-12px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+    #haunted-house-page .haunt-ghost{position:absolute;z-index:8;left:56%;top:25%;width:54px;height:145px;border-radius:45% 45% 20% 20%;background:linear-gradient(#f1f5f577,#cbd5e122 70%,transparent);filter:blur(1px);opacity:.65;box-shadow:0 0 36px #dbeafe66;pointer-events:none;animation:ghostDrift 4s ease-in-out infinite}
+    #haunted-house-page .haunt-controls{z-index:25;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#030609,#080d13ee);border-top:1px solid #94a3b833}
+    #haunted-house-page .haunt-dir{width:42px;height:38px;border:1px solid #94a3b855;border-radius:11px;background:#1e293b;color:#fff;font-weight:900}
+    #haunted-house-page .haunt-dir:active{background:#92400e}
+    #haunted-house-page .haunt-note{font-size:10px;color:#cbd5e1;text-align:center;line-height:1.45}
+    @media(max-width:640px){#haunted-house-page .haunt-topbar{padding-top:calc(10px + env(safe-area-inset-top))}#haunted-house-page .haunt-prop{font-size:20px;padding:7px 8px}#haunted-house-page .haunt-panel{font-size:8px}#haunted-house-page .haunt-feedback{top:58px}}
+
     .pet-animal{position:relative;z-index:3;font-size:78px;line-height:1;display:inline-block;transform-origin:50% 85%;filter:drop-shadow(0 5px 3px #33415533);will-change:transform}
     .pet-stage.pet-3d-ready .pet-animal{opacity:0}
     .pet-stage.activity-idle .pet-animal{animation:petBreathing 3.2s ease-in-out infinite}
@@ -678,6 +710,10 @@
       </div>
     </nav>
   </div>
+
+  <section id="haunted-house-page" class="hidden" aria-label="폐가 탐험 전용 페이지">
+    <div id="haunted-house-root" class="haunt-shell"></div>
+  </section>
 
   <!-- JAVASCRIPT APPLICATION LOGIC -->
   <script>
@@ -2123,18 +2159,92 @@
       const site=HORROR_SITES.find(x=>x.id===horrorSiteId)||HORROR_SITES[0],props=HORROR_PROPS[site.id]||HORROR_PROPS.house;
       let h='<div class="space-y-4 text-slate-800"><section class="rounded-3xl p-5 text-white bg-gradient-to-br from-slate-950 via-slate-800 to-indigo-950"><div class="text-xs tracking-[.3em] text-slate-400">EMERALD TOWN · NIGHT FILES</div><h2 class="text-2xl font-black mt-2">👁️ 공포 체험</h2><p class="text-sm text-slate-300 mt-1">불빛이 닿지 않는 곳에서, 무언가 당신을 지켜보고 있습니다.</p></section><div class="grid grid-cols-3 gap-2">'+[['explore','🏚️ 폐가 체험'],['tales','📖 실화 괴담'],['radio','📻 공포 라디오']].map(x=>'<button onclick="horrorSetSection(\''+x[0]+'\')" class="rounded-xl p-3 text-xs sm:text-sm font-black '+(horrorSection===x[0]?'bg-slate-900 text-white':'bg-white border border-slate-200')+'">'+x[1]+'</button>').join('')+'</div>';
       if(horrorSection==='explore'){
-        h+='<section class="glass-card rounded-3xl p-4"><h3 class="font-black text-lg">체험할 장소 선택</h3><p class="text-xs text-slate-500 mb-3">장소를 선택하면 내부를 1인칭 시점으로 둘러보고 물건을 직접 조사할 수 있습니다.</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">'+HORROR_SITES.map(x=>'<button onclick="horrorChooseSite(\''+x.id+'\')" class="rounded-2xl p-3 text-left border '+(x.id===horrorSiteId?'border-slate-900 bg-slate-100':'bg-white')+'"><div class="text-3xl">'+x.icon+'</div><b class="text-sm">'+x.name+'</b><div class="text-[10px] text-slate-500 mt-1">'+x.desc+'</div></button>').join('')+'</div></section>';
-        h+='<section class="rounded-3xl p-3 bg-slate-950 text-white"><div class="flex items-center justify-between gap-2 mb-2"><div><b class="text-sm">'+site.icon+' '+site.name+'</b><div class="text-[10px] text-slate-400">'+site.rooms[horrorRoom]+' · '+(horrorRoom+1)+' / '+site.rooms.length+'</div></div><button onclick="horrorToggleFlash()" class="rounded-xl px-3 py-2 text-xs font-black '+(horrorFlash?'bg-amber-300 text-slate-900':'bg-slate-700')+'">'+(horrorFlash?'🔦 손전등 켜짐':'🌑 손전등 꺼짐')+'</button></div>';
-        h+='<div class="horror-vr site-'+site.id+'" style="--yaw:'+(-horrorLookX)+'deg;--pitch:'+(-horrorLookY)+'deg" onpointerdown="horrorLookStart(event)" onpointermove="horrorLookMove(event)" onpointerup="horrorLookEnd()" onpointercancel="horrorLookEnd()"><div class="vr-world"><div class="vr-ceiling"></div><div class="vr-left"></div><div class="vr-right"></div><div class="vr-back"></div><div class="vr-floor"></div><button class="vr-surface wall-left vr-interactable" onclick="event.stopPropagation();horrorInspectEnvironment(\'왼쪽 벽\',\'벽지를 손으로 쓸자 축축한 벽지 아래에서 오래된 긁힌 자국이 드러났다.\')">벽면 살펴보기</button><button class="vr-surface wall-right vr-interactable" onclick="event.stopPropagation();horrorInspectEnvironment(\'오른쪽 벽\',\'벽을 두드리자 속이 빈 듯한 울림이 돌아왔다.\')">벽 두드리기</button><button class="vr-surface floor-touch vr-interactable" onclick="event.stopPropagation();horrorInspectEnvironment(\'바닥\',\'바닥의 먼지를 손으로 쓸자 발자국과 작은 물건의 흔적이 보인다.\')">바닥 살펴보기</button><button class="vr-surface ceiling-touch vr-interactable" onclick="event.stopPropagation();horrorInspectEnvironment(\'천장\',\'천장 틈에서 가느다란 바람과 작은 먼지 조각이 떨어진다.\')">천장 살펴보기</button><button class="vr-surface door-touch vr-interactable" onclick="event.stopPropagation();horrorInspectEnvironment(\'정면의 문\',\'문손잡이를 잡아 돌려 보자 잠금장치 안쪽에서 금속이 맞물리는 소리가 난다.\')">문손잡이 잡기</button>'+props.map((p,i)=>'<button class="vr-prop vr-interactable '+(horrorExamined[horrorSiteId+':'+horrorRoom+':'+i]?'examined':'')+'" style="left:'+([18,34,52,70,84][i])+'%;top:'+([58,48,61,43,57][i])+'%" onclick="event.stopPropagation();horrorInspectProp('+i+')"><span>'+p[0]+'</span><small>'+p[1]+'</small></button>').join('')+(horrorGhost?'<div class="vr-ghost"></div>':'')+'</div>'+(horrorFlash?'<div class="vr-darkness"></div>':'')+'<div class="vr-grain"></div><div class="vr-hud"><span class="text-xs font-black">'+site.name+'</span><span class="text-xs">360° 자유 시선 · 사람 눈높이</span></div><div class="vr-hint">화면을 드래그해 좌우·상하 자유롭게 둘러보기 · 사물과 벽·바닥을 터치해 조사</div></div>';
-        h+='<div class="grid grid-cols-3 gap-2 mt-3"><button onclick="horrorExplore(\'back\')" '+(horrorRoom===0?'disabled':'')+' class="rounded-xl bg-white/10 border border-white/20 px-3 py-3 text-xs disabled:opacity-30">← 이전 구역</button><button onclick="horrorExplore(\'look\')" class="rounded-xl bg-amber-200 text-slate-900 px-3 py-3 text-xs font-black">🔦 정면 보기</button><button onclick="horrorExplore(\'next\')" '+(horrorRoom===site.rooms.length-1?'disabled':'')+' class="rounded-xl bg-white/10 border border-white/20 px-3 py-3 text-xs disabled:opacity-30">다음 구역 →</button></div><p class="text-[10px] text-slate-400 mt-3">※ 가상 공포 체험입니다. 실제 폐건물에 무단으로 들어가지 마세요.</p></section>';
-        h+='<section class="glass-card rounded-3xl p-4"><h3 class="font-black mb-2">현장 기록</h3><div class="space-y-2">'+(horrorLog.length?horrorLog.map(x=>'<div class="horror-log text-sm">'+x+'</div>').join(''):'<div class="text-sm text-slate-500">주변 물건을 눌러 조사해 보세요.</div>')+'</div></section>';
-      }else if(horrorSection==='tales'){
+        h+='<section class="rounded-3xl overflow-hidden border border-slate-800 bg-slate-950 text-white shadow-xl"><div class="relative min-h-[260px] p-5 sm:p-7 flex flex-col justify-end" style="background:linear-gradient(0deg,#020617 0%,#020617dd 35%,#02061722 100%),radial-gradient(ellipse at 52% 30%,#64748b55,transparent 45%),linear-gradient(120deg,#3f3932,#111827 55%,#030712)"><div class="absolute inset-x-5 top-5 text-[10px] tracking-[.35em] text-amber-200/80">FIELD EXPLORATION · 01</div><div class="text-6xl mb-3">🏚️</div><h3 class="text-2xl sm:text-3xl font-black">폐가 직접 탐험</h3><p class="text-sm text-slate-300 mt-2 max-w-xl leading-6">정해진 장면을 보는 체험이 아닙니다. 직접 시선을 돌려 방 안을 살피고, 벽의 여러 부분과 천장·바닥을 손으로 하나씩 확인하세요. 만진 곳에서 일어나는 현상은 탐험 화면 위에 바로 나타납니다.</p><button onclick="enterHauntedHousePage()" class="mt-5 w-full sm:w-auto rounded-2xl bg-amber-300 hover:bg-amber-200 text-slate-950 font-black px-7 py-4 shadow-lg">🔦 폐가 탐험 시작하기</button></div><div class="grid grid-cols-3 gap-2 p-3 bg-slate-900 text-center"><div class="rounded-xl bg-white/5 p-3"><b class="block text-sm">360° 시선</b><span class="text-[10px] text-slate-400">좌우·위·아래</span></div><div class="rounded-xl bg-white/5 p-3"><b class="block text-sm">직접 접촉</b><span class="text-[10px] text-slate-400">벽면 구역별 조사</span></div><div class="rounded-xl bg-white/5 p-3"><b class="block text-sm">즉시 반응</b><span class="text-[10px] text-slate-400">화면 위 현상 표시</span></div></div></section><p class="text-[10px] text-slate-500 text-center">※ 가상 공포 체험입니다. 실제 폐건물에 무단으로 들어가지 마세요.</p>';
+            }else if(horrorSection==='tales'){
         h+='<section class="glass-card rounded-3xl p-4"><h3 class="text-lg font-black">📖 실화 괴담</h3><p class="text-xs text-slate-500 mb-3">제보·구전 괴담 형식을 바탕으로 재구성한 이야기입니다. 검증된 실제 사건 기록과 창작 각색을 구분해 읽어 주세요.</p><div class="space-y-3">'+HORROR_TALES.map((x,i)=>'<article class="rounded-2xl border bg-white p-4"><div class="text-[10px] text-rose-700 font-bold">'+x.tag+'</div><h4 class="font-black mt-1">'+x.title+'</h4><p class="text-sm leading-7 text-slate-700 mt-2">'+x.body+'</p></article>').join('')+'</div></section>';
       }else{
         const item=HORROR_RADIO[horrorRadioIndex%HORROR_RADIO.length];
         h+='<section class="rounded-3xl p-5 bg-slate-950 text-slate-100"><div class="text-xs tracking-widest text-rose-300">NIGHT RADIO · '+String(horrorRadioIndex+1).padStart(2,'0')+'</div><h3 class="text-2xl font-black mt-2">📻 '+item.title+'</h3><div class="text-xs text-slate-400 mt-1">낭독 '+item.duration+'</div><p class="leading-8 text-sm mt-5">'+item.body+'</p><div class="flex gap-2 mt-5"><button onclick="horrorPlayRadio()" class="rounded-xl bg-rose-700 px-4 py-3 text-sm font-black">▶ 이야기 음성 듣기</button><button onclick="horrorRadioIndex=(horrorRadioIndex+1)%HORROR_RADIO.length;renderHorrorView()" class="rounded-xl bg-white/10 border border-white/20 px-4 py-3 text-sm">다음 사연 →</button></div><p class="text-[10px] text-slate-500 mt-3">한국어 음성은 기기의 음성 합성 기능을 사용합니다.</p></section>';
       }
       h+='</div>';el.innerHTML=h;
+    }
+
+    // Independent immersive haunted-house page (kept separate from the town navigation shell).
+    let hauntYaw=0,hauntPitch=0,hauntDrag=null,hauntFeedback=null,hauntTouched={},hauntGhost=false,hauntFlashlight=true;
+    const HAUNT_SURFACES=[
+      ['뒷벽 왼쪽 위','벽지를 손끝으로 쓸자 눅눅한 먼지가 손끝에 묻고, 벽지 아래에서 손톱으로 긁은 듯한 자국이 나타났다.'],
+      ['뒷벽 가운데 위','벽을 두드리자 둔탁한 소리 뒤에 안쪽에서 한 번 더 두드리는 소리가 돌아왔다.'],
+      ['뒷벽 오른쪽 위','갈라진 틈을 만지자 차가운 바람이 손가락 사이로 새어 나왔다.'],
+      ['뒷벽 왼쪽 가운데','벽지를 누르자 작은 부분이 푹 들어가며 오래된 가족사진 모서리가 드러났다.'],
+      ['뒷벽 가운데','벽에 손바닥을 대자 손바닥보다 큰 차가운 자국이 반대편에서 천천히 번졌다.'],
+      ['뒷벽 오른쪽 가운데','손가락으로 벽을 긁자 회색 가루 아래 희미한 숫자가 드러났다.'],
+      ['뒷벽 왼쪽 아래','걸레받이를 만지자 틈 사이에서 낡은 열쇠가 바닥으로 떨어졌다.'],
+      ['뒷벽 가운데 아래','벽 아래를 더듬자 안쪽에서 종이를 접는 듯한 바스락거림이 들렸다.'],
+      ['뒷벽 오른쪽 아래','벽의 갈라진 틈에서 젖은 흙냄새가 올라왔다.'],
+      ['왼쪽 벽 위','왼쪽 벽을 손으로 훑자 천장 가까이 작은 손자국이 이어져 있었다.'],
+      ['왼쪽 벽 가운데','벽을 세 번 두드리자 벽 안쪽에서 네 번의 노크가 돌아왔다.'],
+      ['왼쪽 벽 아래','벽 아래를 만지자 차가운 물기가 손끝에 묻었다.'],
+      ['오른쪽 벽 위','오른쪽 벽을 쓸자 벽지가 길게 찢어지며 검은 얼룩이 나타났다.'],
+      ['오른쪽 벽 가운데','손바닥으로 누르자 벽이 아주 조금 흔들리고 먼지가 쏟아졌다.'],
+      ['오른쪽 벽 아래','바닥 가까운 벽 틈에서 작은 벌레가 아닌 무언가가 빠르게 숨었다.'],
+      ['천장 왼쪽','천장을 올려다보며 손을 뻗자 마른 나뭇가루가 어깨 위로 떨어졌다.'],
+      ['천장 가운데','천장 판자를 누르자 위쪽에서 무거운 발걸음이 한 번 울렸다.'],
+      ['천장 오른쪽','천장 모서리를 만지자 희미한 물자국이 길게 번졌다.'],
+      ['바닥 왼쪽','바닥을 손으로 쓸자 먼지 아래 젖은 발자국이 드러났다.'],
+      ['바닥 가운데','마룻장을 눌렀더니 아래에서 누군가 낮게 숨을 내쉬었다.'],
+      ['바닥 오른쪽','바닥 틈을 만지자 안쪽에서 작은 금속 물체가 굴러 나왔다.']
+    ];
+    function enterHauntedHousePage(){
+      horrorSiteId='house';horrorRoom=0;hauntYaw=0;hauntPitch=0;hauntFeedback=null;hauntTouched={};hauntGhost=false;hauntFlashlight=true;
+      const shell=document.getElementById('app-shell'),page=document.getElementById('haunted-house-page');
+      if(shell)shell.classList.add('hidden');if(page)page.classList.remove('hidden');
+      document.body.style.overflow='hidden';renderHauntedHousePage();
+    }
+    function exitHauntedHousePage(){
+      const page=document.getElementById('haunted-house-page'),shell=document.getElementById('app-shell');
+      if(page)page.classList.add('hidden');if(shell)shell.classList.remove('hidden');
+      document.body.style.overflow='';activeTab='horror';renderHorrorView();
+    }
+    function hauntLookStart(e){
+      if(e.target.closest('button'))return;
+      hauntDrag={x:e.clientX,y:e.clientY,yaw:hauntYaw,pitch:hauntPitch};
+      try{e.currentTarget.setPointerCapture(e.pointerId);}catch(err){}
+    }
+    function hauntLookMove(e){
+      if(!hauntDrag)return;
+      hauntYaw=((hauntDrag.yaw+(e.clientX-hauntDrag.x)*.28)%360+360)%360;
+      hauntPitch=Math.max(-88,Math.min(88,hauntDrag.pitch+(e.clientY-hauntDrag.y)*.24));
+      const stage=document.getElementById('haunt-stage');
+      const world=stage?.querySelector('.haunt-world');
+      if(world){world.style.setProperty('--yaw',(-hauntYaw)+'deg');world.style.setProperty('--pitch',(-hauntPitch)+'deg');}
+    }
+    function hauntLookEnd(){hauntDrag=null;}
+    function hauntTurn(dx,dy){hauntYaw=(hauntYaw+dx+360)%360;hauntPitch=Math.max(-88,Math.min(88,hauntPitch+dy));const w=document.querySelector('#haunt-stage .haunt-world');if(w){w.style.setProperty('--yaw',(-hauntYaw)+'deg');w.style.setProperty('--pitch',(-hauntPitch)+'deg');}}
+    function hauntTouchSurface(index){
+      const item=HAUNT_SURFACES[index];if(!item)return;
+      const key=String(index),again=!!hauntTouched[key];hauntTouched[key]=true;
+      hauntFeedback={title:item[0],body:again?'같은 곳을 다시 만져 보았다. 먼지가 조금 더 떨어졌지만 새로운 움직임은 없다.':item[1],stamp:Date.now()};
+      hauntGhost=!again&&Math.random()<.16;
+      renderHauntedHousePage();
+    }
+    function hauntInspectProp(name,detail){
+      hauntFeedback={title:name,body:detail,stamp:Date.now()};hauntGhost=Math.random()<.18;renderHauntedHousePage();
+    }
+    function hauntToggleLight(){hauntFlashlight=!hauntFlashlight;renderHauntedHousePage();}
+    function renderHauntedHousePage(){
+      const root=document.getElementById('haunted-house-root');if(!root)return;
+      const panel=(index,label)=>'<button type="button" class="haunt-panel '+(hauntTouched[index]?'touched':'')+'" onclick="event.stopPropagation();hauntTouchSurface('+index+')">'+label+'</button>';
+      const back=[0,1,2,3,4,5,6,7,8].map((n)=>panel(n,['상단 좌','상단 중앙','상단 우','중단 좌','중단 중앙','중단 우','하단 좌','하단 중앙','하단 우'][n])).join('');
+      const left=[9,10,11].map((n)=>panel(n,['위쪽','가운데','아래쪽'][n-9])).join('');
+      const right=[12,13,14].map((n)=>panel(n,['위쪽','가운데','아래쪽'][n-12])).join('');
+      const ceiling=[15,16,17].map((n)=>panel(n,['왼쪽','가운데','오른쪽'][n-15])).join('');
+      const floor=[18,19,20].map((n)=>panel(n,['왼쪽','가운데','오른쪽'][n-18])).join('');
+      root.innerHTML='<header class="haunt-topbar"><div><div class="text-[10px] tracking-[.3em] text-amber-200">EMERALD TOWN · FIELD 01</div><h1 class="text-lg sm:text-xl font-black">🏚️ 폐가 직접 탐험</h1><p class="text-[10px] text-slate-400">실제 사람 눈높이 · 자유 시선 탐색</p></div><button onclick="exitHauntedHousePage()" class="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-black">✕ 나가기</button></header>'+
+      '<div id="haunt-stage" class="haunt-stage" onpointerdown="hauntLookStart(event)" onpointermove="hauntLookMove(event)" onpointerup="hauntLookEnd()" onpointercancel="hauntLookEnd()"><div class="haunt-world" style="--yaw:'+(-hauntYaw)+'deg;--pitch:'+(-hauntPitch)+'deg"><div class="haunt-ceiling"></div><div class="haunt-side left"></div><div class="haunt-side right"></div><div class="haunt-back"></div><div class="haunt-floor"></div><div class="haunt-panel-grid back">'+back+'</div><div class="haunt-panel-grid left">'+left+'</div><div class="haunt-panel-grid right">'+right+'</div><div class="haunt-panel-grid ceiling">'+ceiling+'</div><div class="haunt-panel-grid floor">'+floor+'</div><button class="haunt-prop" style="left:50%;top:56%" onclick="event.stopPropagation();hauntInspectProp(\'잠긴 방문\',\'손잡이를 돌리자 잠금쇠가 안쪽에서 맞물리는 소리가 나고 문틈으로 차가운 공기가 흘러나왔다.\')">🚪<small>잠긴 방문</small></button><button class="haunt-prop" style="left:29%;top:58%" onclick="event.stopPropagation();hauntInspectProp(\'낡은 라디오\',\'전원이 끊긴 라디오에서 잡음이 흘렀다. 잡음 사이로 누군가 낮게 숫자를 세었다.\')">📻<small>낡은 라디오</small></button><button class="haunt-prop" style="left:72%;top:58%" onclick="event.stopPropagation();hauntInspectProp(\'벽시계\',\'멈춰 있던 초침이 반대 방향으로 한 칸 움직였다.\')">🕰️<small>벽시계</small></button>'+(hauntGhost?'<div class="haunt-ghost"></div>':'')+'</div>'+
+      (hauntFlashlight?'<div class="pointer-events-none absolute inset-0 z-[12]" style="background:radial-gradient(ellipse 210px 170px at 50% 58%,transparent 0 38%,#000b 100%);mix-blend-mode:multiply"></div>':'<div class="pointer-events-none absolute inset-0 z-[12] bg-black/55"></div>')+
+      (hauntFeedback?'<div class="haunt-feedback"><div class="flex items-center gap-2 text-amber-200 text-xs font-black"><span>✋ 직접 접촉</span><span class="text-slate-500">·</span><span>'+hauntFeedback.title+'</span></div><p class="text-sm leading-6 mt-2">'+hauntFeedback.body+'</p></div>':'')+
+      '<div class="absolute left-3 bottom-3 z-20 rounded-xl bg-black/65 px-3 py-2 text-[10px] text-slate-200">시선: 좌우 '+Math.round(hauntYaw)+'° · 상하 '+Math.round(hauntPitch)+'°</div></div>'+
+      '<footer class="haunt-controls"><div class="flex items-center gap-1"><button class="haunt-dir" onclick="hauntTurn(-18,0)" aria-label="왼쪽 보기">←</button><div class="flex flex-col gap-1"><button class="haunt-dir" onclick="hauntTurn(0,-16)" aria-label="위 보기">↑</button><button class="haunt-dir" onclick="hauntTurn(0,16)" aria-label="아래 보기">↓</button></div><button class="haunt-dir" onclick="hauntTurn(18,0)" aria-label="오른쪽 보기">→</button></div><div class="haunt-note">화면을 드래그하거나 방향 버튼을 눌러 둘러보세요.<br>벽·천장·바닥의 각 구역을 직접 터치해 조사할 수 있어요.</div><button onclick="hauntToggleLight()" class="rounded-xl px-3 py-3 text-xs font-black '+(hauntFlashlight?'bg-amber-300 text-slate-950':'bg-slate-700 text-white')+'">'+(hauntFlashlight?'🔦 조명 켜짐':'🌑 조명 꺼짐')+'</button></footer>';
     }
 
     /*************************************************************************
