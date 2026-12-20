@@ -3820,6 +3820,7 @@
           sellPrice: matched.sellPrice,
           quality: perfectCooking?'perfect':'normal',
           qualityLabel: perfectCooking?'완벽':'일반',
+          ingredients:[...(matched.ingredients||uniqueTray)], recipeId:matched.id,
           cookedAt: new Date().toLocaleTimeString('ko-KR')
         });
         cookingMixTray = [];
