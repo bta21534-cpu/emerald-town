@@ -636,7 +636,7 @@
               <button type="button" onclick="switchMainTab('ranking')" class="font-black text-sm sm:text-base text-sky-950 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-md cursor-pointer transition" title="메인 페이지로 이동" aria-label="에메랄드 타운 50층 메인 페이지로 이동">에메랄드 타운 50층</button>
               <span id="header-job-badge" class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[10px] font-extrabold">시민</span>
               <span id="header-admin-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black shadow-sm">👑 관리자</span>
-              <button id="admin-top-btn" onclick="switchMainTab('admin')" class="hidden ml-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 text-[11px] font-black shadow-sm">👑 관리자 탭</button>
+              <button id="admin-top-btn" type="button" onclick="switchMainTab('admin')" aria-label="관리자 탭 열기" class="hidden ml-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-amber-950 text-[11px] font-black shadow-sm whitespace-nowrap">👑 관리자</button>
             </div>
             <p class="text-[11px] text-slate-500 font-medium">
               환영합니다, <strong id="header-nickname" class="text-emerald-700">플레이어</strong>님
@@ -729,7 +729,6 @@
             <i class="fa-solid fa-hammer text-sm sm:text-base mb-0.5"></i>
             <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">가구 제작</span>
           </button>
-          <button id="admin-nav-btn" onclick="switchMainTab('admin')" data-tab="admin" class="nav-btn hidden flex-1 min-w-[50px] flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-amber-700 hover:bg-amber-50 transition"><i class="fa-solid fa-crown text-sm sm:text-base mb-0.5"></i><span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">관리자</span></button>
           <button onclick="switchMainTab('ranking')" data-tab="ranking" class="nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition">
             <i class="fa-solid fa-house-signal text-sm sm:text-base mb-0.5"></i>
             <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">메인</span>
