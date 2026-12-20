@@ -7087,7 +7087,6 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     }
     async function refreshCasinoSharedPool(game='roulette'){return {ok:true,amount:casinoSharedPoolCache[game]||0};}
     let casinoReelsBusy = false;
-    let casinoReelsBusy = false;
     function animateCasinoReels(ids, symbols, finalSymbols, duration=1100) {
       const nodes=ids.map(id=>document.getElementById(id));
       if(nodes.some(n=>!n))return Promise.resolve(false);
