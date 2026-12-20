@@ -4109,13 +4109,34 @@
           const sideCount = Math.max(0, uniqueTray.length - 1);
           matched = {
             id:'creative_dish_'+mainType.name+'_'+uniqueTray.slice().sort().join('_'),
-            name:sideCount >= 2 ? (mainType.name === '김밥' ? '괴상한 김밥' : mainType.dish.replace('창작 요리','괴상한 창작 요리')) : mainType.dish,
+            name:sideCount > 0 ? (mainType.name === '김밥' ? '괴상한 김밥' : mainType.dish.replace('창작 요리','괴상한 창작 요리')) : mainType.dish,
             icon:mainType.icon,
             sellPrice:mainType.price + Math.min(sideCount,8)*4500,
             ingredients:uniqueTray, toolId:selectedToolId,
             cuisine:'주재료 기반 창작 요리', custom:true
           };
         }
+      }
+      if (!matched && !isSushiMode && !isBlenderMode) {
+        // 정식 레시피와 정확히 일치하지 않아도 첫 번째 핵심 재료를 기준으로 창작 요리를 완성합니다.
+        const lead = uniqueTray[0];
+        const genericNames = [
+          {keys:['피자','도우','토마토소스','모짜렐라'],name:'피자',icon:'🍕',price:42000},
+          {keys:['햄버거','번','패티','치즈'],name:'햄버거',icon:'🍔',price:39000},
+          {keys:['치킨','닭','닭고기'],name:'치킨',icon:'🍗',price:44000},
+          {keys:['밥','쌀','김','김밥'],name:'김밥',icon:'🍙',price:35000},
+          {keys:['면','우동','라면','파스타'],name:'면 요리',icon:'🍜',price:36000}
+        ];
+        const fallbackType = genericNames.find(t => uniqueTray.some(n => t.keys.some(k => n.includes(k))));
+        const baseName = fallbackType ? fallbackType.name : lead.replace(/ 재료$/,'');
+        matched = {
+          id:'creative_any_'+selectedToolId+'_'+uniqueTray.slice().sort().join('_'),
+          name:'괴상한 '+baseName,
+          icon:fallbackType?.icon || '🍳',
+          sellPrice:(fallbackType?.price || 30000)+Math.min(uniqueTray.length,8)*4000,
+          ingredients:uniqueTray, toolId:selectedToolId,
+          cuisine:'재료 기반 괴상한 창작 요리', custom:true
+        };
       }
       if (!matched && (isSushiMode || isBlenderMode)) {
         matched = { id:(isSushiMode?'custom_sushi_':'custom_blender_')+Date.now(),
@@ -4346,7 +4367,6 @@
             <!-- 레시피 도감 목록은 제거하고 재료 조합을 통한 발견 기능은 유지 -->
           </div>
         `;
-        box.innerHTML += renderSpecialFoodKitchenPanel(u);
       } else if (cookingSubTab === 'barista') {
         if(!u.baristaStock||typeof u.baristaStock!=='object')u.baristaStock={};
         const stock=u.baristaStock;
