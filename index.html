@@ -2078,7 +2078,7 @@
       { id: 'pan_grill', tool: '후라이팬', action: '굽기', icon: '🍳', color: 'sky' },
       { id: 'pan_fry', tool: '후라이팬', action: '볶기', icon: '🥘', color: 'emerald' },
       { id: 'board_cut', tool: '도마', action: '썰기·손질하기', icon: '🔪', color: 'teal' },
-      { id: 'board_sushi', tool: '도마', action: '뭉치기', icon: '🍣', color: 'rose' },
+      { id: 'blender_grind', tool: '믹서기', action: '갈기', icon: '🥤', color: 'violet' },
       { id: 'pot_boil', tool: '냄비', action: '끓이기', icon: '🍲', color: 'orange' },
       { id: 'pot_steam', tool: '냄비', action: '찌기', icon: '♨️', color: 'teal' },
       { id: 'pot_simmer', tool: '냄비', action: '삶기', icon: '🥘', color: 'violet' },
@@ -2086,7 +2086,9 @@
     ];
     const COOKING_TOOL_GROUPS = [
       { id: 'pan', name: '후라이팬', icon: '🍳', tools: ['pan_grill','pan_fry'] },
-      { id: 'board', name: '도마', icon: '🔪', tools: ['board_cut','board_sushi'] },
+      { id: 'board', name: '도마', icon: '🔪', tools: ['board_cut'] },
+      { id: 'sushi', name: '초밥', icon: '🍣', tools: ['board_sushi'] },
+      { id: 'blender', name: '믹서기', icon: '🥤', tools: ['blender_grind'] },
       { id: 'pot', name: '냄비', icon: '🍲', tools: ['pot_boil','pot_steam','pot_simmer'] },
       { id: 'oven', name: '오븐', icon: '♨️', tools: ['oven_bake'] }
     ];
@@ -2128,8 +2130,8 @@
         { name: '캐비어 광어 지느러미 초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '광어', '성게알', '단촛물', '와사비'], sell: 185000 },
         { name: '아보카도 리코타 샐러드 볼', toolId: 'board_cut', icon: '🥗', ings: ['아보카도', '리코타치즈', '방울토마토', '올리브오일'], sell: 55000 },
         { name: '에메랄드 특제 비빔밥', toolId: 'board_cut', icon: '🍚', ings: ['쌀', '소고기', '시금치', '당근', '고추장', '참기름'], sell: 58000 },
-        { name: '리얼 망고 코코넛 스무디', toolId: 'board_cut', icon: '🥭', ings: ['망고', '코코넛', '우유', '꿀'], sell: 36000 },
-        { name: '딸기 바나나 단백질 쉐이크', toolId: 'board_cut', icon: '🍓', ings: ['딸기', '바나나', '우유', '그릭요거트'], sell: 34000 },
+        { name: '리얼 망고 코코넛 스무디', toolId: 'blender_grind', icon: '🥭', ings: ['망고', '코코넛', '우유', '꿀'], sell: 36000 },
+        { name: '딸기 바나나 단백질 쉐이크', toolId: 'blender_grind', icon: '🍓', ings: ['딸기', '바나나', '우유', '그릭요거트'], sell: 34000 },
         { name: '푸아그라 블랙트러플 안심구이', toolId: 'pan_grill', icon: '👑', ings: ['한우안심', '푸아그라', '블랙트러플', '버터'], sell: 380000 },
         { name: '금박 피스타치오 로열 케이크', toolId: 'oven_bake', icon: '🎂', ings: ['박력분', '피스타치오페이스트', '금박가루', '생크림'], sell: 320000 },
         { name: '캐비어 우니 랍스터 롤초밥', toolId: 'board_sushi', icon: '🍣', ings: ['쌀', '랍스터', '캐비어', '성게알', '김'], sell: 360000 },
@@ -3533,6 +3535,8 @@
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button onclick="setCookingSubTab('cook')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'cook' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🔥 요리하기</button>
+              <button onclick="setCookingSubTab('blender')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'blender' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🥤 믹서기</button>
+              <button onclick="setCookingSubTab('sushi')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'sushi' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🍣 초밥</button>
               <button onclick="setCookingSubTab('discovered')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'discovered' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">📖 발견한 레시피 (${discoveredSet.size})</button>
               <button onclick="setCookingSubTab('ingredients')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'ingredients' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">
                 🥬 재료함/즉시구매 (${totalIngCount})
@@ -3555,6 +3559,8 @@
     function setCookingSubTab(tab) {
       // Legacy deep links are redirected into the unified kitchen.
       cookingSubTab = ['pizza','chicken','burger'].includes(tab) ? 'cook' : tab;
+      if (cookingSubTab === 'sushi') selectedToolId = 'board_sushi';
+      if (cookingSubTab === 'blender') selectedToolId = 'blender_grind';
       renderCookingView();
     }
 
@@ -3730,7 +3736,9 @@
       const u = currentUser;
       const discoveredSet = new Set(u.discoveredRecipes || []);
 
-      if (cookingSubTab === 'cook') {
+      if (['cook','blender','sushi'].includes(cookingSubTab)) {
+        if (cookingSubTab === 'sushi') selectedToolId = 'board_sushi';
+        if (cookingSubTab === 'blender') selectedToolId = 'blender_grind';
         const currentTool = COOKING_TOOLS.find(t => t.id === selectedToolId);
         const filteredRecipes = RECIPES.filter(r =>
           r.toolId === selectedToolId &&
@@ -3785,7 +3793,7 @@
             <div class="glass-card rounded-3xl p-4 space-y-3">
               <div class="text-xs font-extrabold text-sky-900">1단계: 조리 도구 선택</div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                ${COOKING_TOOL_GROUPS.map(g => {
+                ${COOKING_TOOL_GROUPS.filter(g => cookingSubTab === 'sushi' ? g.id === 'sushi' : cookingSubTab === 'blender' ? g.id === 'blender' : !['sushi','blender'].includes(g.id)).map(g => {
                   const active = g.tools.includes(selectedToolId);
                   return `<button onclick="selectCookingTool('${g.tools[0]}')" class="p-3 rounded-2xl border text-center ${active ? 'bg-gradient-to-r from-sky-500 to-emerald-500 text-white border-transparent shadow-md' : 'bg-white border-sky-100 text-slate-700'}"><span class="text-2xl">${g.icon}</span><div class="text-sm font-black mt-1">${g.name}</div></button>`;
                 }).join('')}
@@ -3993,7 +4001,7 @@
       const cost = ing.price * qty;
       if (!spendGold(cost, `${ing.icon} ${name} ${qty}개 구매 → 재료함 추가`)) return;
       currentUser.ingredients[name] = (currentUser.ingredients[name] || 0) + qty;
-      if (cookingSubTab === 'cook' && cookingMixTray.length < 6) cookingMixTray.push(name);
+      if (['cook','blender','sushi'].includes(cookingSubTab) && cookingMixTray.length < 6) cookingMixTray.push(name);
       saveCurrentUser();
       showToast(`${ing.icon} ${name} ${qty}개를 재료함에 넣었습니다. 바로 조리할 수 있어요!`, 'emerald');
       renderCookingViewPreservingScroll();
