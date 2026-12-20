@@ -1057,12 +1057,23 @@
         (snap) => {
           const data = snap.exists() ? snap.data() : {};
           casinoSharedPoolCache.sea = Math.max(0, Number(data.amount) || 0);
-          casinoSharedPoolCache.slots = casinoSharedPoolCache.sea;
           updateCasinoPoolDisplays();
         },
         (err) => {
-          console.warn('Sea/777 jackpot live update failed:', err);
-          updateCasinoPoolDisplays('바다 이야기·777 잭팟 서버 연결 오류 · 잠시 후 다시 확인해 주세요.');
+          console.warn('Sea jackpot live update failed:', err);
+          updateCasinoPoolDisplays('바다 이야기·777 잭팟 읽기 실패 · '+(err?.code||'권한/연결 확인 필요'));
+        }
+      );
+      unsubscribeCasinoPoolListener = onSnapshot(
+        casinoPoolDocRef('slots'),
+        (snap) => {
+          const data = snap.exists() ? snap.data() : {};
+          casinoSharedPoolCache.slots = Math.max(0, Number(data.amount) || 0);
+          updateCasinoPoolDisplays();
+        },
+        (err) => {
+          console.warn('777 jackpot live update failed:', err);
+          updateCasinoPoolDisplays('바다 이야기·777 잭팟 읽기 실패 · '+(err?.code||'권한/연결 확인 필요'));
         }
       );
       const isFirebaseAdmin = isVerifiedAdminSession();
@@ -7890,41 +7901,35 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       else if(msg)msg.textContent='이번 패는 하이카드입니다. 다음 판에 도전하세요!';
     }
 
-    // Shared Sea Story / 777 jackpot. The previously accumulated loss balance remains in Firestore.
+    // Shared Sea Story / 777 jackpot. Keep the established Firestore IDs (sea and slots)
+    // so the feature works with the already deployed Firestore security rules.
     let casinoSharedPoolCache = { roulette: 0, sea: 0, slots: 0 };
-    function casinoPoolDocRef(game='roulette'){const poolKey=(game==='sea'||game==='slots')?'sea_777_shared':game;return doc(db,'artifacts',appId,'public','data','casino_pools',poolKey);}
+    function casinoPoolDocRef(game='roulette'){return doc(db,'artifacts',appId,'public','data','casino_pools',game==='slots'?'slots':game==='sea'?'sea':'roulette');}
     function casinoLegacyPoolDocRef(){return doc(db,'artifacts',appId,'public','data','casino_pools','shared');}
     function updateCasinoPoolDisplays(fallbackText){
+      const total=Math.max(0,Number(casinoSharedPoolCache.sea)||0)+Math.max(0,Number(casinoSharedPoolCache.slots)||0);
       const entries=[
-        ['sea-jackpot-pool','🐋 바다 이야기 누적 잭팟','sea'],
-        ['slot-jackpot-pool','🎰 777 슬롯 누적 잭팟','slots']
+        ['sea-jackpot-pool','🐋 바다 이야기 누적 잭팟'],
+        ['slot-jackpot-pool','🎰 777 슬롯 누적 잭팟']
       ];
-      entries.forEach(([id,prefix,game])=>{
+      entries.forEach(([id,prefix])=>{
         const node=document.getElementById(id);if(!node)return;
-        node.textContent=fallbackText||prefix+': '+formatKRW(casinoSharedPoolCache[game]||0);
+        node.textContent=fallbackText||prefix+': '+formatKRW(total);
       });
     }
     async function refreshCasinoSharedPool(game='sea'){
       const id=game==='sea'?'sea-jackpot-pool':'slot-jackpot-pool';
       try{
         if(!db||!firebaseModulesReady)throw new Error('Firebase not ready');
-        const snap=await getDoc(casinoPoolDocRef(game));
-        let amount=snap.exists()?Math.max(0,Number(snap.data().amount)||0):0;
-        if(!snap.exists()){
-          // One-time compatibility read for older separate Sea and Slot ledgers.
-          const [seaSnap,slotSnap]=await Promise.all([
-            getDoc(doc(db,'artifacts',appId,'public','data','casino_pools','sea')),
-            getDoc(doc(db,'artifacts',appId,'public','data','casino_pools','slots'))
-          ]);
-          amount=Math.max(0,Number(seaSnap.exists()?seaSnap.data().amount:0)||0)+Math.max(0,Number(slotSnap.exists()?slotSnap.data().amount:0)||0);
-        }
-        casinoSharedPoolCache.sea=amount;casinoSharedPoolCache.slots=amount;
+        const [seaSnap,slotSnap]=await Promise.all([getDoc(casinoPoolDocRef('sea')),getDoc(casinoPoolDocRef('slots'))]);
+        casinoSharedPoolCache.sea=seaSnap.exists()?Math.max(0,Number(seaSnap.data().amount)||0):0;
+        casinoSharedPoolCache.slots=slotSnap.exists()?Math.max(0,Number(slotSnap.data().amount)||0):0;
         updateCasinoPoolDisplays();
-        return {ok:true,amount};
+        return {ok:true,amount:casinoSharedPoolCache.sea+casinoSharedPoolCache.slots};
       }catch(e){
         console.warn('Sea/777 jackpot pool read failed:',e);
         const node=document.getElementById(id);
-        if(node)node.textContent='잭팟 서버 연결 실패 · 로그인/권한을 확인해 주세요.';
+        if(node)node.textContent='잭팟 서버 연결 실패 · '+(e?.code||e?.message||'잠시 후 다시 시도해 주세요.');
         return {ok:false,amount:0,error:e};
       }
     }
@@ -7934,29 +7939,28 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         const error=new Error('Firebase transaction unavailable');
         console.error('Sea/777 jackpot settlement unavailable:',error);return {ok:false,payout:0,error};
       }
-      const ref=casinoPoolDocRef(game);
+      const seaRef=casinoPoolDocRef('sea'),slotRef=casinoPoolDocRef('slots');
       try{
         const result=await runTransaction(db,async(tx)=>{
-          const snap=await tx.get(ref);
-          let current=snap.exists()?Math.max(0,Number(snap.data().amount)||0):0;
-          let lossRounds=snap.exists()?Math.max(0,Number(snap.data().lossRounds)||0):0;
-          if(!snap.exists()){
-            const seaRef=doc(db,'artifacts',appId,'public','data','casino_pools','sea');
-            const slotRef=doc(db,'artifacts',appId,'public','data','casino_pools','slots');
-            const [seaSnap,slotSnap]=await Promise.all([tx.get(seaRef),tx.get(slotRef)]);
-            current=Math.max(0,Number(seaSnap.exists()?seaSnap.data().amount:0)||0)+Math.max(0,Number(slotSnap.exists()?slotSnap.data().amount:0)||0);
-            lossRounds=Math.max(0,Number(seaSnap.exists()?seaSnap.data().lossRounds:0)||0)+Math.max(0,Number(slotSnap.exists()?slotSnap.data().lossRounds:0)||0);
-          }
+          // Read both legacy ledgers first, then merge them into the shared Sea document.
+          const [seaSnap,slotSnap]=await Promise.all([tx.get(seaRef),tx.get(slotRef)]);
+          const seaData=seaSnap.exists()?seaSnap.data():{};
+          const slotData=slotSnap.exists()?slotSnap.data():{};
+          const current=Math.max(0,Number(seaData.amount)||0)+Math.max(0,Number(slotData.amount)||0);
+          const lossRounds=Math.max(0,Number(seaData.lossRounds)||0)+Math.max(0,Number(slotData.lossRounds)||0);
+          const next=current+(isJackpot?0:contribution);
+          const payout=isJackpot?current:0;
+          const common={amount:isJackpot?0:next,lossRounds:isJackpot?0:lossRounds+(contribution>0?1:0),updatedAt:Date.now(),ledgerStatus:'jackpot_restored'};
           if(isJackpot){
-            const payout=current+contribution;
-            tx.set(ref,{amount:0,lossRounds:0,updatedAt:Date.now(),lastWinner:currentUser?.nickname||'',lastPayout:payout,lastWinnerGame:game,ledgerStatus:'jackpot_restored'},{merge:true});
-            return {payout,amount:0};
+            tx.set(seaRef,{...common,lastWinner:currentUser?.nickname||'',lastPayout:payout,lastWinnerGame:game},{merge:true});
+            tx.set(slotRef,{amount:0,lossRounds:0,updatedAt:Date.now(),ledgerStatus:'merged_into_sea_ledger'},{merge:true});
+          }else if(contribution>0){
+            tx.set(seaRef,{...common,lastLossAmount:contribution},{merge:true});
+            tx.set(slotRef,{amount:0,lossRounds:0,updatedAt:Date.now(),ledgerStatus:'merged_into_sea_ledger'},{merge:true});
           }
-          const next=current+contribution;
-          if(contribution>0)tx.set(ref,{amount:next,lossRounds:lossRounds+1,updatedAt:Date.now(),lastLossAmount:contribution,ledgerStatus:'jackpot_restored'},{merge:true});
-          return {payout:0,amount:next};
+          return {payout,amount:isJackpot?0:next};
         });
-        casinoSharedPoolCache.sea=result.amount;casinoSharedPoolCache.slots=result.amount;
+        casinoSharedPoolCache.sea=result.amount;casinoSharedPoolCache.slots=0;
         updateCasinoPoolDisplays();
         return {ok:true,payout:result.payout,amount:result.amount};
       }catch(e){
