@@ -3778,6 +3778,8 @@
       const uniqueTray = Array.from(new Set(cookingMixTray));
       const toolRecipes = RECIPES.filter(r => r.toolId === selectedToolId);
       const toolObj = COOKING_TOOLS.find(t => t.id === selectedToolId);
+      const isSushiMode = cookingSubTab === 'sushi' || selectedToolId === 'board_sushi';
+      const isBlenderMode = cookingSubTab === 'blender' || selectedToolId === 'blender_grind';
 
       const duplicateIngredients = cookingMixTray.length !== uniqueTray.length;
       if (duplicateIngredients) {
@@ -3785,20 +3787,30 @@
         return;
       }
       // 레시피는 도구와 재료 구성이 모두 정확히 일치할 때만 발견합니다.
-      const matched = toolRecipes.find(r =>
+      let matched = toolRecipes.find(r =>
         r.ingredients.length === uniqueTray.length &&
         r.ingredients.every(ing => uniqueTray.includes(ing))
       );
-
+      if (!matched && (isSushiMode || isBlenderMode)) {
+        matched = { id:(isSushiMode?'custom_sushi_':'custom_blender_')+Date.now(),
+          name:isSushiMode?(uniqueTray.some(n=>/유부/.test(n))?'창작 유부초밥':'오늘의 모둠 초밥'):'오늘의 과일 스무디',
+          icon:isSushiMode?'🍣':'🥤', sellPrice:30000+uniqueTray.length*9000,
+          ingredients:uniqueTray, toolId:selectedToolId,
+          cuisine:isSushiMode?'초밥·유부초밥':'믹서 음료', custom:true };
+      }
       if (matched) {
         cookingMixTray.forEach(ing => {
           currentUser.ingredients[ing] = Math.max(0, (Number(currentUser.ingredients[ing]) || 0) - 1);
         });
         if (!Array.isArray(currentUser.discoveredRecipes)) currentUser.discoveredRecipes = [];
         const isNewDiscovery = !currentUser.discoveredRecipes.includes(matched.id);
-        if (isNewDiscovery) {
-          currentUser.discoveredRecipes.push(matched.id);
-        }
+        if (isNewDiscovery) currentUser.discoveredRecipes.push(matched.id);
+        if (!Array.isArray(currentUser.discoveredRecipeEntries)) currentUser.discoveredRecipeEntries = [];
+        if (!currentUser.discoveredRecipeEntries.some(r => r.id === matched.id)) currentUser.discoveredRecipeEntries.push({
+          id:matched.id, name:matched.name, icon:matched.icon, toolId:matched.toolId||selectedToolId,
+          ingredients:[...(matched.ingredients||uniqueTray)], sellPrice:matched.sellPrice,
+          cuisine:matched.cuisine||'나의 발견 레시피', custom:!!matched.custom
+        });
         const cookingLevel=addCookingExperience();
         const perfectCooking=cookingLevel>=5;
         currentUser.cookedDishes.push({
@@ -3819,27 +3831,10 @@
           showToast(`🍳 [${matched.icon} ${matched.name}] 요리 완성!`, 'emerald');
         }
       } else {
-        cookingMixTray.forEach(ing => {
-          currentUser.ingredients[ing] = Math.max(0, (Number(currentUser.ingredients[ing]) || 0) - 1);
-        });
-        const mainIng = uniqueTray[0];
-        const customName = `괴식 ${mainIng} ${toolObj.action} 특선`;
-        const customPrice = 24000 + uniqueTray.length * 9000;
-        const cookingLevel=addCookingExperience();
-        const perfectCooking=cookingLevel>=5;
-        currentUser.cookedDishes.push({
-          id: 'custom_' + Date.now(),
-          name: customName,
-          icon: toolObj.icon,
-          sellPrice: customPrice,
-          quality: perfectCooking?'perfect':'normal',
-          qualityLabel: perfectCooking?'완벽':'일반',
-          cookedAt: new Date().toLocaleTimeString('ko-KR')
-        });
-        cookingMixTray = [];
-        saveCurrentUser();
-        showToast(`✨ 창작 요리 [${customName}] 완성! (힌트 재료 조합 시 정식 레시피 발견!)`, 'sky');
+        showToast('이 조합으로 만들 수 있는 정식 요리를 찾지 못했어요. 재료를 바꾸거나 레시피 힌트를 확인해 주세요.', 'amber');
+        return;
       }
+
       renderCookingView();
       showCookedDishPreview(currentUser.cookedDishes[currentUser.cookedDishes.length - 1], '재료 조합으로 요리를 완성했습니다!');
     }
@@ -3896,7 +3891,9 @@
           (!recipeSearchQuery || r.name.includes(recipeSearchQuery) || r.ingredients.some(i => i.includes(recipeSearchQuery)))
         );
 
-        const sortedAllIngs = [...ALL_INGREDIENTS].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+        const sushiIngredientNames = new Set(['쌀','흰쌀밥','초밥용쌀','밥','유부','유부주머니','연어','참치','광어','도미','새우','꽃게','게살','장어','문어','오징어','훈제연어','날치알','성게알','캐비어','랍스터','달걀','계란','오이','아보카도','김','김밥김','단촛물','쌀식초','식초','와사비','고추냉이','간장','간장베이스','설탕','깨','참깨','쪽파','생강절임','무']);
+        const blenderIngredientNames = /과일|망고|딸기|바나나|블루베리|블랙베리|복숭아|파인애플|키위|사과|배|오렌지|레몬|코코넛|우유|요거트|요구르트|꿀|시럽|얼음|두유|아몬드밀크|그릭요거트|망고퓨레|딸기퓨레/;
+        const sortedAllIngs = [...ALL_INGREDIENTS].filter(i => cookingSubTab === 'sushi' ? sushiIngredientNames.has(i.name) : cookingSubTab === 'blender' ? blenderIngredientNames.test(i.name) : true).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
         const quickIngs = sortedAllIngs.filter(i => !ingSearchQuery || i.name.includes(ingSearchQuery));
 
         box.innerHTML = `
@@ -4047,8 +4044,11 @@
           }).join('')+'</div>'+
           '<div class="glass-card rounded-3xl p-4"><b>완성된 '+(type==='pizza'?'피자':type==='chicken'?'치킨':'햄버거')+' · '+completed.length+'개</b><div class="space-y-2 mt-2">'+(completed.length?completed.slice().reverse().map(d=>'<div class="p-3 bg-white rounded-xl border"><div class="flex justify-between gap-2"><span class="text-xs font-bold">'+d.icon+' '+d.name+'</span><span class="text-xs">'+formatKRW(d.sellPrice)+'</span></div><div class="text-[10px] text-slate-500 mt-1">사용 재료: '+Object.entries(d.ingredients||{}).map(([n,q])=>n+' × '+q).join(' · ')+'</div></div>').join(''):'<p class="text-xs text-slate-500">아직 완성된 메뉴가 없습니다.</p>')+'</div></div></div>';
       } else if (cookingSubTab === 'discovered' || cookingSubTab === 'recipes') {
-        const learned=RECIPES.filter(r=>(u.discoveredRecipes||[]).includes(r.id));
-        box.innerHTML='<div class="glass-card rounded-3xl p-4 space-y-3"><div><h3 class="font-black text-sky-950">📖 발견한 레시피</h3><p class="text-xs text-slate-500">직접 재료를 조합해 완성한 요리가 여기에 저장됩니다.</p></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+
+        const learnedMap = new Map();
+        RECIPES.filter(r => (u.discoveredRecipes || []).includes(r.id)).forEach(r => learnedMap.set(r.id,r));
+        (u.discoveredRecipeEntries || []).forEach(r => learnedMap.set(r.id,r));
+        const learned = [...learnedMap.values()];
+        box.innerHTML='<div class="glass-card rounded-3xl p-4 space-y-3"><div><h3 class="font-black text-sky-950">📖 발견한 레시피</h3><p class="text-xs text-slate-500">직접 만들어 완성한 요리가 모두 저장됩니다. 창작 초밥과 스무디도 포함됩니다.</p></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+
           (learned.length?learned.map(r=>'<div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-2"><div class="flex items-center gap-2"><span class="text-2xl">'+r.icon+'</span><div><b class="text-xs">'+r.name+'</b><div class="text-[10px] text-slate-500">'+(r.cuisine||'나의 발견 레시피')+'</div></div></div><p class="text-[10px] text-slate-500">재료: '+r.ingredients.join(' · ')+'</p><div class="flex justify-between items-center"><span class="text-[10px] font-bold text-emerald-700">판매 기준가 '+formatKRW(r.sellPrice)+'</span><button onclick="selectCookingTool(\''+r.toolId+'\');setCookingSubTab(\'cook\')" class="rounded-lg btn-gradient px-3 py-2 text-[10px] font-bold">이 요리 만들기</button></div></div>').join(''):'<div class="col-span-full rounded-2xl bg-slate-50 p-6 text-center text-xs text-slate-400">아직 발견한 레시피가 없습니다. 요리하기에서 재료를 조합해 보세요.</div>')+
           '</div></div>';
       } else if (cookingSubTab === 'ingredients') {
