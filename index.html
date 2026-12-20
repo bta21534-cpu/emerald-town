@@ -362,6 +362,108 @@
     @media(prefers-reduced-motion:reduce){#auth-screen *{transition:none !important;animation:none !important}}
   </style>
 
+
+<style id="emerald-arcade-full-redesign">
+  #auth-screen.et-arcade-screen{
+    --et-cyan:#76f7ff;--et-mint:#76ffd0;--et-gold:#ffd88a;
+    min-height:100svh;position:relative;isolation:isolate;overflow-x:hidden;
+    background:
+      radial-gradient(ellipse at 50% 15%,rgba(42,142,172,.28),transparent 35%),
+      radial-gradient(ellipse at 50% 90%,rgba(74,46,132,.28),transparent 45%),
+      linear-gradient(160deg,#070d1c 0%,#10162a 50%,#080d1b 100%) !important;
+    color:#f5fbff;padding-bottom:42px;
+  }
+  #auth-screen.et-arcade-screen:before{
+    content:"";position:absolute;inset:0;z-index:-1;opacity:.23;pointer-events:none;
+    background-image:linear-gradient(rgba(118,247,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(118,247,255,.12) 1px,transparent 1px);
+    background-size:38px 38px;mask-image:linear-gradient(to bottom,#000,transparent 92%);
+  }
+  #auth-screen .et-machine{
+    width:min(100%,570px);position:relative;padding:18px 18px 14px;
+    border-radius:34px 34px 46px 46px;
+    background:linear-gradient(112deg,#34445d 0%,#17253b 12%,#253750 48%,#111d31 88%,#394b64 100%);
+    border:2px solid #71849a;
+    box-shadow:inset 0 2px 2px #ffffff42,inset 0 -10px 24px #030817a8,0 35px 90px #000b,0 0 48px #2dd4bf20;
+  }
+  #auth-screen .et-machine:before{
+    content:"";position:absolute;inset:7px;border:1px solid #a7bbce35;border-radius:27px 27px 39px 39px;pointer-events:none;
+  }
+  #auth-screen .et-top-marquee{
+    text-align:center;padding:14px 8px 17px;border-radius:20px 20px 9px 9px;
+    background:linear-gradient(180deg,#090f20,#111d35 55%,#0a1326);
+    border:1px solid #6a809a;box-shadow:inset 0 0 22px #000b,0 0 0 3px #101b2d;
+    position:relative;overflow:hidden;
+  }
+  #auth-screen .et-top-marquee:after{content:"";position:absolute;left:10%;right:10%;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#76f7ff,#76ffd0,#b89aff,transparent);box-shadow:0 0 12px #76f7ff}
+  #auth-screen .et-marquee-kicker{display:block;color:#9db4ca;font-size:9px;font-weight:900;letter-spacing:.34em}
+  #auth-screen .et-marquee-title{font-size:clamp(25px,6vw,38px);font-weight:1000;letter-spacing:.08em;line-height:1.2;color:#f7ffff;text-shadow:0 0 9px #76f7ff,0 0 24px #25cbdc77}
+  #auth-screen .et-marquee-title>span:not(.et-gem){color:#9cf8dc}
+  #auth-screen .et-gem{color:#ffd88a;font-size:.7em;vertical-align:middle;text-shadow:0 0 12px #ffd88a}
+  #auth-screen .et-marquee-sub{font-size:9px;letter-spacing:.32em;color:#91a8c4;font-weight:900;margin-top:5px}
+  #auth-screen .et-screen-bezel{margin:16px 3px 0;padding:10px;border-radius:17px;background:linear-gradient(145deg,#050914,#53657b 48%,#080e1c);box-shadow:inset 0 2px 8px #000,0 3px 0 #0a1020}
+  #auth-screen .et-screen{height:clamp(190px,43vw,245px);position:relative;overflow:hidden;border-radius:9px;background:radial-gradient(ellipse at 50% 55%,#193e62 0%,#101d3b 46%,#080d20 100%);border:2px solid #253a57;box-shadow:inset 0 0 35px #020716,0 0 20px #51e7ff22}
+  #auth-screen .et-screen-stars{position:absolute;inset:0;opacity:.7;background-image:radial-gradient(circle at 12% 23%,#d7ffff 0 1px,transparent 2px),radial-gradient(circle at 28% 62%,#a6faff 0 1px,transparent 2px),radial-gradient(circle at 77% 24%,#fff1bd 0 1px,transparent 2px),radial-gradient(circle at 89% 58%,#d4c4ff 0 1px,transparent 2px),radial-gradient(circle at 63% 77%,#fff 0 1px,transparent 2px)}
+  #auth-screen .et-cityline{position:absolute;left:0;right:0;bottom:0;height:43%;display:flex;align-items:end;justify-content:center;gap:5px;opacity:.58}
+  #auth-screen .et-cityline i{display:block;width:8%;height:var(--h,65%);background:linear-gradient(180deg,#193e5c,#0b1930);border:1px solid #4bb8ca55;box-shadow:0 0 14px #46d9e833}
+  #auth-screen .et-cityline i:nth-child(2n){--h:90%}#auth-screen .et-cityline i:nth-child(3n){--h:53%}#auth-screen .et-cityline i:nth-child(4n){--h:76%}
+  #auth-screen .et-screen-content{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;z-index:2}
+  #auth-screen .et-live{position:absolute;top:13px;right:14px;font-size:8px;font-weight:900;letter-spacing:.16em;color:#a6ffe0}
+  #auth-screen .et-live span,#auth-screen .et-player-light{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5dffb7;box-shadow:0 0 9px #5dffb7;margin-right:6px}
+  #auth-screen .et-emblem{font-size:clamp(42px,10vw,64px);line-height:1;font-weight:1000;letter-spacing:-.12em;color:#eaffff;text-shadow:0 0 10px #64f6ff,0 0 30px #44dfff,0 0 55px #4a9fff}
+  #auth-screen .et-emblem span{font-size:.42em;color:#ffe3a4;vertical-align:top;letter-spacing:0}
+  #auth-screen .et-screen-wordmark{font-size:clamp(18px,4vw,25px);font-weight:1000;letter-spacing:.2em;color:#fff;text-shadow:0 0 12px #73efff}
+  #auth-screen .et-screen-caption{font-size:8px;letter-spacing:.38em;color:#9fc6e2;margin-top:6px}
+  #auth-screen .et-screen-prompt{margin-top:15px;font-size:9px;font-weight:1000;letter-spacing:.22em;color:#ffe3a4;text-shadow:0 0 10px #ffd88a;animation:etBlink 1.4s steps(2,end) infinite}
+  #auth-screen .et-screen-scanlines{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0 3px,#02081725 4px)}
+  @keyframes etBlink{50%{opacity:.38}}
+  #auth-screen .et-control-deck{margin:16px 3px 0;padding:20px clamp(14px,4vw,26px) 15px;border-radius:15px;background:linear-gradient(145deg,#1b2a43,#101a2e 58%,#1c2b43);border:1px solid #657991;box-shadow:inset 0 2px 6px #ffffff12,inset 0 -5px 12px #03091899,0 3px 0 #09111f}
+  #auth-screen .et-deck-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+  #auth-screen .et-small-label{font-size:8px;letter-spacing:.24em;color:#91a8c4;font-weight:1000}
+  #auth-screen .et-deck-heading h1{font-size:22px;line-height:1.25;font-weight:1000;color:#f5fbff;margin:3px 0 0;letter-spacing:.02em}
+  #auth-screen .et-player-chip{font-size:8px;letter-spacing:.12em;color:#b7c8dc;border:1px solid #60758d;border-radius:99px;padding:8px 10px;white-space:nowrap;background:#081326}
+  #auth-screen .et-auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;border-radius:11px;background:#081326;border:1px solid #354a63;margin-bottom:17px}
+  #auth-screen .et-tab{min-height:39px;border-radius:8px;font-size:12px;font-weight:900;color:#8fa5bd;background:transparent;transition:background .15s,color .15s}
+  #auth-screen .et-tab.is-active{color:#071622;background:linear-gradient(180deg,#a2f9ed,#50d9c6);box-shadow:0 2px 12px #55e7d244}
+  #auth-screen .et-field{margin-bottom:14px}
+  #auth-screen .et-field label{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;color:#d9e8f5;font-size:11px;font-weight:900;letter-spacing:.04em}
+  #auth-screen .et-field label small{color:#8ea5bb;font-size:9px}
+  #auth-screen .et-input-shell{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 13px;border-radius:9px;background:#081326;border:1px solid #526981;box-shadow:inset 0 3px 9px #0008}
+  #auth-screen .et-input-icon{font-size:17px;color:#75e8df;width:19px;text-align:center}
+  #auth-screen .et-input-shell input{width:100%;min-width:0;height:46px;padding:0;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:#f5fbff;font-size:13px;font-weight:650}
+  #auth-screen .et-input-shell:focus-within{border-color:#75f2dd;box-shadow:0 0 0 2px #75f2dd24,inset 0 3px 9px #0008}
+  #auth-screen .et-input-shell input::placeholder{color:#71869e}
+  #auth-screen .et-hint{font-size:9px;color:#91a5bb;margin-top:6px;line-height:1.5}
+  #auth-screen .et-start-button{width:100%;min-height:53px;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:17px;border-radius:10px;border:1px solid #c3fff1;background:linear-gradient(180deg,#8affdf 0%,#38d9b8 48%,#1aa58e 100%);color:#05251f;font-size:15px;font-weight:1000;letter-spacing:.09em;box-shadow:inset 0 2px 0 #ffffff99,0 4px 0 #075e54,0 8px 18px #24d9b533;transition:transform .12s,filter .12s}
+  #auth-screen .et-start-button:active{transform:translateY(3px);filter:brightness(.93);box-shadow:inset 0 2px 0 #0002,0 1px 0 #075e54}
+  #auth-screen .et-start-symbol{font-size:13px}#auth-screen .et-start-arrow{font-size:18px;margin-left:auto;margin-right:12px}
+  #auth-screen .et-status{margin-top:12px;padding:11px 12px;border-radius:9px;background:#eaf8ff;color:#0b2940;font-size:11px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+  #auth-screen .et-recover-note{padding:11px;border:1px solid #4d6883;border-radius:9px;background:#0a172a;color:#c5d7e8;font-size:11px;line-height:1.6;margin-bottom:14px}
+  #auth-screen .et-recover-button{background:linear-gradient(180deg,#a6c7ff,#6e91e8 55%,#4b63bd);border-color:#d8e4ff;box-shadow:inset 0 2px 0 #fff9,0 4px 0 #293d83,0 8px 18px #526ed933;color:#101b3a}
+  #auth-screen .et-deck-bottom{height:73px;display:flex;align-items:center;justify-content:space-between;padding:12px 5px 0;margin-top:13px;border-top:1px solid #51677e77}
+  #auth-screen .et-coin-slot{display:flex;align-items:center;gap:8px;color:#93a9c0;font-size:8px;letter-spacing:.16em;font-weight:900}
+  #auth-screen .et-coin-slot span{display:block;width:30px;height:7px;border-radius:8px;background:#030916;border:1px solid #8293a7;box-shadow:inset 0 1px 3px #000}
+  #auth-screen .et-joystick{position:relative;width:52px;height:48px}
+  #auth-screen .et-joystick span{position:absolute;left:18px;top:0;width:13px;height:27px;border-radius:9px;background:linear-gradient(90deg,#aebdcb,#43566e,#d2dce5);box-shadow:0 2px 4px #000}
+  #auth-screen .et-joystick i{position:absolute;left:10px;top:-6px;width:29px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffb0bd,#ef4569 48%,#8f173c);box-shadow:0 3px 7px #0009}
+  #auth-screen .et-action-buttons{display:flex;align-items:center;gap:9px}
+  #auth-screen .et-action-buttons span{display:grid;place-items:center;width:31px;height:31px;border-radius:50%;font-size:10px;font-weight:1000;color:#fff;border:2px solid #ffffff77;box-shadow:inset 0 2px 4px #ffffff55,0 3px 0 #050a13,0 5px 8px #0008}
+  #auth-screen .et-button-red{background:radial-gradient(circle at 35% 25%,#ff9ba8,#d52c4e 65%,#7c102e)}
+  #auth-screen .et-button-blue{background:radial-gradient(circle at 35% 25%,#91e6ff,#2879d9 65%,#123d89)}
+  #auth-screen .et-machine-footer{display:flex;justify-content:space-between;gap:8px;padding:13px 6px 0;color:#8195ad;font-size:8px;font-weight:800;letter-spacing:.12em}
+  #auth-screen .et-machine-footer b{color:#c4fff0}
+  @media(max-width:480px){
+    #auth-screen.et-arcade-screen{padding:14px 10px 30px}
+    #auth-screen .et-machine{padding:12px 11px 11px;border-radius:25px 25px 35px 35px}
+    #auth-screen .et-top-marquee{padding:12px 6px 14px}
+    #auth-screen .et-screen-bezel{margin-top:12px;padding:7px}
+    #auth-screen .et-control-deck{margin-top:12px;padding:16px 13px 11px}
+    #auth-screen .et-deck-heading h1{font-size:19px}
+    #auth-screen .et-player-chip{font-size:7px;padding:7px}
+    #auth-screen .et-machine-footer{font-size:7px;letter-spacing:.06em}
+    #auth-screen .et-deck-bottom{height:61px}
+  }
+  @media(prefers-reduced-motion:reduce){#auth-screen .et-screen-prompt{animation:none}}
+</style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-200 selection:text-emerald-950">
 
@@ -388,110 +490,78 @@
   <div id="season-effects" aria-hidden="true"><div class="season-sky-glow"></div></div>
 
   <!-- 1. AUTHENTICATION SCREEN (LOGIN / INSTANT SIGNUP / PASSWORD RECOVERY) -->
-  <section id="auth-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_#14532d_0%,_#052e2b_42%,_#071827_100%)]">
-    <div class="w-full max-w-lg rounded-[2rem] p-6 sm:p-9 space-y-6 border border-emerald-300/30 bg-slate-950/90 text-white shadow-[0_28px_90px_rgba(0,0,0,.45)] backdrop-blur-xl">
-      <div class="text-center space-y-2">
-        <div class="relative w-full h-36 sm:h-44 overflow-hidden rounded-2xl border border-emerald-300/35 shadow-[0_14px_38px_rgba(16,185,129,.2)] bg-slate-950">
-          <svg viewBox="0 0 720 250" role="img" aria-label="에메랄드 타운의 네온 게임센터" class="absolute inset-0 w-full h-full" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <linearGradient id="arcadeSky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#061b2a"/><stop offset=".52" stop-color="#063b37"/><stop offset="1" stop-color="#11123b"/></linearGradient>
-              <linearGradient id="arcadeFloor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#102d46"/><stop offset="1" stop-color="#050b19"/></linearGradient>
-              <linearGradient id="arcadeNeon" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#34d399"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
-              <filter id="arcadeGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            </defs>
-            <rect width="720" height="250" fill="url(#arcadeSky)"/>
-            <path d="M0 0H720L650 40H70Z" fill="#0b2638" stroke="#34d399" stroke-opacity=".7"/>
-            <path d="M55 0L150 250M665 0L570 250" stroke="#22d3ee" stroke-opacity=".3" stroke-width="2"/>
-            <path d="M0 170L720 170L720 250H0Z" fill="url(#arcadeFloor)"/>
-            <path d="M0 205H720M70 170L0 250M650 170L720 250M240 170L180 250M480 170L540 250" stroke="#22d3ee" stroke-opacity=".35" stroke-width="2"/>
-            <ellipse cx="360" cy="52" rx="155" ry="38" fill="none" stroke="#34d399" stroke-width="5" filter="url(#arcadeGlow)"/>
-            <path d="M285 50L360 10L435 50L360 90Z" fill="#10b981" fill-opacity=".18" stroke="#6ee7b7" stroke-width="3" filter="url(#arcadeGlow)"/>
-            <path d="M360 10V90M285 50H435" stroke="#a7f3d0" stroke-opacity=".55"/>
-            <rect x="270" y="105" width="180" height="36" rx="9" fill="#06131f" stroke="url(#arcadeNeon)" stroke-width="2" filter="url(#arcadeGlow)"/>
-            <text x="360" y="129" text-anchor="middle" font-size="20" font-weight="900" letter-spacing="4" fill="#d1fae5">ARCADE 50F</text>
-            <g transform="translate(28 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#34d399" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#064e3b"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#6ee7b7" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g><g transform="translate(110 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#a78bfa" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#312e81"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#c4b5fd" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g><g transform="translate(192 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#34d399" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#064e3b"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#6ee7b7" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g><g transform="translate(474 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#a78bfa" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#312e81"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#c4b5fd" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g><g transform="translate(556 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#34d399" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#064e3b"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#6ee7b7" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g><g transform="translate(638 105)"><rect width="55" height="77" rx="7" fill="#101b35" stroke="#a78bfa" stroke-width="2"/><rect x="6" y="7" width="43" height="35" rx="3" fill="#312e81"/><path d="M9 34L19 19L29 30L38 14L47 34" fill="none" stroke="#c4b5fd" stroke-width="2"/><circle cx="18" cy="55" r="4" fill="#f472b6"/><circle cx="37" cy="55" r="4" fill="#22d3ee"/><path d="M12 68H43" stroke="#64748b" stroke-width="3"/></g>
-            <path d="M0 162H720" stroke="#6ee7b7" stroke-opacity=".6" stroke-width="2" filter="url(#arcadeGlow)"/>
-            <g filter="url(#arcadeGlow)"><circle cx="82" cy="62" r="4" fill="#67e8f9"/><circle cx="640" cy="60" r="4" fill="#c4b5fd"/><circle cx="220" cy="83" r="3" fill="#6ee7b7"/><circle cx="500" cy="82" r="3" fill="#f0abfc"/></g>
-          </svg>
-          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/10"></div>
-          <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
-            <div class="text-left"><div class="text-[10px] font-black tracking-[.28em] text-emerald-200">WELCOME TO</div><div class="text-lg sm:text-xl font-black text-white drop-shadow-lg">에메랄드 타운 게임센터</div></div>
-            <div class="rounded-xl border border-emerald-200/40 bg-emerald-300/15 px-3 py-2 text-xs font-black text-emerald-100 backdrop-blur-md">50F SKY TOWER</div>
-          </div>
-        </div>
-        <div class="inline-block px-3 py-1 rounded-full border border-emerald-300/30 bg-emerald-300/10 text-emerald-200 text-[10px] font-black tracking-[.18em]">
-          에메랄드 타운 50층 게임센터 · 50F SKY TOWER
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">
-          에메랄드 타운 50층 게임센터
-        </h1>
-        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-          닉네임과 비밀번호로 로그인하거나 새로운 계정을 만들어<br class="hidden sm:block"/> 나만의 타운 라이프를 시작하세요.
-        </p>
-      </div>
+  <section id="auth-screen" class="et-arcade-screen min-h-screen flex items-center justify-center px-3 py-8 sm:px-6">
+  <div class="et-machine">
+    <div class="et-top-marquee">
+      <span class="et-marquee-kicker">INSERT COIN · START YOUR STORY</span>
+      <div class="et-marquee-title"><span class="et-gem">✦</span> EMERALD <span>TOWN</span></div>
+      <div class="et-marquee-sub">50F SKY TOWER · GAME CENTER</div>
+    </div>
 
-      <!-- Auth Mode Tabs -->
-      <div class="grid grid-cols-2 bg-slate-900 p-1.5 rounded-2xl border border-emerald-300/20">
-        <button id="tab-login-btn" onclick="switchAuthTab('login')" class="py-2.5 rounded-xl text-sm font-extrabold bg-emerald-400 text-emerald-950 shadow-sm transition">
-          로그인 / 회원가입
-        </button>
-        <button id="tab-recover-btn" onclick="switchAuthTab('recover')" class="py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:text-emerald-200 transition">
-          비밀번호 찾기
-        </button>
-      </div>
-
-      <!-- Login / Auto-Signup Form -->
-      <form id="login-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
-        <div>
-          <label for="auth-nickname" class="block text-sm font-extrabold text-emerald-100 mb-1.5">이름(닉네임)</label>
-          <div class="relative">
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-300"><i class="fa-solid fa-user"></i></span>
-            <input id="auth-nickname" type="text" required maxlength="18" placeholder="게임에서 사용할 이름을 입력하세요"
-              class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-700 bg-slate-900 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 text-sm font-semibold" />
-          </div>
+    <div class="et-screen-bezel">
+      <div class="et-screen">
+        <div class="et-screen-stars" aria-hidden="true"></div>
+        <div class="et-cityline" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
         </div>
-
-        <div>
-          <label for="auth-password" class="block text-sm font-extrabold text-emerald-100 mb-1.5">비밀번호 (6글자 이상)</label>
-          <div class="relative">
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-300"><i class="fa-solid fa-lock"></i></span>
-            <input id="auth-password" type="password" required maxlength="24" placeholder="비밀번호 6글자 이상 입력"
-              class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-700 bg-slate-900 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 text-sm font-semibold" />
-          </div>
-          <p class="mt-1.5 text-xs font-semibold text-slate-400">새로 가입할 때 비밀번호는 반드시 6글자 이상 입력해 주세요.</p>
+        <div class="et-screen-content">
+          <div class="et-live"><span></span> ONLINE WORLD</div>
+          <div class="et-emblem">E<span>✦</span>T</div>
+          <div class="et-screen-wordmark">에메랄드 타운</div>
+          <div class="et-screen-caption">YOUR CITY. YOUR STORY.</div>
+          <div class="et-screen-prompt">PRESS START TO ENTER</div>
         </div>
-
-        <button type="submit" class="w-full btn-gradient py-3.5 rounded-2xl font-extrabold text-base shadow-lg flex items-center justify-center gap-2">
-          <span>50층 게임 센터 입장하기</span>
-          <i class="fa-solid fa-arrow-right"></i>
-        </button>
-        <div id="login-status" role="status" aria-live="polite" class="hidden mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold leading-relaxed text-sky-900"></div>
-      </form>
-
-      <!-- Password Recovery Form (Nickname Only) -->
-      <form id="recover-form" onsubmit="handleRecoverSubmit(event)" class="space-y-4 hidden">
-        <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-100 text-xs text-sky-800 leading-relaxed">
-          가입했던 <strong>닉네임만</strong> 입력하시면 등록된 비밀번호를 즉시 확인해 드립니다.
-        </div>
-        <div>
-          <label class="block text-xs font-extrabold text-emerald-100 mb-1.5">가입한 닉네임</label>
-          <div class="relative">
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-300"><i class="fa-solid fa-magnifying-glass"></i></span>
-            <input id="recover-nickname" type="text" required placeholder="닉네임을 입력하세요"
-              class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-700 bg-slate-900 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm font-semibold" />
-          </div>
-        </div>
-        <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white py-3.5 rounded-2xl font-extrabold text-sm shadow-md transition">
-          닉네임으로 비밀번호 찾기
-        </button>
-        <div id="recover-result" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-1"></div>
-      </form>
-
-      <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-        <span><i class="fa-solid fa-cloud text-emerald-300 mr-1"></i>에메랄드 타운 50층 게임센터</span>
+        <div class="et-screen-scanlines" aria-hidden="true"></div>
       </div>
     </div>
-  </section>
+
+    <div class="et-control-deck">
+      <div class="et-deck-heading">
+        <div><span class="et-small-label">PLAYER ACCESS</span><h1>게임 시작하기</h1></div>
+        <div class="et-player-chip"><span class="et-player-light"></span> PLAYER 01</div>
+      </div>
+
+      <div class="et-auth-tabs">
+        <button id="tab-login-btn" onclick="switchAuthTab('login')" class="et-tab is-active" type="button">로그인 / 회원가입</button>
+        <button id="tab-recover-btn" onclick="switchAuthTab('recover')" class="et-tab" type="button">비밀번호 찾기</button>
+      </div>
+
+      <form id="login-form" onsubmit="handleAuthSubmit(event)" class="et-auth-form">
+        <div class="et-field">
+          <label for="auth-nickname">플레이어 닉네임</label>
+          <div class="et-input-shell"><span class="et-input-icon">♙</span><input id="auth-nickname" type="text" required maxlength="18" placeholder="사용할 닉네임을 입력하세요" autocomplete="username" /></div>
+        </div>
+        <div class="et-field">
+          <label for="auth-password">접속 비밀번호 <small>6글자 이상</small></label>
+          <div class="et-input-shell"><span class="et-input-icon">▣</span><input id="auth-password" type="password" required maxlength="24" placeholder="비밀번호를 입력하세요" autocomplete="current-password" /></div>
+          <p class="et-hint">처음 방문하셨다면 입력한 닉네임과 비밀번호로 계정이 만들어집니다.</p>
+        </div>
+        <button type="submit" class="et-start-button"><span class="et-start-symbol">▶</span><span>게임 시작</span><span class="et-start-arrow">⟶</span></button>
+        <div id="login-status" role="status" aria-live="polite" class="hidden et-status"></div>
+      </form>
+
+      <form id="recover-form" onsubmit="handleRecoverSubmit(event)" class="et-auth-form hidden">
+        <div class="et-recover-note">가입할 때 사용한 닉네임을 입력해 주세요.</div>
+        <div class="et-field">
+          <label for="recover-nickname">가입한 닉네임</label>
+          <div class="et-input-shell"><span class="et-input-icon">♙</span><input id="recover-nickname" type="text" required placeholder="닉네임을 입력하세요" autocomplete="username" /></div>
+        </div>
+        <button type="submit" class="et-start-button et-recover-button"><span class="et-start-symbol">⌕</span><span>계정 확인하기</span><span class="et-start-arrow">⟶</span></button>
+        <div id="recover-result" class="hidden et-status"></div>
+      </form>
+
+      <div class="et-deck-bottom">
+        <div class="et-coin-slot"><span></span><b>COIN</b></div>
+        <div class="et-joystick" aria-hidden="true"><span></span><i></i></div>
+        <div class="et-action-buttons" aria-hidden="true"><span class="et-button-red">A</span><span class="et-button-blue">B</span></div>
+      </div>
+    </div>
+
+    <div class="et-machine-footer">
+      <span>© EMERALD TOWN</span><span>제작자 <b>한시화</b></span><span>EST. 2026</span>
+    </div>
+  </div>
+</section>
 
   <!-- 2. MAIN APPLICATION SHELL -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col">
