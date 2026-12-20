@@ -1552,13 +1552,13 @@
       if (mode === 'login') {
         loginForm.classList.remove('hidden');
         recoverForm.classList.add('hidden');
-        btnLogin.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-emerald-400 text-emerald-950 shadow-sm transition';
-        btnRecover.className = 'py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:text-emerald-200 transition';
+        btnLogin.className = 'et-tab is-active';
+        btnRecover.className = 'et-tab';
       } else {
         loginForm.classList.add('hidden');
         recoverForm.classList.remove('hidden');
-        btnRecover.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-emerald-400 text-emerald-950 shadow-sm transition';
-        btnLogin.className = 'py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:text-emerald-200 transition';
+        btnRecover.className = 'et-tab is-active';
+        btnLogin.className = 'et-tab';
         document.getElementById('recover-result').classList.add('hidden');
       }
     }
