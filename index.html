@@ -1969,7 +1969,7 @@
       { id: 'oven_bake', tool: '오븐', action: '오븐 굽기', icon: '♨️', color: 'amber' },
       { id: 'oven_cake', tool: '오븐', action: '케이크 만들기', icon: '🎂', color: 'pink' },
       { id: 'board_cut', tool: '도마', action: '썰기', icon: '🔪', color: 'teal' },
-      { id: 'board_sushi', tool: '도마', action: '초밥 만들기', icon: '🍣', color: 'rose' },
+      { id: 'board_sushi', tool: '초밥 만들기', action: '조리', icon: '🍣', color: 'rose' },
       { id: 'bowl_mix', tool: '볼', action: '무치기', icon: '🥣', color: 'indigo' },
       { id: 'bowl_bibim', tool: '볼', action: '비비기', icon: '🍚', color: 'amber' },
       { id: 'blender_grind', tool: '믹서', action: '갈기', icon: '🥤', color: 'cyan' },
@@ -3356,7 +3356,7 @@
     const COCKTAIL_RECIPES=[{name:'클래식 모히토',icon:'🍃',ingredients:['화이트럼','라임 주스','설탕 시럽','탄산수','민트','얼음'],price:42000},{name:'진토닉',icon:'🍸',ingredients:['진','토닉워터','라임','얼음'],price:38000},{name:'블루 라군',icon:'🌊',ingredients:['보드카','블루 큐라소','레몬 주스','얼음'],price:45000},{name:'마가리타',icon:'🍹',ingredients:['데킬라','트리플섹','라임 주스','얼음'],price:48000},{name:'스크루드라이버',icon:'🍊',ingredients:['보드카','오렌지 주스','얼음'],price:36000},{name:'위스키 사워',icon:'🥃',ingredients:['위스키','레몬 주스','설탕 시럽','얼음'],price:47000}];
     function setSpecialIngredientCategory(cat){specialIngredientCategory=cat;renderCookingSubContent();}
     function setCocktailCategory(cat){cocktailCategory=cat;renderCookingSubContent();}
-    function buyCocktailIngredient(name){const x=COCKTAIL_INGREDIENTS.find(i=>i.name===name);if(!x)return;if(!spendGold(x.price,'칵테일 재료 구매: '+name))return;currentUser.cocktailStock[name]=(currentUser.cocktailStock[name]||0)+1;saveCurrentUser();renderCookingSubContent();}
+    function buyCocktailIngredient(name){const x=COCKTAIL_INGREDIENTS.find(i=>i.name===name);if(!x)return;if(!spendGold(x.price,'칵테일 재료 구매: '+name))return;currentUser.cocktailStock[name]=(currentUser.cocktailStock[name]||0)+1;saveCurrentUser();renderCookingSubContentPreservingScroll();}
     function addCocktailIngredient(name){const stock=currentUser.cocktailStock[name]||0;if(cocktailMixTray.filter(x=>x===name).length>=stock){showToast('재료 재고가 부족합니다.','amber');return;}if(cocktailMixTray.length<8){cocktailMixTray.push(name);renderCookingSubContent();}}
     function removeCocktailIngredient(i){cocktailMixTray.splice(i,1);renderCookingSubContent();}
     function makeCocktail(){if(!cocktailMixTray.length){showToast('재료를 선택해 주세요.','amber');return;}const chosen=[...new Set(cocktailMixTray)];for(const n of cocktailMixTray){if(!(currentUser.cocktailStock[n]>0)){showToast('재료 부족: '+n,'rose');return;}}const r=COCKTAIL_RECIPES.find(x=>x.ingredients.length===chosen.length&&x.ingredients.every(n=>chosen.includes(n)));cocktailMixTray.forEach(n=>currentUser.cocktailStock[n]--);currentUser.cocktails=currentUser.cocktails||[];const cookingLevel=addCookingExperience();currentUser.cocktails.push({name:r?r.name:'하우스 믹스 '+chosen.slice(0,2).join('·'),icon:r?r.icon:'🍹',sellPrice:r?r.price:28000+chosen.length*6000,ingredients:chosen,quality:cookingLevel>=5?'perfect':'normal',qualityLabel:cookingLevel>=5?'완벽':'일반'});cocktailMixTray=[];saveCurrentUser();showToast('칵테일 완성!','emerald');renderCookingView();}
@@ -3386,7 +3386,7 @@
       {name:'생닭',icon:'🐔',price:7500,category:'치킨 재료'},{name:'치킨 튀김가루',icon:'🌾',price:2200,category:'치킨 재료'},{name:'식용유',icon:'🫒',price:2800,category:'치킨 재료'},{name:'양념 소스',icon:'🌶️',price:1800,category:'치킨 재료'},{name:'간장 소스',icon:'🥣',price:1600,category:'치킨 재료'},{name:'마늘',icon:'🧄',price:1200,category:'공통 재료'},{name:'꿀',icon:'🍯',price:2400,category:'공통 재료'},
       {name:'햄버거 번',icon:'🍞',price:1800,category:'햄버거 재료'},{name:'소고기 패티',icon:'🥩',price:4500,category:'햄버거 재료'},{name:'체다 치즈',icon:'🧀',price:1200,category:'햄버거 재료'},{name:'양상추',icon:'🥬',price:900,category:'햄버거 재료'},{name:'토마토',icon:'🍅',price:1000,category:'햄버거 재료'},{name:'버거 소스',icon:'🥫',price:1000,category:'햄버거 재료'},{name:'치킨 패티',icon:'🍗',price:3500,category:'햄버거 재료'},{name:'마요네즈',icon:'🥚',price:800,category:'햄버거 재료'},{name:'새우 패티',icon:'🍤',price:4000,category:'햄버거 재료'},{name:'타르타르 소스',icon:'🥣',price:1000,category:'햄버거 재료'}
     ];
-    function buySpecialFoodIngredient(name,qty=1){const item=SPECIAL_FOOD_INGREDIENTS.find(x=>x.name===name);if(!item)return;if(!spendGold(item.price*qty,'재료 구매: '+name))return;currentUser.specialFoodStock[name]=(currentUser.specialFoodStock[name]||0)+qty;saveCurrentUser();renderCookingSubContent();}
+    function buySpecialFoodIngredient(name,qty=1){const item=SPECIAL_FOOD_INGREDIENTS.find(x=>x.name===name);if(!item)return;if(!spendGold(item.price*qty,'재료 구매: '+name))return;currentUser.specialFoodStock[name]=(currentUser.specialFoodStock[name]||0)+qty;saveCurrentUser();renderCookingSubContentPreservingScroll();}
     function cookSpecialFood(type,id,quick=false){
       if(!currentUser){showToast('로그인 후 이용해 주세요.','rose');return null;}
       const recipe=(SPECIAL_FOOD_RECIPES[type]||[]).find(x=>x.id===id);
@@ -3467,6 +3467,7 @@
       renderCookingSubContent();
     }
 
+    function renderCookingSubContentPreservingScroll(){const y=window.scrollY||document.documentElement.scrollTop||0;renderCookingSubContent();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'auto'}));setTimeout(()=>window.scrollTo({top:y,behavior:'auto'}),80);}
     function setCookingSubTab(tab) {
       // Legacy deep links are redirected into the unified kitchen.
       cookingSubTab = ['pizza','chicken','burger'].includes(tab) ? 'cook' : tab;
@@ -3900,6 +3901,8 @@
       }
     }
 
+    function renderCookingViewPreservingScroll(){const y=window.scrollY||document.documentElement.scrollTop||0;renderCookingView();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'auto'}));setTimeout(()=>window.scrollTo({top:y,behavior:'auto'}),80);}
+
     function buyIngredient(name, qty) {
       const ing = ALL_INGREDIENTS.find(i => i.name === name);
       if (!ing) return;
@@ -3909,7 +3912,7 @@
       if (cookingSubTab === 'cook' && cookingMixTray.length < 6) cookingMixTray.push(name);
       saveCurrentUser();
       showToast(`${ing.icon} ${name} ${qty}개를 재료함에 넣었습니다. 바로 조리할 수 있어요!`, 'emerald');
-      renderCookingView();
+      renderCookingViewPreservingScroll();
     }
 
     function buyRecipeIngredients(recipeId) {
@@ -5775,7 +5778,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       const container = document.getElementById('view-minigames');
       const u = currentUser;
       const games = [
-        { id: 'watermelon', name: '수박 게임', icon: '🍉', cost: 20 },
+        { id: 'fruitmerge', name: '과일 합치기', icon: '🍉', cost: 20 },
         { id: 'gomoku', name: '오목 / 바둑', icon: '⚫', cost: 20 },
         { id: 'chess', name: '체스', icon: '♟️', cost: 25 },
         { id: 'sudoku', name: '스도쿠', icon: '🔢', cost: 20 },
@@ -5958,7 +5961,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const stage = document.getElementById('minigame-stage');
       if (!stage) return;
       if (activeMiniGame === 'growth') renderGrowthWorld(stage);
-      else if (activeMiniGame === 'watermelon') initWatermelonGame(stage);
+      else if (activeMiniGame === 'fruitmerge') initFruitMergeGame(stage);
       else if (activeMiniGame === 'gomoku') initGomokuGame(stage);
       else if (activeMiniGame === 'chess') initChessGame(stage);
       else if (activeMiniGame === 'sudoku') initSudokuGame(stage);
@@ -6012,12 +6015,12 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     function startReactionTest(){const s=reactionState;if(!s||s.phase==='waiting')return;if(!s.paid){if(!consumeStamina(10,'순발력 테스트'))return;s.paid=true;}const p=document.getElementById('reaction-pad');if(!p)return;s.phase='waiting';p.style.background='#dc2626';p.textContent='초록색이 될 때까지 기다리세요!';clearTimeout(s.timeout);s.timeout=setTimeout(()=>{if(s.phase!=='waiting')return;s.phase='go';s.start=Date.now();p.style.background='#16a34a';p.textContent='지금 누르세요!';},1200+Math.random()*2800);}
     function tapReactionPad(){const s=reactionState;if(!s)return;const p=document.getElementById('reaction-pad');if(s.phase==='waiting'){clearTimeout(s.timeout);s.phase='ready';p.style.background='#f59e0b';p.textContent='너무 빨라요! 다시 시작하세요.';return;}if(s.phase!=='go')return;const ms=Date.now()-s.start;s.tries++;s.total+=ms;s.phase='ready';p.style.background='#0f766e';p.textContent=ms+'ms! 다시 도전해 보세요.';const r=document.getElementById('reaction-result');if(r)r.textContent='최근 '+ms+'ms · 평균 '+Math.round(s.total/s.tries)+'ms';if(ms<450&&!s.rewarded){s.rewarded=true;addGold(Math.max(1000,Math.round((450-ms)*60)),'순발력 테스트 기록 보상');recordGameVictory(Math.max(50,450-ms),'순발력 테스트');}}
 
-    // 수박 게임: 과일을 떨어뜨려 같은 종류끼리 합치는 모바일 대응 미니게임
+    // 과일 합치기: 같은 과일을 합쳐 더 큰 과일을 만드는 모바일 대응 미니게임
     let watermelonState=null;
     const watermelonTypes=[{emoji:'🍒',r:13,score:2},{emoji:'🍓',r:17,score:4},{emoji:'🍇',r:21,score:8},{emoji:'🍊',r:25,score:16},{emoji:'🍎',r:29,score:32},{emoji:'🍐',r:34,score:64},{emoji:'🍑',r:39,score:128},{emoji:'🍍',r:45,score:256},{emoji:'🍈',r:51,score:512},{emoji:'🍉',r:59,score:1024}];
-    function initWatermelonGame(stage){watermelonState={fruits:[],score:0,over:false,started:false,lastDrop:0,width:320,height:420,dropX:160,frame:null,paid:false};stage.innerHTML='<div class="max-w-md mx-auto space-y-3"><div class="text-center"><div class="text-4xl">🍉</div><h3 class="text-xl font-black text-emerald-900">수박 게임</h3><p class="text-xs text-slate-500">화면을 눌러 과일을 떨어뜨리세요. 같은 과일 두 개가 만나면 더 큰 과일로 합쳐집니다!</p></div><div class="flex justify-between text-sm font-black"><span>점수 <b id="watermelon-score">0</b></span><span>다음 과일 <b id="watermelon-next">🍒</b></span></div><canvas id="watermelon-canvas" width="320" height="420" class="w-full rounded-2xl border-2 border-emerald-300 bg-gradient-to-b from-sky-100 to-emerald-50 touch-none" style="display:block;opacity:1!important;filter:none!important;mix-blend-mode:normal;background:#f0fdfa"></canvas><div class="flex gap-2"><button onclick="dropWatermelonFruit()" class="flex-1 rounded-xl bg-emerald-700 text-white py-3 font-black">🍒 과일 떨어뜨리기</button><button onclick="initWatermelonGame(document.getElementById(\'minigame-stage\'))" class="rounded-xl bg-slate-200 px-4 py-3 font-bold">다시 시작</button></div><p id="watermelon-status" class="text-center text-xs text-slate-500">과일을 떨어뜨려 수박을 만들어 보세요. 첫 과일을 떨어뜨릴 때 체력 20을 사용합니다.</p></div>';const canvas=document.getElementById('watermelon-canvas');if(!canvas)return;canvas.addEventListener('pointerdown',e=>{const rect=canvas.getBoundingClientRect();watermelonState.dropX=Math.max(18,Math.min(302,(e.clientX-rect.left)/rect.width*320));dropWatermelonFruit();});drawWatermelonGame();}
+    function initFruitMergeGame(stage){watermelonState={fruits:[],score:0,over:false,started:false,lastDrop:0,width:320,height:420,dropX:160,frame:null,paid:false};stage.innerHTML='<div class="max-w-md mx-auto space-y-3"><div class="text-center"><div class="text-4xl">🍉</div><h3 class="text-xl font-black text-emerald-900">과일 합치기</h3><p class="text-xs text-slate-500">화면을 눌러 과일을 떨어뜨리세요. 같은 과일 두 개가 만나면 더 큰 과일로 합쳐집니다!</p></div><div class="flex justify-between text-sm font-black"><span>점수 <b id="watermelon-score">0</b></span><span>다음 과일 <b id="watermelon-next">🍒</b></span></div><canvas id="watermelon-canvas" width="320" height="420" class="w-full rounded-2xl border-2 border-emerald-300 bg-gradient-to-b from-sky-100 to-emerald-50 touch-none" style="display:block;opacity:1!important;filter:none!important;mix-blend-mode:normal;background:#f0fdfa"></canvas><div class="flex gap-2"><button onclick="dropWatermelonFruit()" class="flex-1 rounded-xl bg-emerald-700 text-white py-3 font-black">🍒 과일 떨어뜨리기</button><button onclick="initWatermelonGame(document.getElementById(\'minigame-stage\'))" class="rounded-xl bg-slate-200 px-4 py-3 font-bold">다시 시작</button></div><p id="watermelon-status" class="text-center text-xs text-slate-500">과일을 떨어뜨려 수박을 만들어 보세요. 첫 과일을 떨어뜨릴 때 체력 20을 사용합니다.</p></div>';const canvas=document.getElementById('watermelon-canvas');if(!canvas)return;canvas.addEventListener('pointerdown',e=>{const rect=canvas.getBoundingClientRect();watermelonState.dropX=Math.max(18,Math.min(302,(e.clientX-rect.left)/rect.width*320));dropWatermelonFruit();});drawWatermelonGame();}
     function drawWatermelonGame(){const st=watermelonState,canvas=document.getElementById('watermelon-canvas');if(!st||!canvas)return;const ctx=canvas.getContext('2d');ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none';ctx.clearRect(0,0,320,420);ctx.fillStyle='#f0fdfa';ctx.fillRect(0,0,320,420);ctx.strokeStyle='#b45309';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(5,5);ctx.lineTo(5,415);ctx.lineTo(315,415);ctx.lineTo(315,5);ctx.stroke();ctx.setLineDash([5,5]);ctx.strokeStyle='#dc2626';ctx.beginPath();ctx.moveTo(8,75);ctx.lineTo(312,75);ctx.stroke();ctx.setLineDash([]);st.fruits.forEach(f=>{const t=watermelonTypes[f.type];ctx.font=(t.r*1.8)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t.emoji,f.x,f.y);});if(!st.over){ctx.fillStyle='#334155';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('터치해서 과일 놓기',160,22);}const score=document.getElementById('watermelon-score');if(score)score.textContent=st.score;const next=document.getElementById('watermelon-next');if(next)next.textContent=watermelonTypes[st.nextType??0].emoji;}
-    function dropWatermelonFruit(){const st=watermelonState;if(!st||st.over||Date.now()-st.lastDrop<420)return;if(!st.paid){if(!consumeStamina(20,'수박 게임'))return;st.paid=true;st.started=true;}st.lastDrop=Date.now();const type=Math.floor(Math.random()*4);st.nextType=type;st.fruits.push({x:st.dropX,y:42,vx:0,vy:1,type});drawWatermelonGame();if(!st.frame){st.frame=setInterval(stepWatermelonGame,35);activeTimers.push(st.frame);}}
+    function dropWatermelonFruit(){const st=watermelonState;if(!st||st.over||Date.now()-st.lastDrop<420)return;if(!st.paid){if(!consumeStamina(20,'과일 합치기'))return;st.paid=true;st.started=true;}st.lastDrop=Date.now();const type=Math.floor(Math.random()*4);st.nextType=type;st.fruits.push({x:st.dropX,y:42,vx:0,vy:1,type});drawWatermelonGame();if(!st.frame){st.frame=setInterval(stepWatermelonGame,35);activeTimers.push(st.frame);}}
     function stepWatermelonGame(){const st=watermelonState;if(!st||st.over)return;for(const f of st.fruits){f.vy=Math.min(8,f.vy+.28);f.y+=f.vy;f.x+=f.vx;if(f.x<8+watermelonTypes[f.type].r||f.x>312-watermelonTypes[f.type].r)f.vx*=-.65;f.x=Math.max(8+watermelonTypes[f.type].r,Math.min(312-watermelonTypes[f.type].r,f.x));if(f.y>415-watermelonTypes[f.type].r){f.y=415-watermelonTypes[f.type].r;f.vy=0;f.vx*=.8;}}
       for(let i=0;i<st.fruits.length;i++)for(let j=i+1;j<st.fruits.length;j++){const a=st.fruits[i],b=st.fruits[j];const ra=watermelonTypes[a.type].r,rb=watermelonTypes[b.type].r,dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy)||.01,min=ra+rb;if(dist<min&&a.type!==b.type){const overlap=min-dist,nx=dx/dist,ny=dy/dist;a.x-=nx*overlap*.5;a.y-=ny*overlap*.5;b.x+=nx*overlap*.5;b.y+=ny*overlap*.5;if(ny>.35){a.vy=Math.min(a.vy,0);b.vy=Math.min(b.vy,0);}}}
       let merged=true,guard=0;while(merged&&guard++<20){merged=false;for(let i=0;i<st.fruits.length&&!merged;i++)for(let j=i+1;j<st.fruits.length;j++){const a=st.fruits[i],b=st.fruits[j];if(a.type!==b.type||a.type>=watermelonTypes.length-1)continue;const r=watermelonTypes[a.type].r;if(Math.hypot(a.x-b.x,a.y-b.y)<r*1.8){st.fruits.splice(j,1);st.fruits.splice(i,1);st.fruits.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,vx:0,vy:-1.5,type:a.type+1});st.score+=watermelonTypes[a.type+1].score;merged=true;break;}}}
