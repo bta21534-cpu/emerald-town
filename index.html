@@ -161,7 +161,8 @@
     #modal-body .pet-preview-stage{height:190px;min-height:190px}
     @media(max-width:640px){.pet-stage{height:190px;min-height:190px}.pet-stage small{max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pet-stage .pet-play-prop{left:calc(50% + 36px)}}
     .pet-stage:before{content:"";position:absolute;left:12%;right:12%;bottom:18px;height:18px;border-radius:50%;background:#64748b16;filter:blur(5px)}
-    .pet-animal{position:relative;z-index:1;font-size:78px;line-height:1;display:inline-block;transform-origin:50% 85%;filter:drop-shadow(0 5px 3px #33415533);will-change:transform}
+    .pet-animal{position:relative;z-index:3;font-size:78px;line-height:1;display:inline-block;transform-origin:50% 85%;filter:drop-shadow(0 5px 3px #33415533);will-change:transform}
+    .pet-stage.pet-3d-ready .pet-animal{opacity:0}
     .pet-stage.activity-idle .pet-animal{animation:petBreathing 3.2s ease-in-out infinite}
     .pet-stage.activity-walk .pet-animal{animation:petFourLegWalk .48s ease-in-out infinite alternate}
     .pet-stage.activity-play .pet-animal{animation:petPlayHop .58s cubic-bezier(.35,.05,.55,.95) infinite}
@@ -8259,10 +8260,13 @@ const STUDENT_QUIZ_BANK=[
         });
         pet3DRenderers.set(canvas,{renderer,observer});
         canvas.dataset.rendered="1";
+        canvas.hidden=false;
+        canvas.parentElement?.classList.add("pet-3d-ready");
         const fallback=canvas.parentElement?.querySelector(".pet-animal");
         if(fallback)fallback.hidden=false;
       }catch(e){
         canvas.dataset.failed="1";canvas.hidden=true;
+        canvas.parentElement?.classList.remove("pet-3d-ready");
         const fallback=canvas.parentElement?.querySelector(".pet-animal");if(fallback)fallback.hidden=false;
         console.warn("Pet 3D fallback",e);
       }
@@ -8277,15 +8281,16 @@ const STUDENT_QUIZ_BANK=[
         }else p=currentUser&&currentUser.pets&&currentUser.pets[Number(c.dataset.petIndex)];
         if(!p) return;
         const fallback=c.parentElement.querySelector(".pet-animal");
-        // Keep a visible animal fallback until WebGL has successfully created its renderer.
+        c.parentElement.classList.remove("pet-3d-ready");
+        // Always show a fallback animal first; hide it only after a 3D frame is mounted.
         if(fallback)fallback.hidden=false;
         if(window.THREE){
+          c.hidden=false;
           c.dataset.ready="1";
           mountPet3D(c,p);
-          if(fallback)fallback.hidden=false;
-          else if(fallback)fallback.hidden=false;
         }else{
           c.dataset.ready="";
+          c.hidden=true;
           if(fallback)fallback.hidden=false;
         }
       });
