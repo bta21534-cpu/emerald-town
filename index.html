@@ -2155,6 +2155,31 @@
       house:[['📻','낡은 라디오','주파수를 맞추자 누군가 내 위치를 속삭인다.'],['🕰️','벽시계','멈춘 시계 초침이 거꾸로 움직인다.'],['🗝️','녹슨 열쇠','열쇠에 묻은 흙이 아직 젖어 있다.'],['🧳','오래된 여행 가방','안에는 가족사진 한 장과 낯선 메모가 있다.'],['🚪','잠긴 방문','문 아래로 그림자가 천천히 지나간다.']]
     };
     let horrorLookX=0,horrorLookY=0,horrorDrag=null,horrorExamined={};
+
+    const TREASURE_SEARCH_SPOTS=['낡은 서랍','벽난로 재 속','부서진 마룻장','녹슨 철제 캐비닛','오래된 여행 가방','잠긴 지하 문 앞'];
+    function getTreasureState(){
+      const today=new Date().toLocaleDateString('sv-SE');
+      if(!currentUser.horrorTreasure||currentUser.horrorTreasure.date!==today){
+        const spots=[0,1,2,3,4,5].sort(()=>Math.random()-.5);
+        currentUser.horrorTreasure={date:today,site:['폐산장','폐역 지하통로','안개 낀 숲속 별장','폐광 입구'][Math.floor(Math.random()*4)],clueSpots:spots.slice(0,3),searched:[],clues:[],found:false};
+        saveCurrentUser();
+      }
+      return currentUser.horrorTreasure;
+    }
+    function treasureSearch(index){
+      const st=getTreasureState();if(st.found){showToast('오늘의 보물은 이미 찾았습니다.','amber');return;}
+      if(st.searched.includes(index)){showToast('이미 조사한 장소입니다.','amber');return;}
+      st.searched.push(index);
+      if(st.clueSpots.includes(index)){st.clues.push(index);horrorLog.unshift('🗝️ '+TREASURE_SEARCH_SPOTS[index]+'에서 낡은 단서 조각을 발견했다.');}
+      else{horrorLog.unshift('🔎 '+TREASURE_SEARCH_SPOTS[index]+'을 살펴봤지만 먼지와 오래된 흔적뿐이다. 어딘가에서 발소리가 들린다…');if(Math.random()<.28)horrorGhost=true;}
+      horrorLog=horrorLog.slice(0,8);saveCurrentUser();renderHorrorView();
+    }
+    function treasureOpenChest(){
+      const st=getTreasureState();if(st.found||st.clues.length<3)return;
+      const reward=12000+Math.floor(Math.random()*8001);st.found=true;st.reward=reward;
+      currentUser.gold=(Number(currentUser.gold)||0)+reward;saveCurrentUser();
+      showToast('🎁 보물상자를 열었습니다! '+formatKRW(reward)+' 획득','emerald');renderHorrorView();
+    }
     function horrorSetSection(v){horrorSection=v;renderHorrorView();}
     function horrorChooseSite(id){horrorSiteId=id;horrorRoom=0;horrorLookX=0;horrorLookY=0;horrorExamined={};horrorLog=['손전등을 켜고 '+HORROR_SITES.find(x=>x.id===id).name+' 안으로 들어섰다.'];horrorGhost=false;renderHorrorView();}
     function horrorExplore(action){
@@ -2187,10 +2212,13 @@
     function renderHorrorView(){
       const el=document.getElementById('view-horror');if(!el)return;
       const site=HORROR_SITES.find(x=>x.id===horrorSiteId)||HORROR_SITES[0],props=HORROR_PROPS[site.id]||HORROR_PROPS.house;
-      let h='<div class="space-y-4 text-slate-800"><section class="rounded-3xl p-5 text-white bg-gradient-to-br from-slate-950 via-slate-800 to-indigo-950"><div class="text-xs tracking-[.3em] text-slate-400">EMERALD TOWN · NIGHT FILES</div><h2 class="text-2xl font-black mt-2">👁️ 공포 체험</h2><p class="text-sm text-slate-300 mt-1">불빛이 닿지 않는 곳에서, 무언가 당신을 지켜보고 있습니다.</p></section><div class="grid grid-cols-3 gap-2">'+[['explore','🏚️ 폐가 체험'],['tales','📖 실화 괴담'],['radio','📻 공포 라디오']].map(x=>'<button onclick="horrorSetSection(\''+x[0]+'\')" class="rounded-xl p-3 text-xs sm:text-sm font-black '+(horrorSection===x[0]?'bg-slate-900 text-white':'bg-white border border-slate-200')+'">'+x[1]+'</button>').join('')+'</div>';
+      let h='<div class="space-y-4 text-slate-800"><section class="rounded-3xl p-5 text-white bg-gradient-to-br from-slate-950 via-slate-800 to-indigo-950"><div class="text-xs tracking-[.3em] text-slate-400">EMERALD TOWN · NIGHT FILES</div><h2 class="text-2xl font-black mt-2">👁️ 공포 체험</h2><p class="text-sm text-slate-300 mt-1">불빛이 닿지 않는 곳에서, 무언가 당신을 지켜보고 있습니다.</p></section><div class="grid grid-cols-4 gap-2">'+[['explore','🏚️ 폐가 체험'],['treasure','🗝️ 보물찾기'],['tales','📖 실화 괴담'],['radio','📻 공포 라디오']].map(x=>'<button onclick="horrorSetSection(\''+x[0]+'\')" class="rounded-xl p-3 text-xs sm:text-sm font-black '+(horrorSection===x[0]?'bg-slate-900 text-white':'bg-white border border-slate-200')+'">'+x[1]+'</button>').join('')+'</div>';
       if(horrorSection==='explore'){
         h+='<section class="rounded-3xl overflow-hidden border border-slate-800 bg-slate-950 text-white shadow-xl"><div class="relative min-h-[260px] p-5 sm:p-7 flex flex-col justify-end" style="background:linear-gradient(0deg,#020617 0%,#020617dd 35%,#02061722 100%),radial-gradient(ellipse at 52% 30%,#64748b55,transparent 45%),linear-gradient(120deg,#3f3932,#111827 55%,#030712)"><div class="absolute inset-x-5 top-5 text-[10px] tracking-[.35em] text-amber-200/80">FIELD EXPLORATION · 01</div><div class="text-6xl mb-3">🏚️</div><h3 class="text-2xl sm:text-3xl font-black">폐가 직접 탐험</h3><p class="text-sm text-slate-300 mt-2 max-w-xl leading-6">정해진 장면을 보는 체험이 아닙니다. 직접 시선을 돌려 방 안을 살피고, 벽의 여러 부분과 천장·바닥을 손으로 하나씩 확인하세요. 만진 곳에서 일어나는 현상은 탐험 화면 위에 바로 나타납니다.</p><button onclick="enterHauntedHousePage()" class="mt-5 w-full sm:w-auto rounded-2xl bg-amber-300 hover:bg-amber-200 text-slate-950 font-black px-7 py-4 shadow-lg">🔦 폐가 탐험 시작하기</button></div><div class="grid grid-cols-3 gap-2 p-3 bg-slate-900 text-center"><div class="rounded-xl bg-white/5 p-3"><b class="block text-sm">360° 시선</b><span class="text-[10px] text-slate-400">좌우·위·아래</span></div><div class="rounded-xl bg-white/5 p-3"><b class="block text-sm">직접 접촉</b><span class="text-[10px] text-slate-400">벽면 구역별 조사</span></div><div class="rounded-xl bg-white/5 p-3"><b class="block text-sm">즉시 반응</b><span class="text-[10px] text-slate-400">화면 위 현상 표시</span></div></div></section><p class="text-[10px] text-slate-500 text-center">※ 가상 공포 체험입니다. 실제 폐건물에 무단으로 들어가지 마세요.</p>';
-            }else if(horrorSection==='tales'){
+            }else if(horrorSection==='treasure'){
+        const ts=getTreasureState();
+        h+='<section class="rounded-3xl overflow-hidden border border-amber-900 bg-slate-950 text-white shadow-xl"><div class="p-5 sm:p-7 bg-gradient-to-br from-slate-950 via-stone-900 to-amber-950"><div class="text-[10px] tracking-[.3em] text-amber-300">NIGHT TREASURE · DAILY EXPEDITION</div><h3 class="text-2xl font-black mt-2">🗝️ 어둠 속 보물찾기</h3><p class="text-sm text-slate-300 mt-2">오늘의 탐사지역: <b class="text-amber-200">'+ts.site+'</b>. 여섯 장소를 직접 조사해 단서 세 조각을 모으세요. 매일 새로운 장소와 보물이 나타납니다.</p><div class="grid grid-cols-3 gap-2 mt-4"><div class="rounded-xl bg-white/10 p-3 text-center"><b class="block text-xl">'+ts.clues.length+'/3</b><span class="text-[10px] text-slate-300">단서</span></div><div class="rounded-xl bg-white/10 p-3 text-center"><b class="block text-xl">'+ts.searched.length+'/6</b><span class="text-[10px] text-slate-300">조사 장소</span></div><div class="rounded-xl bg-white/10 p-3 text-center"><b class="block text-xl">'+(ts.found?'완료':'미발견')+'</b><span class="text-[10px] text-slate-300">보물 상태</span></div></div></div><div class="p-4 space-y-3"><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+TREASURE_SEARCH_SPOTS.map((spot,i)=>'<button '+(ts.searched.includes(i)||ts.found?'disabled':'')+' onclick="treasureSearch('+i+')" class="min-h-[92px] rounded-2xl border border-amber-900/70 bg-stone-900 p-3 text-left disabled:opacity-45"><span class="block text-2xl mb-1">'+(ts.clues.includes(i)?'🧩':ts.searched.includes(i)?'✓':'🔦')+'</span><b class="text-xs">'+spot+'</b><span class="block text-[10px] text-slate-400 mt-1">'+(ts.clues.includes(i)?'단서 발견':ts.searched.includes(i)?'조사 완료':'장소 조사하기')+'</span></button>').join('')+'</div>'+(ts.clues.length>=3&&!ts.found?'<button onclick="treasureOpenChest()" class="w-full rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-4">🔓 단서를 맞춰 보물상자 열기</button>':'')+(ts.found?'<div class="rounded-2xl border border-emerald-500/50 bg-emerald-950/60 p-4 text-center"><div class="text-4xl">💎</div><b class="block mt-2 text-emerald-200">오늘의 보물을 찾았습니다!</b><span class="text-sm text-white">+'+formatKRW(ts.reward||0)+' 골드 획득</span></div>':'')+'<p class="text-[10px] text-slate-400">보물찾기는 하루 한 번 진행할 수 있으며, 보상은 게임 내 골드입니다.</p></div></section>';
+      }else if(horrorSection==='tales'){
         h+='<section class="glass-card rounded-3xl p-4"><h3 class="text-lg font-black">📖 실화 괴담</h3><p class="text-xs text-slate-500 mb-3">제보·구전 괴담 형식을 바탕으로 재구성한 이야기입니다. 검증된 실제 사건 기록과 창작 각색을 구분해 읽어 주세요.</p><div class="space-y-3">'+HORROR_TALES.map((x,i)=>'<article class="rounded-2xl border bg-white p-4"><div class="text-[10px] text-rose-700 font-bold">'+x.tag+'</div><h4 class="font-black mt-1">'+x.title+'</h4><p class="text-sm leading-7 text-slate-700 mt-2">'+x.body+'</p></article>').join('')+'</div></section>';
       }else{
         const item=HORROR_RADIO[horrorRadioIndex%HORROR_RADIO.length];
@@ -3573,12 +3601,12 @@
         <div class="space-y-4">
           <div class="glass-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-sky-50 via-white to-emerald-50">
             <div>
-              <h2 class="text-xl font-black text-sky-950">🏠 나의 집 (${u.home.theme})</h2>
-              <p class="text-xs text-slate-500">가구·식기·컴퓨터·게임기를 배치하고 집 안에서 입양한 반려동물도 직접 키워보세요!</p>
+              <h2 class="text-xl font-black text-sky-950">🏠 나의 집 · 집 꾸미기 (${u.home.theme})</h2>
+              <p class="text-xs text-slate-500">가구와 장식품을 구매하고 룸 배치판에서 내 취향대로 꾸며보세요. 배치한 인테리어는 저장됩니다.</p>
             </div>
             <div class="flex items-center gap-2">
               <span class="px-3 py-1.5 rounded-2xl bg-emerald-100 text-emerald-800 text-xs font-black">인테리어 점수: ${homeScore}점</span>
-              <button onclick="setHomeSubTab('room')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${homeSubTab === 'room' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">내 방</button>
+              <button onclick="setHomeSubTab('room')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${homeSubTab === 'room' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">집 꾸미기</button>
               <button onclick="setHomeSubTab('shop')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${homeSubTab === 'shop' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">인테리어 상점</button>
             </div>
           </div>
@@ -3586,10 +3614,10 @@
           ${homeSubTab === 'room' ? `
             <div class="glass-card rounded-3xl p-5 space-y-4">
               <div class="flex items-center justify-between">
-                <h3 class="text-sm font-extrabold text-sky-900">🪟 12칸 스카이 펜트하우스 배치판 (슬롯을 클릭해 가구 배치/회수)</h3>
+                <h3 class="text-sm font-extrabold text-sky-900">🪟 스카이 펜트하우스 룸 배치판 (공간을 선택해 가구 배치/회수)</h3>
                 <span class="text-xs text-slate-500">선택된 슬롯: <strong>#${selectedHomeSlot + 1}</strong></span>
               </div>
-              <div class="grid grid-cols-3 sm:grid-cols-4 gap-3">
+              <div class="grid grid-cols-3 sm:grid-cols-4 gap-3 p-3 rounded-3xl border border-amber-100 bg-[linear-gradient(145deg,#e8d7bd,#f8f1e5_42%,#d8c6ac)] shadow-inner">
                 ${slots.map((item, idx) => `
                   <button onclick="selectHomeSlot(${idx})"
                     class="p-4 rounded-2xl border-2 text-center transition min-h-[104px] flex flex-col items-center justify-center gap-1 ${selectedHomeSlot === idx ? 'border-emerald-500 bg-emerald-50/70 shadow' : 'border-sky-100 bg-white hover:border-sky-300'}">
@@ -6031,7 +6059,7 @@ async function buildRoad3D(canvas,st){
  for(let i=0;i<8;i++){const lane=[-5,0,5][i%3],npc=makeTraffic(trafficColors[i],i%4);npc.position.set(lane,.05,-38-Math.floor(i/3)*62-(i%3)*12);npc.userData={lane,speed:10+(i%4)*2,stopped:false};G.add(npc);traffic.set('npc'+i,npc);}
  return {R,S,C,G,player,playerPedestrian,memberPedestrians,zone,w:0,h:0,traffic,makeTraffic,signalLamps,lastRenderAt:0,lastTrafficAt:0};
 }
-function drawDrivingCanvas3D(canvas,st){
+function drawDrivingCanvas3DLegacy(canvas,st){
  if(!canvas)return;let o=road3DScenes.get(canvas);
  if(!o){if(!canvas.dataset.threeLoading){canvas.dataset.threeLoading='1';buildRoad3D(canvas,st).then(v=>{road3DScenes.set(canvas,v);delete canvas.dataset.threeLoading;drawDrivingCanvas3D(canvas,st);}).catch(err=>{delete canvas.dataset.threeLoading;canvas.dataset.threeFailed='1';console.error('3D WebGL:',err);if(!canvas.dataset.threeWarned){canvas.dataset.threeWarned='1';showToast('기기의 3D 그래픽 초기화에 실패해 대체 화면으로 전환했습니다. 브라우저 하드웨어 가속을 확인해 주세요.','rose');}drawDrivingCanvasFallback(canvas,st);});}else if(canvas.dataset.threeFailed)drawDrivingCanvasFallback(canvas,st);return;}
  const w=canvas.clientWidth||320,h=canvas.clientHeight||240;if(o.w!==w||o.h!==h){o.R.setSize(w,h,false);const view=22;o.C.left=-view*w/h;o.C.right=view*w/h;o.C.top=view;o.C.bottom=-view;o.C.updateProjectionMatrix();o.w=w;o.h=h;}
@@ -6047,6 +6075,79 @@ function drawDrivingCanvas3D(canvas,st){
  o.player.visible=true;o.C.up.set(0,0,-1);o.C.position.set(o.player.position.x,34,o.player.position.z+8);o.C.lookAt(o.player.position.x,0,o.player.position.z-2);
  if(now-o.lastRenderAt>=33){o.lastRenderAt=now;o.R.render(o.S,o.C);}
 }
+
+const town3DScenes=new WeakMap();
+async function buildInfiniteTown3D(canvas,st){
+  if(!threeModulePromise)threeModulePromise=import('https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js');
+  const T=await threeModulePromise,mobile=window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+  const R=new T.WebGLRenderer({canvas,antialias:!mobile,alpha:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
+  R.setPixelRatio(Math.min(window.devicePixelRatio||1,mobile?.9:1.15));R.shadowMap.enabled=false;R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
+  const S=new T.Scene();S.background=new T.Color('#9bc9df');S.fog=new T.Fog('#b7d6df',145,360);
+  S.add(new T.HemisphereLight(0xe8f6ff,0x53634b,2.15));
+  const sun=new T.DirectionalLight(0xfff0d6,1.7);sun.position.set(-35,70,25);S.add(sun);
+  const C=new T.OrthographicCamera(-58,58,58,-58,.1,500);C.position.set(0,105,.01);C.up.set(0,0,-1);C.lookAt(0,0,0);
+  const mats={
+    grass:new T.MeshStandardMaterial({color:'#6d965c',roughness:1}),asphalt:new T.MeshStandardMaterial({color:'#3c454a',roughness:1}),
+    sidewalk:new T.MeshStandardMaterial({color:'#c4c9c6',roughness:1}),line:new T.MeshStandardMaterial({color:'#f5f0dc',roughness:1}),
+    park:new T.MeshStandardMaterial({color:'#4f8755',roughness:1}),water:new T.MeshStandardMaterial({color:'#4b9db6',roughness:.55}),
+    glass:new T.MeshStandardMaterial({color:'#9fc8d3',roughness:.28,metalness:.08}),
+    roof:new T.MeshStandardMaterial({color:'#59666b',roughness:.9}),
+    buildings:['#d8d4c8','#b9c6c8','#d4c4ae','#9eafb5','#d6d9d2','#c3b9aa'].map(c=>new T.MeshStandardMaterial({color:c,roughness:.92})),
+    trees:['#39754a','#4b8751','#608c4b'].map(c=>new T.MeshStandardMaterial({color:c,roughness:1})),
+    trunk:new T.MeshStandardMaterial({color:'#72563b',roughness:1}),
+    car:new T.MeshStandardMaterial({color:(st.vehicle||currentUser?.equippedCar)?.paintColor||'#d9e4e9',metalness:.28,roughness:.34}),
+    dark:new T.MeshStandardMaterial({color:'#25333a',roughness:.8}),wheel:new T.MeshStandardMaterial({color:'#171d20',roughness:.95}),
+    skin:new T.MeshStandardMaterial({color:'#e8b99b',roughness:.9}),clothes:new T.MeshStandardMaterial({color:currentUser?.avatarColor||'#23866b',roughness:.9})
+  };
+  const makeBox=(parent,x,y,z,w,h,d,m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o;};
+  const tiles=[];
+  const tileRoot=new T.Group();S.add(tileRoot);
+  for(let i=0;i<25;i++)tiles.push(new T.Group()),tileRoot.add(tiles[i]);
+  const car=new T.Group();S.add(car);
+  makeBox(car,0,.68,0,2.35,.62,4.5,mats.car);makeBox(car,0,1.16,-.25,1.72,.55,2.25,mats.glass);makeBox(car,0,1.18,1.35,1.65,.48,1.05,mats.car);
+  for(const x of [-1.18,1.18])for(const z of [-1.35,1.35]){const w=new T.Mesh(new T.CylinderGeometry(.42,.42,.28,10),mats.wheel);w.rotation.z=Math.PI/2;w.position.set(x,.43,z);car.add(w);}
+  const pedestrian=new T.Group();S.add(pedestrian);
+  makeBox(pedestrian,0,1,0,.62,.9,.36,mats.clothes);const head=new T.Mesh(new T.SphereGeometry(.25,10,8),mats.skin);head.position.set(0,1.62,0);pedestrian.add(head);
+  for(const x of [-.19,.19])makeBox(pedestrian,x,.35,0,.17,.7,.2,mats.dark);
+  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),v=58;R.setSize(w,h,false);C.left=-v*w/h;C.right=v*w/h;C.top=v;C.bottom=-v;C.updateProjectionMatrix();};
+  resize();return {R,S,C,tiles,car,pedestrian,resize,lastRenderAt:0,w:0,h:0};
+}
+function buildTownTileRefresh(group,tx,tz,o){
+  const T=window.THREE;while(group.children.length){const child=group.children.pop();if(child.geometry)child.geometry.dispose();}
+  group.userData.tx=tx;group.userData.tz=tz;
+  const m=o._materials||(o._materials={
+    grass:new T.MeshStandardMaterial({color:'#6d965c',roughness:1}),asphalt:new T.MeshStandardMaterial({color:'#3c454a',roughness:1}),
+    sidewalk:new T.MeshStandardMaterial({color:'#c4c9c6',roughness:1}),line:new T.MeshStandardMaterial({color:'#f5f0dc',roughness:1}),
+    park:new T.MeshStandardMaterial({color:'#4f8755',roughness:1}),water:new T.MeshStandardMaterial({color:'#4b9db6',roughness:.55}),
+    glass:new T.MeshStandardMaterial({color:'#9fc8d3',roughness:.28}),roof:new T.MeshStandardMaterial({color:'#59666b'}),
+    buildings:['#d8d4c8','#b9c6c8','#d4c4ae','#9eafb5','#d6d9d2','#c3b9aa'].map(c=>new T.MeshStandardMaterial({color:c})),
+    trees:['#39754a','#4b8751','#608c4b'].map(c=>new T.MeshStandardMaterial({color:c})),trunk:new T.MeshStandardMaterial({color:'#72563b'})
+  });
+  const box=(x,y,z,w,h,d,mat)=>{const a=new T.Mesh(new T.BoxGeometry(w,h,d),mat);a.position.set(x,y,z);group.add(a);return a;};
+  const plane=(w,d,mat,y)=>{const a=new T.Mesh(new T.PlaneGeometry(w,d),mat);a.rotation.x=-Math.PI/2;a.position.y=y;group.add(a);return a;};
+  plane(100,100,m.grass,-.12);plane(100,15,m.asphalt,-.035);plane(15,100,m.asphalt,-.034);
+  for(const side of [-1,1]){const a=plane(100,3.2,m.sidewalk,-.025);a.position.z=side*9.1;const b=plane(3.2,100,m.sidewalk,-.024);b.position.x=side*9.1;}
+  for(let p=-42;p<=42;p+=14){box(p,.005,0,5,.018,.22,m.line);box(0,.006,p,.22,.018,5,m.line);}
+  let seed=(Math.abs((tx*73856093)^(tz*19349663))>>>0)||1;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  const park=(tx+tz)%7===0,waterTile=(tx*3+tz*5)%19===0;
+  if(park||waterTile){plane(62,62,waterTile?m.water:m.park,-.02);if(park)for(let i=0;i<13;i++){const x=(rnd()-.5)*52,z=(rnd()-.5)*52;box(x,.65,z,.42,1.3,.42,m.trunk);const c=new T.Mesh(new T.SphereGeometry(2.5,7,6),m.trees[Math.floor(rnd()*m.trees.length)]);c.position.set(x,2.5,z);group.add(c);}}
+  else for(const sx of [-1,1])for(const sz of [-1,1]){
+    const x=sx*(25+rnd()*4),z=sz*(25+rnd()*4),w=13+rnd()*7,d=13+rnd()*7,h=7+rnd()*25;
+    box(x,h/2,z,w,h,d,m.buildings[Math.floor(rnd()*m.buildings.length)]);box(x,h+.22,z,w+.5,.45,d+.5,m.roof);
+    for(let floor=2.2;floor<h-1;floor+=3.1)for(const side of [-1,1])for(let k=-1;k<=1;k++)box(x+k*w*.27,floor,z+side*(d/2+.035),Math.max(.7,w*.16),1.05,.08,m.glass);
+  }
+  for(const side of [-1,1])for(let j=0;j<2;j++){const z=(j?1:-1)*(20+rnd()*20),x=side*12.2;box(x,.75,z,.18,1.5,.18,m.trunk);const c=new T.Mesh(new T.SphereGeometry(1.25,7,6),m.trees[Math.floor(rnd()*m.trees.length)]);c.position.set(x,1.9,z);group.add(c);}
+}
+function drawDrivingCanvas3D(canvas,st){
+  if(!canvas)return;let o=town3DScenes.get(canvas);
+  if(!o){if(!canvas.dataset.town3DLoading){canvas.dataset.town3DLoading='1';buildInfiniteTown3D(canvas,st).then(v=>{town3DScenes.set(canvas,v);delete canvas.dataset.town3DLoading;drawDrivingCanvas3D(canvas,st);}).catch(err=>{delete canvas.dataset.town3DLoading;canvas.dataset.threeFailed='1';console.error('Infinite city 3D:',err);drawDrivingCanvasTopFallback(canvas,st);});}return;}
+  const w=canvas.clientWidth||320,h=canvas.clientHeight||240;if(o.w!==w||o.h!==h){o.resize();o.w=w;o.h=h;}
+  const wx=Number(st.worldX)||0,wz=Number(st.worldY)||0,cx=Math.floor(wx/100),cz=Math.floor(wz/100);let idx=0;
+  for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const tx=cx+dx,tz=cz+dz,g=o.tiles[idx++];if(g.userData.tx!==tx||g.userData.tz!==tz)buildTownTileRefresh(g,tx,tz,o);g.position.set(tx*100-wx,0,tz*100-wz);}
+  o.car.visible=!st.onFoot;o.pedestrian.visible=!!st.onFoot;o.car.position.set(0,0,0);o.car.rotation.y=st.heading||0;o.pedestrian.position.set(0,0,0);o.pedestrian.rotation.y=st.heading||0;
+  const now=performance.now();if(now-o.lastRenderAt>=33){o.lastRenderAt=now;o.R.render(o.S,o.C);}
+}
+
 function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left','straight','right'].includes(direction))return;practicalState.turnChoice=direction;const names={left:'좌회전',straight:'직진',right:'우회전'};showToast('다음 교차로에서 '+names[direction]+'합니다.','sky');const el=document.getElementById('cockpit-junction-status');if(el)el.textContent='선택 완료 · '+names[direction];}
     function practicalMoveLeft() {
       if (!practicalState.active) return;
@@ -6219,7 +6320,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
     function toggleRoadParking(){if(!practicalState.active)return;const st=practicalState;const b=document.getElementById('cockpit-park'),m=document.getElementById('road-parking-toggle');if(!st.parked){if(Math.abs(st.speed||0)>6){showToast('주차 전 속도를 6km/h 이하로 줄여 주세요.','amber');return;}if(Math.abs(st.worldX||0)<1.1){showToast('도로 가장자리 주차 구역으로 이동한 뒤 주차해 주세요.','amber');return;}st.parked=true;st.speed=0;st.accelerating=false;st.braking=false;if(b)b.textContent='🚦 출발하기';if(m)m.textContent='🚦 출발';showToast('🅿️ 주차 완료! 시설 주차 구역에 정차했습니다.','emerald');}else{st.parked=false;if(b)b.textContent='🅿️ 주차하기';if(m)m.textContent='🅿️ 주차';showToast('주차 해제 · 안전하게 출발하세요.','sky');}}
     function toggleRoadDrift(){if(!practicalState.active)return;practicalState.drifting=!practicalState.drifting;const b=document.getElementById('cockpit-drift');if(b){b.textContent='드리프트 '+(practicalState.drifting?'ON':'OFF');b.className='rounded-lg px-3 py-2 text-[11px] '+(practicalState.drifting?'bg-fuchsia-500':'bg-fuchsia-700');}}
     function toggleRoadCamera(){if(!practicalState.active)return;practicalState.cameraMode='top';showToast('탑뷰로 고정되어 있습니다.','sky');}
-    function closeRoadCockpit(stop=true){const panel=document.getElementById('road-cockpit-screen');if(panel)panel.remove();if(stop&&practicalState.active){practicalState.active=false;clearActiveTimers();releaseDrivePedals();try{screen.orientation?.unlock?.()}catch(e){}if(typeof renderGarageSubContent==='function')renderGarageSubContent();}}
+    function closeRoadCockpit(stop=true){const canvas=document.getElementById('road-cockpit-canvas');if(canvas){const city=town3DScenes.get(canvas);if(city){city.R.dispose();town3DScenes.delete(canvas);}const legacy=road3DScenes.get(canvas);if(legacy){legacy.R.dispose();road3DScenes.delete(canvas);}}const panel=document.getElementById('road-cockpit-screen');if(panel)panel.remove();if(stop&&practicalState.active){practicalState.active=false;clearActiveTimers();releaseDrivePedals();try{screen.orientation?.unlock?.()}catch(e){}if(typeof renderGarageSubContent==='function')renderGarageSubContent();}}
     function updateRoadCockpitHud(st){
       const speed=document.getElementById('cockpit-speed'),progress=document.getElementById('cockpit-progress'),score=document.getElementById('cockpit-score'),stamina=document.getElementById('cockpit-stamina'),gear=document.getElementById('cockpit-gear'),rpm=document.getElementById('cockpit-rpm'),bar=document.getElementById('cockpit-rpm-bar'),route=document.getElementById('cockpit-route-label'),junction=document.getElementById('cockpit-junction-status');
       if(speed)speed.textContent=Math.round(Math.abs(st.speed||0));const mobileSpeed=document.getElementById('mobile-drive-speed-value');if(mobileSpeed)mobileSpeed.textContent=String(Math.round(st.speed||0));
@@ -6248,7 +6349,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.24){st.score=Math.max(0,st.score-38);showToast('실기 감점: NPC 차량 접촉 사고 · -38점','rose');return false;}return o.y<270;});
         drawDrivingCanvas(canvas,st);updateRoadCockpitHud(st);const status=document.getElementById('driving-test-status');if(status)status.textContent='속도 '+Math.round(st.speed)+' km/h · 안전점수 '+st.score+'점 · 진행 '+Math.floor(st.progress)+'%';
         if(st.score<60){st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}showToast('도로주행 실기 불합격: 안전 점수가 부족합니다. 다시 응시하세요.','rose');return;}
-        if(st.progress>=100){st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}const lic=currentUser.license||(currentUser.license={});if(licenseClass==='2종 보통'){lic.secondClassPracticalPassed=true;lic.secondClassIssuedDate=new Date().toLocaleDateString('ko-KR');}else{lic.practicalPassed=true;lic.issuedDate=new Date().toLocaleDateString('ko-KR');}lic.issuingAuthority='에메랄드 타운';saveCurrentUser();showModal('🪪 도로주행 실기 합격!',licenseClass+' 도로주행 코스를 완주했습니다. 에메랄드 타운 표기가 포함된 게임 운전 인증증을 발급했습니다. 실제 운전면허를 대신하지 않습니다.');renderGarageSubContent();}
+        if(st.mode!=='drive'&&st.progress>=100){st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}const lic=currentUser.license||(currentUser.license={});if(licenseClass==='2종 보통'){lic.secondClassPracticalPassed=true;lic.secondClassIssuedDate=new Date().toLocaleDateString('ko-KR');}else{lic.practicalPassed=true;lic.issuedDate=new Date().toLocaleDateString('ko-KR');}lic.issuingAuthority='에메랄드 타운';saveCurrentUser();showModal('🪪 도로주행 실기 합격!',licenseClass+' 도로주행 코스를 완주했습니다. 에메랄드 타운 표기가 포함된 게임 운전 인증증을 발급했습니다. 실제 운전면허를 대신하지 않습니다.');renderGarageSubContent();}
       },50);activeTimers.push(timer);
     }
     function startPracticalTest(){startRoadPracticalTest('1종 보통');}
@@ -6474,7 +6575,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       clearActiveTimers();if(!window.matchMedia('(max-width: 760px), (pointer: coarse)').matches){try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}const route=DRIVING_ROUTES.find(r=>r.id===currentUser.selectedRouteId)||DRIVING_ROUTES[0];document.getElementById('road-drive-box')?.classList.remove('hidden');
       practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,accelerating:false,braking:false,drifting:false,driftAngle:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:route.id,reverse:false,collisionCount:0,gear:1,rpm:850,worldX:0,worldY:0,heading:0,cameraYaw:0,cameraZoom:1,cameraPanX:0,cameraPanY:0};
       createRoadCockpit((currentUser.equippedCar.icon||'🚗')+' '+currentUser.equippedCar.name+' · 에메랄드 오픈월드');const canvas=document.getElementById('road-cockpit-canvas');
-      const timer=setInterval(()=>{if(!practicalState.active)return;const st=practicalState;if(!st.lastStaminaTick||Date.now()-st.lastStaminaTick>=30000){st.lastStaminaTick=Date.now();if(!consumeStamina(1,st.onFoot?'도보 이동':'도로 운전')){st.active=false;clearActiveTimers();closeRoadCockpit(false);showToast('체력이 부족해 운전을 종료합니다.','rose');return;}}if(st.onFoot){st.speed=st.accelerating?3.6:0;st.steer+=(st.steerTarget-st.steer)*.18;st.heading=(st.heading||0)+st.steer*.06;const walkStep=st.speed*.045;st.worldX=(st.worldX||0)+Math.sin(st.heading)*walkStep;st.worldY=(st.worldY||0)-Math.cos(st.heading)*walkStep;if(st.interior){st.interiorX=Math.max(-1,Math.min(1,(st.interiorX||0)+st.steer*.04));const avatar=document.getElementById('road-interior-avatar');if(avatar)avatar.style.left=(50+st.interiorX*35)+'%';}st.roadScroll+=st.speed*.008;st.rpm=0;st.gear='도보';drawDrivingCanvas(canvas,st);updateRoadCockpitHud(st);return;}const vehicleProfile=getDrivingVehicleProfile(currentUser.equippedCar);st.vehicle=currentUser.equippedCar;const reverseLimit=Math.min(18,vehicleProfile.maxSpeed*.24);const target=st.parked?0:(st.accelerating?(st.reverse?-reverseLimit:vehicleProfile.maxSpeed):0);const mobileSmooth=window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;const response=st.braking?Math.min(.24,vehicleProfile.brake*.78):(st.accelerating?Math.min(mobileSmooth?.095:.075,vehicleProfile.accel*.8):.012);st.speed+=(target-st.speed)*response;st.speed=Math.max(-reverseLimit,Math.min(vehicleProfile.maxSpeed,st.speed));st.gear=getDrivingGear(st.speed,vehicleProfile);st.rpm=st.speed===0?850:Math.round(900+(st.speed/vehicleProfile.maxSpeed)*5700+Math.sin(Date.now()/180)*120);st.engineLoad=st.accelerating?Math.min(100,Math.round(25+st.speed/vehicleProfile.maxSpeed*75)):Math.max(0,Math.round(st.speed/vehicleProfile.maxSpeed*35));if(st.boostFrames>0){st.speed=Math.min(vehicleProfile.maxSpeed+35,st.speed+vehicleProfile.accel*3.2);st.boostFrames--;}st.steer+=(st.steerTarget-st.steer)*(window.matchMedia('(max-width: 760px), (pointer: coarse)').matches?.24:.18);st.heading=(st.heading||0)+st.steer*vehicleProfile.handling*(.0055+st.speed*.0002);const move=st.speed*.035;st.worldX=Math.max(-58,Math.min(58,(st.worldX||0)+Math.sin(st.heading)*move));st.worldY=Math.max(-1200,Math.min(1200,(st.worldY||0)-Math.cos(st.heading)*move));st.driftAngle=st.drifting?st.driftAngle*.82+st.steer*.18:st.driftAngle*.7;if(st.drifting)st.score=Math.max(0,st.score-.01);st.roadScroll+=st.speed*.02;st.progress=Math.min(100,st.progress+Math.max(.005,st.speed/180*.035));if(st.progress>=(st.nextJunctionAt||20)){const turn=st.turnChoice||'straight';if(turn==='left')st.worldSector=(st.worldSector||0)+1;else if(turn==='right')st.worldSector=(st.worldSector||0)-1;st.junctionIndex=(st.junctionIndex||0)+1;st.nextJunctionAt=Math.min(100,(st.nextJunctionAt||20)+25);st.turnChoice='straight';st.heading=turn==='left'?-0.12:(turn==='right'?0.12:0);st.worldX=(st.worldX||0)+(turn==='left'?-3:(turn==='right'?3:0));showToast('교차로 통과 · '+({left:'좌회전',right:'우회전',straight:'직진'}[turn])+' 경로로 이동합니다.','sky');}if(st.trafficBrake){st.speed=Math.min(st.speed,18);st.trafficBrake=false;}const speedLimit=60;if(st.speed>speedLimit){if(!st.lastSpeedPenaltyAt||Date.now()-st.lastSpeedPenaltyAt>=12000){st.lastSpeedPenaltyAt=Date.now();if(applyDrivingPenalty('제한속도 초과('+Math.round(st.speed)+' km/h)',10,'🚦'))return;}}if(Math.abs((st.worldX||0)*.12)>14.5&&st.speed>8&&Date.now()-(st.lastBuildingCollisionAt||0)>2500){st.lastBuildingCollisionAt=Date.now();processBuildingCollision(care,route);if(!st.active)return;}const p=document.getElementById('road-progress-text'),score=document.getElementById('road-score-text');if(p)p.textContent=Math.round(st.speed)+' km/h · 제한 60 · '+(st.reverse?'후진':'전진')+' · '+(st.gear||1)+'단 · '+(st.rpm||850)+' rpm';if(score)score.textContent='벌점 '+(currentUser.license.penaltyPoints||0)+'/50 · 사고 '+st.collisionCount+'회';drawDrivingCanvas(canvas,st);updateRoadCockpitHud(st);if(st.score<=0){st.active=false;clearActiveTimers();closeRoadCockpit(false);care.fuel=Math.max(0,care.fuel-10);care.cleanliness=Math.max(0,care.cleanliness-20);saveCurrentUser();showToast('안전 점수가 0점입니다. 주행을 종료합니다.','rose');renderGarageSubContent();return;}if(st.progress>=100){st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}care.fuel=Math.max(0,care.fuel-15);care.condition=Math.max(0,care.condition-5);care.cleanliness=Math.max(0,care.cleanliness-10);saveCurrentUser();showToast('도로 주행 완료! 안전 점수 '+st.score+'점','emerald');renderGarageSubContent();}},50);activeTimers.push(timer);
+      const timer=setInterval(()=>{if(!practicalState.active)return;const st=practicalState;if(!st.lastStaminaTick||Date.now()-st.lastStaminaTick>=30000){st.lastStaminaTick=Date.now();if(!consumeStamina(1,st.onFoot?'도보 이동':'도로 운전')){st.active=false;clearActiveTimers();closeRoadCockpit(false);showToast('체력이 부족해 운전을 종료합니다.','rose');return;}}if(st.onFoot){st.speed=st.accelerating?3.6:0;st.steer+=(st.steerTarget-st.steer)*.18;st.heading=(st.heading||0)+st.steer*.06;const walkStep=st.speed*.045;st.worldX=(st.worldX||0)+Math.sin(st.heading)*walkStep;st.worldY=(st.worldY||0)-Math.cos(st.heading)*walkStep;if(st.interior){st.interiorX=Math.max(-1,Math.min(1,(st.interiorX||0)+st.steer*.04));const avatar=document.getElementById('road-interior-avatar');if(avatar)avatar.style.left=(50+st.interiorX*35)+'%';}st.roadScroll+=st.speed*.008;st.rpm=0;st.gear='도보';drawDrivingCanvas(canvas,st);updateRoadCockpitHud(st);return;}const vehicleProfile=getDrivingVehicleProfile(currentUser.equippedCar);st.vehicle=currentUser.equippedCar;const reverseLimit=Math.min(18,vehicleProfile.maxSpeed*.24);const target=st.parked?0:(st.accelerating?(st.reverse?-reverseLimit:vehicleProfile.maxSpeed):0);const mobileSmooth=window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;const response=st.braking?Math.min(.24,vehicleProfile.brake*.78):(st.accelerating?Math.min(mobileSmooth?.095:.075,vehicleProfile.accel*.8):.012);st.speed+=(target-st.speed)*response;st.speed=Math.max(-reverseLimit,Math.min(vehicleProfile.maxSpeed,st.speed));st.gear=getDrivingGear(st.speed,vehicleProfile);st.rpm=st.speed===0?850:Math.round(900+(st.speed/vehicleProfile.maxSpeed)*5700+Math.sin(Date.now()/180)*120);st.engineLoad=st.accelerating?Math.min(100,Math.round(25+st.speed/vehicleProfile.maxSpeed*75)):Math.max(0,Math.round(st.speed/vehicleProfile.maxSpeed*35));if(st.boostFrames>0){st.speed=Math.min(vehicleProfile.maxSpeed+35,st.speed+vehicleProfile.accel*3.2);st.boostFrames--;}st.steer+=(st.steerTarget-st.steer)*(window.matchMedia('(max-width: 760px), (pointer: coarse)').matches?.24:.18);st.heading=(st.heading||0)+st.steer*vehicleProfile.handling*(.0055+st.speed*.0002);const move=st.speed*.035;st.worldX=(st.worldX||0)+Math.sin(st.heading)*move;st.worldY=(st.worldY||0)-Math.cos(st.heading)*move;st.driftAngle=st.drifting?st.driftAngle*.82+st.steer*.18:st.driftAngle*.7;if(st.drifting)st.score=Math.max(0,st.score-.01);st.roadScroll+=st.speed*.02;st.progress=(st.progress||0)+Math.max(.005,st.speed/180*.035);if(st.progress>=(st.nextJunctionAt||20)){const turn=st.turnChoice||'straight';if(turn==='left')st.worldSector=(st.worldSector||0)+1;else if(turn==='right')st.worldSector=(st.worldSector||0)-1;st.junctionIndex=(st.junctionIndex||0)+1;st.nextJunctionAt=(st.nextJunctionAt||20)+25;st.turnChoice='straight';st.heading=turn==='left'?-0.12:(turn==='right'?0.12:0);st.worldX=(st.worldX||0)+(turn==='left'?-3:(turn==='right'?3:0));showToast('교차로 통과 · '+({left:'좌회전',right:'우회전',straight:'직진'}[turn])+' 경로로 이동합니다.','sky');}if(st.trafficBrake){st.speed=Math.min(st.speed,18);st.trafficBrake=false;}const speedLimit=60;if(st.speed>speedLimit){if(!st.lastSpeedPenaltyAt||Date.now()-st.lastSpeedPenaltyAt>=12000){st.lastSpeedPenaltyAt=Date.now();if(applyDrivingPenalty('제한속도 초과('+Math.round(st.speed)+' km/h)',10,'🚦'))return;}}if(st.mode!=='drive'&&Math.abs((st.worldX||0)*.12)>14.5&&st.speed>8&&Date.now()-(st.lastBuildingCollisionAt||0)>2500){st.lastBuildingCollisionAt=Date.now();processBuildingCollision(care,route);if(!st.active)return;}const p=document.getElementById('road-progress-text'),score=document.getElementById('road-score-text');if(p)p.textContent=Math.round(st.speed)+' km/h · 제한 60 · '+(st.reverse?'후진':'전진')+' · '+(st.gear||1)+'단 · '+(st.rpm||850)+' rpm';if(score)score.textContent='벌점 '+(currentUser.license.penaltyPoints||0)+'/50 · 사고 '+st.collisionCount+'회';drawDrivingCanvas(canvas,st);updateRoadCockpitHud(st);if(st.score<=0){st.active=false;clearActiveTimers();closeRoadCockpit(false);care.fuel=Math.max(0,care.fuel-10);care.cleanliness=Math.max(0,care.cleanliness-20);saveCurrentUser();showToast('안전 점수가 0점입니다. 주행을 종료합니다.','rose');renderGarageSubContent();return;}if(st.progress>=100){st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}care.fuel=Math.max(0,care.fuel-15);care.condition=Math.max(0,care.condition-5);care.cleanliness=Math.max(0,care.cleanliness-10);saveCurrentUser();showToast('도로 주행 완료! 안전 점수 '+st.score+'점','emerald');renderGarageSubContent();}},50);activeTimers.push(timer);
     }
 
     /*************************************************************************
