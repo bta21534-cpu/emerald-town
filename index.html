@@ -9382,17 +9382,24 @@ const STUDENT_QUIZ_BANK=[
             ["finSideL","finSideR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.z=Math.sin(t*6+i)*.16;});
           }
           renderer.render(scene,camera);
+          // Hide the emoji fallback only after an actual WebGL frame was drawn.
+          // This prevents blank pet cards on mobile devices with delayed/failed WebGL startup.
+          if(!canvas.dataset.firstFrame){
+            canvas.dataset.firstFrame="1";
+            canvas.parentElement?.classList.add("pet-3d-ready");
+          }
         });
         pet3DRenderers.set(canvas,{renderer,observer});
         canvas.dataset.rendered="1";
         canvas.hidden=false;
-        canvas.parentElement?.classList.add("pet-3d-ready");
+        canvas.dataset.firstFrame="";
         const fallback=canvas.parentElement?.querySelector(".pet-animal");
-        if(fallback)fallback.hidden=false;
+        if(fallback){fallback.hidden=false;fallback.style.opacity="1";}
       }catch(e){
-        canvas.dataset.failed="1";canvas.hidden=true;
+        canvas.dataset.failed="1";canvas.hidden=true;canvas.dataset.firstFrame="";
         canvas.parentElement?.classList.remove("pet-3d-ready");
-        const fallback=canvas.parentElement?.querySelector(".pet-animal");if(fallback)fallback.hidden=false;
+        const fallback=canvas.parentElement?.querySelector(".pet-animal");
+        if(fallback){fallback.hidden=false;fallback.style.opacity="1";}
         console.warn("Pet 3D fallback",e);
       }
     }
