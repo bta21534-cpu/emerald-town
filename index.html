@@ -2547,15 +2547,6 @@
       return CAT_ICONS[category] || '🍽️';
     }
 
-    // Shared pantry ingredients for pizza, burgers and chicken.
-    INGREDIENT_CATEGORIES['육류/가금'].push('소고기 패티','치킨 패티','생닭','페퍼로니');
-    INGREDIENT_CATEGORIES['해산물'].push('새우 패티','새우 토핑');
-    INGREDIENT_CATEGORIES['곡물/면/빵'].push('피자 도우','햄버거 번','치킨 튀김가루','빵가루');
-    INGREDIENT_CATEGORIES['유제품/알'].push('모차렐라 치즈','체다 치즈','치즈 시즈닝','고르곤졸라 치즈');
-    INGREDIENT_CATEGORIES['채소/버섯'].push('양상추','피클','올리브','불고기 토핑','고구마 무스');
-    INGREDIENT_CATEGORIES['양념/베이킹'].push('토마토 소스','버거 소스','양념 소스','간장 소스','타르타르 소스','불고기 소스','케이준 시즈닝');
-    INGREDIENT_CATEGORIES['향신료/글로벌'].push('바질잎','오레가노');
-    INGREDIENT_CATEGORIES['과일/견과'].push('호두');
     const seenIngredientNames = new Set();
     Object.entries(INGREDIENT_CATEGORIES).forEach(([cat, items]) => {
       items.forEach((name, idx) => {
@@ -2679,25 +2670,7 @@
         { name: '부드러운 돼지고기 수육', toolId: 'pot_simmer', icon: '🥩', ings: ['돼지고기', '생강', '대파', '마늘', '된장'], sell: 79000 },
         { name: '탱글탱글 삶은 달걀', toolId: 'pot_simmer', icon: '🥚', ings: ['달걀', '소금'], sell: 18000 },
         { name: '쫄깃한 잔치국수', toolId: 'pot_simmer', icon: '🍜', ings: ['소면', '달걀', '애호박', '대파', '간장'], sell: 42000 },
-        { name: '새콤달콤 비빔국수 면 삶기', toolId: 'pot_simmer', icon: '🍜', ings: ['소면', '오이', '고추장', '식초', '설탕'], sell: 39000 }        { name: '페퍼로니 피자', toolId: 'oven_bake', icon: '🍕', ings: ['피자 도우','토마토 소스','모차렐라 치즈','살라미','올리브','오레가노'], sell: 76000 },
-        { name: '마르게리타 피자', toolId: 'oven_bake', icon: '🍕', ings: ['피자 도우','토마토 소스','모차렐라 치즈','바질잎','올리브오일'], sell: 72000 },
-        { name: '불고기 피자', toolId: 'oven_bake', icon: '🍕', ings: ['피자 도우','토마토 소스','모차렐라 치즈','불고기 토핑','양파','피망'], sell: 82000 },
-        { name: '새우 갈릭 피자', toolId: 'oven_bake', icon: '🍕', ings: ['피자 도우','토마토 소스','모차렐라 치즈','새우 토핑','마늘','올리브오일'], sell: 89000 },
-        { name: '고구마 치즈 피자', toolId: 'oven_bake', icon: '🍠', ings: ['피자 도우','모차렐라 치즈','고구마 무스','옥수수','베이컨'], sell: 79000 },
-        { name: '고르곤졸라 피자', toolId: 'oven_bake', icon: '🧀', ings: ['피자 도우','고르곤졸라 치즈','꿀','호두','모차렐라 치즈'], sell: 88000 },
-        { name: '클래식 치즈버거', toolId: 'pan_grill', icon: '🍔', ings: ['햄버거 번','소고기 패티','체다 치즈','양상추','토마토','버거 소스'], sell: 48000 },
-        { name: '더블 베이컨 버거', toolId: 'pan_grill', icon: '🍔', ings: ['햄버거 번','소고기 패티','베이컨','체다 치즈','양파','버거 소스'], sell: 59000 },
-        { name: '불고기 버거', toolId: 'pan_grill', icon: '🍔', ings: ['햄버거 번','소고기 패티','불고기 소스','양상추','양파','피클'], sell: 52000 },
-        { name: '바삭 치킨버거', toolId: 'pan_grill', icon: '🍔', ings: ['햄버거 번','치킨 패티','양상추','토마토','마요네즈','피클'], sell: 49000 },
-        { name: '통새우 타르타르버거', toolId: 'pan_grill', icon: '🍤', ings: ['햄버거 번','새우 패티','양상추','타르타르 소스','토마토'], sell: 56000 },
-        { name: '머쉬룸 치즈버거', toolId: 'pan_grill', icon: '🍄', ings: ['햄버거 번','소고기 패티','양송이버섯','체다 치즈','양파','머스타드'], sell: 57000 },
-        { name: '바삭 후라이드 치킨', toolId: 'pan_fry', icon: '🍗', ings: ['생닭','치킨 튀김가루','식용유','소금','후추'], sell: 68000 },
-        { name: '달콤 양념 치킨', toolId: 'pan_fry', icon: '🍗', ings: ['생닭','치킨 튀김가루','식용유','양념 소스','마늘'], sell: 74000 },
-        { name: '간장 마늘 치킨', toolId: 'pan_fry', icon: '🍗', ings: ['생닭','치킨 튀김가루','식용유','간장 소스','마늘','꿀'], sell: 76000 },
-        { name: '허니 갈릭 치킨', toolId: 'pan_fry', icon: '🍯', ings: ['생닭','치킨 튀김가루','식용유','꿀','마늘','후추'], sell: 78000 },
-        { name: '치즈 시즈닝 치킨', toolId: 'pan_fry', icon: '🧀', ings: ['생닭','치킨 튀김가루','식용유','치즈 시즈닝','파프리카가루'], sell: 79000 },
-        { name: '매콤 크리스피 치킨', toolId: 'pan_fry', icon: '🌶️', ings: ['생닭','치킨 튀김가루','식용유','케이준 시즈닝','스리라차'], sell: 81000 },
-      ];
+        { name: '새콤달콤 비빔국수 면 삶기', toolId: 'pot_simmer', icon: '🍜', ings: ['소면', '오이', '고추장', '식초', '설탕'], sell: 39000 }      ];
 
       signatureList.forEach((item, i) => {
         RECIPES.push({
@@ -4102,39 +4075,9 @@
         ((u.specialDishes||[]).length?(u.specialDishes||[]).slice().reverse().map(d=>'<div class="mt-2 p-2 rounded-lg bg-orange-50 flex justify-between gap-2"><span class="text-xs font-bold">'+d.icon+' '+d.name+'</span><span class="text-xs">'+formatKRW(d.sellPrice)+'</span></div>').join(''):'<p class="text-xs text-slate-500 mt-2">아직 완성된 요리가 없습니다.</p>')+'</div></section>';
     }
 
-    function migrateSpecialFoodInventoryToCooking() {
-      if (!currentUser) return;
-      currentUser.ingredients = currentUser.ingredients && typeof currentUser.ingredients === 'object' ? currentUser.ingredients : {};
-      const oldStock = currentUser.specialFoodStock && typeof currentUser.specialFoodStock === 'object' ? currentUser.specialFoodStock : {};
-      let changed = false;
-      Object.entries(oldStock).forEach(([name, amount]) => {
-        const qty = Math.max(0, Number(amount) || 0);
-        if (qty > 0 && ALL_INGREDIENTS.some(item => item.name === name)) {
-          currentUser.ingredients[name] = (Number(currentUser.ingredients[name]) || 0) + qty;
-          oldStock[name] = 0;
-          changed = true;
-        }
-      });
-      const oldDishes = Array.isArray(currentUser.specialDishes) ? currentUser.specialDishes : [];
-      if (oldDishes.length) {
-        currentUser.cookedDishes = Array.isArray(currentUser.cookedDishes) ? currentUser.cookedDishes : [];
-        oldDishes.forEach(dish => currentUser.cookedDishes.push({
-          id: dish.id || ('legacy_special_' + Date.now() + '_' + Math.random().toString(36).slice(2,7)),
-          name: dish.name || '이전 간편 요리', icon: dish.icon || '🍽️',
-          sellPrice: Number(dish.sellPrice) || 0, quality: dish.quality || 'normal',
-          qualityLabel: dish.qualityLabel || '일반', cookedAt: new Date().toLocaleTimeString('ko-KR'),
-          ingredients: dish.ingredients || {}
-        }));
-        currentUser.specialDishes = [];
-        changed = true;
-      }
-      if (changed) saveCurrentUser();
-    }
-
     function renderCookingView() {
       const container = document.getElementById('view-cooking');
       const u = currentUser;
-      migrateSpecialFoodInventoryToCooking();
       const totalIngCount = Object.values(u.ingredients).reduce((a, b) => a + b, 0);
       const discoveredSet = new Set(u.discoveredRecipes || []);
 
@@ -4146,7 +4089,7 @@
               <p class="text-xs text-slate-500">재료를 골라 자유롭게 요리하고, 직접 완성한 레시피는 별도 보관함에서 확인하세요.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button onclick="setCookingSubTab('cook')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${['cook','blender','sushi','barista','cocktails'].includes(cookingSubTab) ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🔥 요리하기</button>
+              <button onclick="setCookingSubTab('cook')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${['cook','blender','sushi','barista','cocktails','pizza','burger','chicken'].includes(cookingSubTab) ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🔥 요리하기</button>
               <button onclick="setCookingSubTab('discovered')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'discovered' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">📖 발견한 레시피 (${discoveredSet.size})</button>
               <button onclick="setCookingSubTab('ingredients')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'ingredients' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">
                 🥬 재료함/즉시구매 (${totalIngCount})
@@ -4166,8 +4109,7 @@
     function renderCookingSubContentPreservingScroll(){const y=window.scrollY||document.documentElement.scrollTop||0;renderCookingSubContent();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'auto'}));setTimeout(()=>window.scrollTo({top:y,behavior:'auto'}),80);}
     function setCookingSubTab(tab) {
       // Legacy deep links are redirected into the unified kitchen.
-      // Old direct links now enter the shared cooking workbench.
-      cookingSubTab = ['pizza','burger','chicken'].includes(tab) ? 'cook' : tab;
+      cookingSubTab = tab;
       if (cookingSubTab === 'sushi') selectedToolId = 'board_sushi';
       if (cookingSubTab === 'blender') selectedToolId = 'blender_grind';
       if (cookingSubTab === 'cook' && ['board_sushi','blender_grind'].includes(selectedToolId)) selectedToolId = 'pan_grill';
@@ -4477,6 +4419,9 @@
                 <button onclick="setCookingSubTab('sushi')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'sushi' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍣 초밥 만들기</button>
                 <button onclick="setCookingSubTab('barista')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'barista' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">☕ 커피 바</button>
                 <button onclick="setCookingSubTab('cocktails')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'cocktails' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍸 칵테일</button>
+                <button onclick="setCookingSubTab('pizza')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'pizza' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍕 피자</button>
+                <button onclick="setCookingSubTab('burger')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'burger' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍔 햄버거</button>
+                <button onclick="setCookingSubTab('chicken')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'chicken' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍗 치킨</button>
               </div>
             </div>
             <!-- Immediate Cooked Dishes Bar (Always Visible Right Away) -->
