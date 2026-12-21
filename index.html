@@ -9203,7 +9203,13 @@ const STUDENT_QUIZ_BANK=[
       const T=window.THREE;if(!T)return null;
       const g=new T.Group(),parts={};
       const material=c=>new T.MeshStandardMaterial({color:c,roughness:.84});
-      const colorName=String(p.color||"");const coat=material(({"블랙":"#292929","검정":"#292929","화이트":"#f4f1e9","흰색":"#f4f1e9","화이트 포인트":"#eee8dd","브라운":"#9a6038","갈색":"#9a6038","골든":"#c58a3b","크림":"#e8d7ad","그레이":"#9299a3","회색":"#9299a3","오렌지":"#d88943","시나몬":"#b97843","레드":"#c84a45","블루":"#6b8db8","노멀 그레이":"#9299a3","민트그린":"#8fc9a0"}[colorName]||({강아지:"#b88755",고양이:"#a5a5a5",토끼:"#eee5d7",햄스터:"#d8ae79"}[p.kind]||"#b88755")));
+      const colorName=String(p.color||"기본").trim();
+      const colorPalette={
+        "화이트":"#f4f1e9","흰색":"#f4f1e9","화이트 포인트":"#eee8dd","블랙":"#292929","검정":"#292929","올블랙":"#242424","블랙탄":"#34251e","브라운":"#9a6038","갈색":"#9a6038","초콜릿":"#68452f","골든":"#c58a3b","라이트 골든":"#dfbd78","크림":"#e8d7ad","애프리콧":"#d99a68","오렌지":"#d88943","적색":"#b96742","황구":"#c99a58","백구":"#f0ece2","흑구":"#292929","재구":"#858783","레드":"#c84a45","그레이":"#9299a3","회색":"#9299a3","실버":"#b8bec5","블루":"#6b8db8","블루그레이":"#8295a8","노멀 그레이":"#9299a3","스탠다드 그레이":"#9299a3","민트그린":"#8fc9a0","블루그린":"#72b9ad","그린":"#68a86b","스카이블루":"#78b9e8","코발트":"#416da9","옐로":"#e9ce55","루티노":"#f0d66b","레드팩터":"#d65a4d","레드테일":"#b94a3d","시나몬":"#b97843","베이지":"#c9ae8b","캐스터":"#986342","오팔":"#a9b8b3","펄":"#e4e0d8","푸딩":"#d8b47d","정글리안":"#aaa18b","블루 사파이어":"#8196ad","아구티":"#9c7957","세이블":"#8b5d3e","알비노":"#f0e5d8","솔트앤페퍼":"#8c8982","시나코트":"#bd916c","화이트페이스":"#e8e1d6","루시스틱":"#eee9df","파이드":"#d9d5c9","멀티컬러":"#d47b68","노란 바탕 검은 무늬":"#d9c16d","하이 옐로":"#e5c85b","탠저린":"#df8a43","스노우":"#e8e5dc","애너리":"#d68b65","레드&화이트":"#b96848","세이블":"#8b5d3e","트라이컬러":"#a66b45","삼색":"#c77e50","턱시도":"#292929","고등어태비":"#858b91","치즈태비":"#d9944b","블루 포인트":"#8295b7","씰 포인트":"#795b4b","초콜릿 포인트":"#8a624c","브라운 스팟":"#a8754e","실버 스팟":"#aeb4ba","실버태비":"#a9afb6","참깨색":"#a47c52","흑갈색":"#49372d","오렌지 세이블":"#c78348"
+      };
+      const inferredHex=colorPalette[colorName]
+        ||(colorName.includes("화이트")?"#eeeae1":colorName.includes("블랙")?"#302b29":colorName.includes("블루")?"#7898b8":colorName.includes("그레이")||colorName.includes("회색")?"#9299a3":colorName.includes("골드")||colorName.includes("골든")?"#c58a3b":colorName.includes("크림")?"#e8d7ad":colorName.includes("오렌지")||colorName.includes("치즈")?"#d88943":colorName.includes("레드")||colorName.includes("적색")?"#c45b4d":colorName.includes("브라운")||colorName.includes("갈색")||colorName.includes("초콜릿")?"#93613f":null);
+      const coat=material(inferredHex||({강아지:"#b88755",고양이:"#a5a5a5",토끼:"#eee5d7",햄스터:"#d8ae79"}[p.kind]||"#b88755"));
       const dark=material("#302820"),pink=material("#eaa6a6"),eye=material("#171717");
       function ball(parent,n,x,y,z,sx,sy,sz,m){const o=new T.Mesh(new T.SphereGeometry(1,18,14),m);o.name=n;o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);parts[n]=o;return o;}
       ball(g,"body",0,.58,0,.47,.34,.72,coat);
@@ -9224,7 +9230,15 @@ const STUDENT_QUIZ_BANK=[
       if(p.kind==="토끼")ball(g,"cottonTail",0,.55,-.7,.15,.15,.15,material("#fffdf5"));
       if(p.kind==="강아지"||p.kind==="고양이"){const t=new T.Group();t.position.set(0,.65,-.62);g.add(t);ball(t,"tailMesh",0,.02,-.25,.1,.1,.34,coat);parts.tail=t;}
       if(p.category!=="bird"&&p.category!=="fish"){
-        [["legFL",-.28,.35],["legFR",.28,.35],["legBL",-.28,-.42],["legBR",.28,-.42]].forEach(a=>{const q=new T.Group();q.position.set(a[1],.34,a[2]);g.add(q);ball(q,a[0],0,-.19,0,.105,.28,.12,coat);parts[a[0]]=q;});
+        // Four articulated limbs: shoulder/hip pivot, upper leg, knee, lower leg and paw.
+        [["legFL",-.28,.35],["legFR",.28,.35],["legBL",-.28,-.42],["legBR",.28,-.42]].forEach(a=>{
+          const q=new T.Group();q.position.set(a[1],.36,a[2]);g.add(q);
+          ball(q,a[0]+"Upper",0,-.105,0,.095,.19,.105,coat);
+          const knee=new T.Group();knee.position.set(0,-.22,.005);q.add(knee);
+          ball(knee,a[0]+"Lower",0,-.105,0,.072,.17,.078,coat);
+          const paw=ball(knee,a[0]+"Paw",0,-.245,.045,.095,.055,.135,coat);
+          parts[a[0]]=q;parts[a[0]+"Knee"]=knee;parts[a[0]+"Paw"]=paw;
+        });
       }
       // Species-specific anatomy: facial structure, paws, markings and appendages.
       const detail=(c)=>material(c);
@@ -9373,8 +9387,17 @@ const STUDENT_QUIZ_BANK=[
           model.rotation.set(0,0,0);
           model.position.y=.025+(moving?Math.abs(Math.sin(t*10))*.055:Math.sin(t*2)*.012);
           model.position.z=moving?Math.sin(t*2.2)*.035:0;
-          ["legFL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=moving?Math.sin(t*11)*.62:0;});
-          ["legFR","legBL"].forEach(k=>{if(parts[k])parts[k].rotation.x=moving?-Math.sin(t*11)*.62:0;});
+          const gaitPhase=t*(activity==="play"?9.2:6.8);
+          const stride=moving?Math.sin(gaitPhase):0;
+          ["legFL","legBR"].forEach(k=>{
+            if(parts[k])parts[k].rotation.x=moving?stride*.34:0;
+            if(parts[k+"Knee"])parts[k+"Knee"].rotation.x=moving?Math.max(0,-stride)*.62:0;
+          });
+          ["legFR","legBL"].forEach(k=>{
+            if(parts[k])parts[k].rotation.x=moving?-stride*.34:0;
+            if(parts[k+"Knee"])parts[k+"Knee"].rotation.x=moving?Math.max(0,stride)*.62:0;
+          });
+          if(parts.body)parts.body.rotation.x=moving?Math.sin(gaitPhase*2)*.025:Math.sin(t*1.8)*.008;
           if(activity==="sit"){if(parts.legFL)parts.legFL.rotation.x=-.7;if(parts.legFR)parts.legFR.rotation.x=-.7;if(parts.legBL)parts.legBL.rotation.x=.45;if(parts.legBR)parts.legBR.rotation.x=.45;model.rotation.x=-.08;}
           if(activity==="lie"){model.rotation.z=.24;["legFL","legFR"].forEach(k=>{if(parts[k])parts[k].rotation.x=-.95;});["legBL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=.65;});model.position.y=.015+Math.sin(t*2)*.009;}
           if(["drink","eat","sniff"].includes(activity))parts.head.rotation.x=.22+Math.sin(t*7)*.07;
@@ -9384,7 +9407,9 @@ const STUDENT_QUIZ_BANK=[
           parts.head.rotation.z=activity==="groom"?Math.sin(t*4.5)*.16:0;
           if(p.kind==="토끼"&&(activity==="play"||activity==="walk")){model.rotation.x=Math.sin(t*11)*.09;["legBL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=Math.sin(t*11)*.85;});["legFL","legFR"].forEach(k=>{if(parts[k])parts[k].rotation.x=-Math.sin(t*11)*.38;});}
           if(p.kind==="고양이"&&activity==="play"){model.position.y=.015+Math.abs(Math.sin(t*7))*.075;model.rotation.x=-.12+Math.sin(t*7)*.06;["legFL","legFR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.x=-.55+Math.sin(t*7+i)*.18;});}
-          if(p.kind==="강아지"&&moving)model.rotation.x=Math.sin(t*11)*.045;
+          if(p.kind==="강아지"&&moving)model.rotation.x=Math.sin(gaitPhase*2)*.018;
+          if(p.kind==="고양이"&&moving){model.position.y=.025+Math.max(0,Math.sin(gaitPhase*2))*.035;model.rotation.x=Math.sin(gaitPhase*2)*.012;}
+          if(p.kind==="토끼"&&moving){model.position.y=.025+Math.max(0,Math.sin(gaitPhase*2))*.065;model.rotation.x=Math.sin(gaitPhase*2)*.055;}
           if(["햄스터","기니피그","친칠라","고슴도치","다람쥐","페럿"].includes(p.kind)&&activity==="burrow"){model.position.y=.005+Math.abs(Math.sin(t*9))*.018;parts.head.rotation.x=.32+Math.sin(t*9)*.12;["legFL","legFR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.x=Math.sin(t*12+i)*.55;});}
           if(p.category==="bird"&&activity==="peck")parts.head.rotation.x=.25+Math.abs(Math.sin(t*8))*.2;
           if(p.category==="reptile"||p.category==="amphibian"){model.position.x=Math.sin(t*1.2)*.018;if(parts.tail)parts.tail.rotation.y=Math.sin(t*2.2)*.12;}
