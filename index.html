@@ -3993,25 +3993,36 @@
         {id:'pizza_pepperoni',name:'페퍼로니 피자',icon:'🍕',price:22000,ingredients:{'피자 도우':1,'토마토 소스':1,'모차렐라 치즈':2,'페퍼로니':1}},
         {id:'pizza_cheese',name:'치즈 피자',icon:'🧀',price:19000,ingredients:{'피자 도우':1,'토마토 소스':1,'모차렐라 치즈':3}},
         {id:'pizza_bulgogi',name:'불고기 피자',icon:'🥩',price:26000,ingredients:{'피자 도우':1,'토마토 소스':1,'모차렐라 치즈':2,'불고기 토핑':1,'양파':1}},
-        {id:'pizza_sweetpotato',name:'고구마 피자',icon:'🍠',price:24000,ingredients:{'피자 도우':1,'모차렐라 치즈':2,'고구마 무스':1,'옥수수':1}}
+        {id:'pizza_sweetpotato',name:'고구마 피자',icon:'🍠',price:24000,ingredients:{'피자 도우':1,'모차렐라 치즈':2,'고구마 무스':1,'옥수수':1}},
+        {id:'pizza_bacon',name:'베이컨 양파 피자',icon:'🥓',price:27000,ingredients:{'피자 도우':1,'토마토 소스':1,'모차렐라 치즈':2,'베이컨':1,'양파':1}},
+        {id:'pizza_shrimp',name:'새우 치즈 피자',icon:'🍤',price:29500,ingredients:{'피자 도우':1,'토마토 소스':1,'모차렐라 치즈':2,'새우 토핑':1,'양파':1}},
+        {id:'pizza_corn',name:'콘치즈 피자',icon:'🌽',price:23500,ingredients:{'피자 도우':1,'모차렐라 치즈':2,'옥수수':2,'양파':1}}
       ],
       chicken: [
         {id:'chicken_original',name:'바삭 후라이드 치킨',icon:'🍗',price:21000,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1}},
         {id:'chicken_sauce',name:'달콤 양념 치킨',icon:'🍗',price:23000,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1,'양념 소스':1}},
         {id:'chicken_soy',name:'간장 마늘 치킨',icon:'🧄',price:23000,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1,'간장 소스':1,'마늘':1}},
-        {id:'chicken_honey',name:'허니갈릭 치킨',icon:'🍯',price:25000,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1,'꿀':1,'마늘':1}}
+        {id:'chicken_honey',name:'허니갈릭 치킨',icon:'🍯',price:25000,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1,'꿀':1,'마늘':1}},
+        {id:'chicken_spicy_garlic',name:'매콤 마늘 치킨',icon:'🌶️',price:25500,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1,'양념 소스':1,'마늘':2}},
+        {id:'chicken_cheese',name:'눈꽃 치즈 치킨',icon:'🧀',price:26000,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1,'치즈 시즈닝':1}},
+        {id:'chicken_soy_honey',name:'달콤 간장 치킨',icon:'🍯',price:25500,ingredients:{'생닭':1,'치킨 튀김가루':1,'식용유':1,'간장 소스':1,'꿀':1}}
       ],
       burger: [
         {id:'burger_classic',name:'클래식 치즈버거',icon:'🍔',price:8500,ingredients:{'햄버거 번':1,'소고기 패티':1,'체다 치즈':1,'양상추':1,'토마토':1,'버거 소스':1}},
         {id:'burger_double',name:'더블 비프버거',icon:'🍔',price:11500,ingredients:{'햄버거 번':1,'소고기 패티':2,'체다 치즈':2,'양상추':1,'버거 소스':1}},
         {id:'burger_chicken',name:'바삭 치킨버거',icon:'🍔',price:9500,ingredients:{'햄버거 번':1,'치킨 패티':1,'양상추':1,'토마토':1,'마요네즈':1}},
-        {id:'burger_shrimp',name:'통새우버거',icon:'🍤',price:9800,ingredients:{'햄버거 번':1,'새우 패티':1,'양상추':1,'타르타르 소스':1}}
+        {id:'burger_shrimp',name:'통새우버거',icon:'🍤',price:9800,ingredients:{'햄버거 번':1,'새우 패티':1,'양상추':1,'타르타르 소스':1}},
+        {id:'burger_bulgogi',name:'불고기 버거',icon:'🥩',price:10500,ingredients:{'햄버거 번':1,'소고기 패티':1,'불고기 소스':1,'양상추':1,'양파':1}},
+        {id:'burger_bacon_egg',name:'베이컨 에그 버거',icon:'🍳',price:12500,ingredients:{'햄버거 번':1,'소고기 패티':1,'베이컨':1,'달걀':1,'체다 치즈':1,'버거 소스':1}},
+        {id:'burger_mushroom',name:'머쉬룸 치즈버거',icon:'🍄',price:11800,ingredients:{'햄버거 번':1,'소고기 패티':1,'체다 치즈':1,'양송이버섯':1,'양상추':1,'버거 소스':1}}
       ]
     };
     const SPECIAL_FOOD_INGREDIENTS = [
       {name:'피자 도우',icon:'🫓',price:3500,category:'피자 재료'},{name:'토마토 소스',icon:'🍅',price:1800,category:'피자 재료'},{name:'모차렐라 치즈',icon:'🧀',price:3000,category:'피자 재료'},{name:'페퍼로니',icon:'🥓',price:2500,category:'피자 재료'},{name:'불고기 토핑',icon:'🥩',price:4500,category:'피자 재료'},{name:'고구마 무스',icon:'🍠',price:2200,category:'피자 재료'},{name:'옥수수',icon:'🌽',price:1200,category:'피자 재료'},{name:'양파',icon:'🧅',price:900,category:'공통 재료'},
       {name:'생닭',icon:'🐔',price:7500,category:'치킨 재료'},{name:'치킨 튀김가루',icon:'🌾',price:2200,category:'치킨 재료'},{name:'식용유',icon:'🫒',price:2800,category:'치킨 재료'},{name:'양념 소스',icon:'🌶️',price:1800,category:'치킨 재료'},{name:'간장 소스',icon:'🥣',price:1600,category:'치킨 재료'},{name:'마늘',icon:'🧄',price:1200,category:'공통 재료'},{name:'꿀',icon:'🍯',price:2400,category:'공통 재료'},
-      {name:'햄버거 번',icon:'🍞',price:1800,category:'햄버거 재료'},{name:'소고기 패티',icon:'🥩',price:4500,category:'햄버거 재료'},{name:'체다 치즈',icon:'🧀',price:1200,category:'햄버거 재료'},{name:'양상추',icon:'🥬',price:900,category:'햄버거 재료'},{name:'토마토',icon:'🍅',price:1000,category:'햄버거 재료'},{name:'버거 소스',icon:'🥫',price:1000,category:'햄버거 재료'},{name:'치킨 패티',icon:'🍗',price:3500,category:'햄버거 재료'},{name:'마요네즈',icon:'🥚',price:800,category:'햄버거 재료'},{name:'새우 패티',icon:'🍤',price:4000,category:'햄버거 재료'},{name:'타르타르 소스',icon:'🥣',price:1000,category:'햄버거 재료'}
+      {name:'햄버거 번',icon:'🍞',price:1800,category:'햄버거 재료'},{name:'소고기 패티',icon:'🥩',price:4500,category:'햄버거 재료'},{name:'체다 치즈',icon:'🧀',price:1200,category:'햄버거 재료'},{name:'양상추',icon:'🥬',price:900,category:'햄버거 재료'},{name:'토마토',icon:'🍅',price:1000,category:'햄버거 재료'},{name:'버거 소스',icon:'🥫',price:1000,category:'햄버거 재료'},{name:'치킨 패티',icon:'🍗',price:3500,category:'햄버거 재료'},{name:'마요네즈',icon:'🥚',price:800,category:'햄버거 재료'},{name:'새우 패티',icon:'🍤',price:4000,category:'햄버거 재료'},{name:'타르타르 소스',icon:'🥣',price:1000,category:'햄버거 재료'},{name:'불고기 소스',icon:'🥣',price:1300,category:'햄버거 재료'},{name:'베이컨',icon:'🥓',price:2000,category:'공통 재료'},{name:'달걀',icon:'🥚',price:700,category:'햄버거 재료'},{name:'양송이버섯',icon:'🍄',price:1100,category:'햄버거 재료'},
+      {name:'새우 토핑',icon:'🍤',price:3800,category:'피자 재료'},
+      {name:'치즈 시즈닝',icon:'🧀',price:1900,category:'치킨 재료'}
     ];
     SPECIAL_FOOD_INGREDIENTS.push({name:'배추',icon:'🥬',price:0,category:'텃밭 작물'},{name:'딸기',icon:'🍓',price:0,category:'텃밭 작물'},{name:'감자',icon:'🥔',price:0,category:'텃밭 작물'},{name:'당근',icon:'🥕',price:0,category:'텃밭 작물'},{name:'오이',icon:'🥒',price:0,category:'텃밭 작물'},{name:'방울토마토',icon:'🍅',price:0,category:'텃밭 작물'},{name:'양상추',icon:'🥬',price:0,category:'텃밭 작물'});
     SPECIAL_FOOD_RECIPES.garden=[
@@ -4027,6 +4038,8 @@
       if(!recipe){showToast('레시피를 찾을 수 없습니다. 화면을 새로고침해 주세요.','rose');return null;}
       if(!currentUser.specialFoodStock||typeof currentUser.specialFoodStock!=='object')currentUser.specialFoodStock={};
       const stock=currentUser.specialFoodStock;
+      const missing=Object.entries(recipe.ingredients).filter(([n,q])=>(Number(stock[n])||0)<q);
+      if(missing.length){showToast('재료가 부족합니다: '+missing.map(([n,q])=>n+' '+q+'개').join(', '),'amber');return null;}
       Object.entries(recipe.ingredients).forEach(([n,q])=>stock[n]=Math.max(0,(Number(stock[n])||0)-q));
       currentUser.specialDishes=Array.isArray(currentUser.specialDishes)?currentUser.specialDishes:[];
       const dish={id:'sf_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),recipeId:recipe.id,type,name:recipe.name,icon:recipe.icon,sellPrice:recipe.price,ingredients:{...recipe.ingredients},madeAt:Date.now()};
@@ -4077,6 +4090,9 @@
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button onclick="setCookingSubTab('cook')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${['cook','blender','sushi','barista','cocktails'].includes(cookingSubTab) ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🔥 요리하기</button>
+              <button onclick="setCookingSubTab('pizza')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'pizza' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🍕 피자</button>
+              <button onclick="setCookingSubTab('burger')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'burger' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🍔 햄버거</button>
+              <button onclick="setCookingSubTab('chicken')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'chicken' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🍗 치킨</button>
               <button onclick="setCookingSubTab('discovered')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'discovered' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">📖 발견한 레시피 (${discoveredSet.size})</button>
               <button onclick="setCookingSubTab('ingredients')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'ingredients' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">
                 🥬 재료함/즉시구매 (${totalIngCount})
@@ -4096,7 +4112,7 @@
     function renderCookingSubContentPreservingScroll(){const y=window.scrollY||document.documentElement.scrollTop||0;renderCookingSubContent();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'auto'}));setTimeout(()=>window.scrollTo({top:y,behavior:'auto'}),80);}
     function setCookingSubTab(tab) {
       // Legacy deep links are redirected into the unified kitchen.
-      cookingSubTab = ['pizza','chicken','burger'].includes(tab) ? 'cook' : tab;
+      cookingSubTab = tab;
       if (cookingSubTab === 'sushi') selectedToolId = 'board_sushi';
       if (cookingSubTab === 'blender') selectedToolId = 'blender_grind';
       if (cookingSubTab === 'cook' && ['board_sushi','blender_grind'].includes(selectedToolId)) selectedToolId = 'pan_grill';
