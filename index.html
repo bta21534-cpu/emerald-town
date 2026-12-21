@@ -4089,10 +4089,7 @@
               <p class="text-xs text-slate-500">재료를 골라 자유롭게 요리하고, 직접 완성한 레시피는 별도 보관함에서 확인하세요.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button onclick="setCookingSubTab('cook')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${['cook','blender','sushi','barista','cocktails'].includes(cookingSubTab) ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🔥 요리하기</button>
-              <button onclick="setCookingSubTab('pizza')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'pizza' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🍕 피자</button>
-              <button onclick="setCookingSubTab('burger')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'burger' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🍔 햄버거</button>
-              <button onclick="setCookingSubTab('chicken')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'chicken' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🍗 치킨</button>
+              <button onclick="setCookingSubTab('cook')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${['cook','blender','sushi','barista','cocktails','pizza','burger','chicken'].includes(cookingSubTab) ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">🔥 요리하기</button>
               <button onclick="setCookingSubTab('discovered')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'discovered' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">📖 발견한 레시피 (${discoveredSet.size})</button>
               <button onclick="setCookingSubTab('ingredients')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${cookingSubTab === 'ingredients' ? 'btn-gradient shadow' : 'bg-white text-slate-600 border border-sky-100'}">
                 🥬 재료함/즉시구매 (${totalIngCount})
@@ -4416,12 +4413,15 @@
           <div class="space-y-4">
             <div class="glass-card rounded-2xl p-3 space-y-2">
               <div class="text-xs font-black text-sky-900">🍳 요리하기 · 조리 방식 선택</div>
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button onclick="setCookingSubTab('cook')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'cook' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍳 기본 요리</button>
                 <button onclick="setCookingSubTab('blender')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'blender' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🥤 믹서기 · 갈기</button>
                 <button onclick="setCookingSubTab('sushi')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'sushi' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍣 초밥 만들기</button>
                 <button onclick="setCookingSubTab('barista')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'barista' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">☕ 커피 바</button>
                 <button onclick="setCookingSubTab('cocktails')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'cocktails' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍸 칵테일</button>
+                <button onclick="setCookingSubTab('pizza')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'pizza' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍕 피자</button>
+                <button onclick="setCookingSubTab('burger')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'burger' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍔 햄버거</button>
+                <button onclick="setCookingSubTab('chicken')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border ${cookingSubTab === 'chicken' ? 'btn-gradient border-transparent shadow' : 'bg-white border-sky-100 text-slate-700'}">🍗 치킨</button>
               </div>
             </div>
             <!-- Immediate Cooked Dishes Bar (Always Visible Right Away) -->
@@ -4550,12 +4550,15 @@
         const makeFn = isCoffee ? 'makeBaristaCoffee' : 'makeCocktail';
         const completed = isCoffee ? (u.coffees||[]) : (u.cocktails||[]);
         box.innerHTML = '<div class="space-y-4">'+
-          '<div class="glass-card rounded-2xl p-3 space-y-2"><div class="text-xs font-black text-sky-900">🍳 요리하기 · 조리 방식 선택</div><div class="grid grid-cols-2 sm:grid-cols-5 gap-2">'+
+          '<div class="glass-card rounded-2xl p-3 space-y-2"><div class="text-xs font-black text-sky-900">🍳 요리하기 · 조리 방식 선택</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">'+
           '<button onclick="setCookingSubTab(\'cook\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border bg-white border-sky-100 text-slate-700">🍳 기본 요리</button>'+
           '<button onclick="setCookingSubTab(\'blender\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border bg-white border-sky-100 text-slate-700">🥤 믹서기 · 갈기</button>'+
           '<button onclick="setCookingSubTab(\'sushi\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border bg-white border-sky-100 text-slate-700">🍣 초밥 만들기</button>'+
           '<button onclick="setCookingSubTab(\'barista\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border '+(isCoffee?'btn-gradient border-transparent shadow':'bg-white border-sky-100 text-slate-700')+'">☕ 커피</button>'+
-          '<button onclick="setCookingSubTab(\'cocktails\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border '+(!isCoffee?'btn-gradient border-transparent shadow':'bg-white border-sky-100 text-slate-700')+'">🍸 칵테일</button></div></div>'+
+          '<button onclick="setCookingSubTab(\'cocktails\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border '+(!isCoffee?'btn-gradient border-transparent shadow':'bg-white border-sky-100 text-slate-700')+'">🍸 칵테일</button>'+
+          '<button onclick="setCookingSubTab(\'pizza\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border '+(cookingSubTab==='pizza'?'btn-gradient border-transparent shadow':'bg-white border-sky-100 text-slate-700')+'">🍕 피자</button>'+
+          '<button onclick="setCookingSubTab(\'burger\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border '+(cookingSubTab==='burger'?'btn-gradient border-transparent shadow':'bg-white border-sky-100 text-slate-700')+'">🍔 햄버거</button>'+
+          '<button onclick="setCookingSubTab(\'chicken\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border '+(cookingSubTab==='chicken'?'btn-gradient border-transparent shadow':'bg-white border-sky-100 text-slate-700')+'">🍗 치킨</button></div></div>'+
           '<div class="glass-card rounded-3xl p-5 border-2 border-emerald-200 space-y-4"><div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-base font-black text-sky-950">'+title+' · 조리대</h3><p class="text-xs text-slate-500">아래 '+(isCoffee?'커피':'칵테일')+' 전용 재료만 선택해 바로 만들어 보세요.</p></div><button onclick="'+makeFn+'()" class="btn-gradient px-4 py-2 rounded-xl text-xs font-black">👨‍🍳 바로 만들기</button></div>'+
           '<div class="p-3.5 rounded-2xl '+(isCoffee?'bg-amber-50 border-amber-200':'bg-violet-50 border-violet-200')+' border min-h-[64px] flex flex-wrap items-center gap-2"><span class="text-3xl">'+(isCoffee?'☕':'🍸')+'</span>'+(tray.length?tray.map((n,i)=>'<button onclick="'+removeFn+'('+i+')" class="px-3 py-1.5 rounded-xl bg-white border text-xs font-extrabold">'+n+' ×</button>').join(''):'<span class="text-xs text-slate-400">재료가 비어 있습니다. 아래 재료를 선택하거나 구매하세요.</span>')+'</div>'+
           '<div class="space-y-3"><div class="text-xs font-extrabold text-sky-900">📋 '+(isCoffee?'커피 전용 재료':'칵테일 전용 재료')+'</div><div class="flex flex-wrap gap-2">'+categories.map(c=>'<button onclick="'+(isCoffee?'coffeeCategory':'setCocktailCategory')+(isCoffee?'=\''+c+'\';renderCookingSubContent()':'(\''+c+'\')')+'" class="px-3 py-2 rounded-xl text-xs font-bold '+(category===c?(isCoffee?'bg-amber-700 text-white':'bg-violet-700 text-white'):'bg-slate-100 text-slate-700')+'">'+c+'</button>').join('')+'</div>'+
@@ -4568,7 +4571,15 @@
         const visible=SPECIAL_FOOD_INGREDIENTS.filter(x=>x.category===category||x.category==='공통 재료');
         const title=type==='pizza'?'🍕 피자 전문 조리실':type==='chicken'?'🍗 치킨 전문 조리실':'🍔 햄버거 전문 조리실';
         const completed=(u.specialDishes||[]).filter(x=>x.type===type);
-        box.innerHTML='<div class="space-y-4"><div class="glass-card rounded-3xl p-5 bg-gradient-to-r '+(type==='pizza'?'from-orange-500 to-rose-500':type==='chicken'?'from-amber-500 to-orange-600':'from-yellow-500 to-orange-500')+' text-white"><h3 class="text-xl font-black">'+title+'</h3><p class="text-xs">레시피별 필요 수량과 보유 수량을 확인하고 직접 만들어 보세요.</p></div>'+
+        box.innerHTML='<div class="space-y-4"><div class="glass-card rounded-2xl p-3 space-y-2"><div class="text-xs font-black text-sky-900">🍳 요리하기 · 조리 방식 선택</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">'+
+          '<button onclick="setCookingSubTab(\'cook\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border bg-white border-sky-100 text-slate-700">🍳 기본 요리</button>'+
+          '<button onclick="setCookingSubTab(\'blender\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border bg-white border-sky-100 text-slate-700">🥤 믹서기 · 갈기</button>'+
+          '<button onclick="setCookingSubTab(\'sushi\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border bg-white border-sky-100 text-slate-700">🍣 초밥 만들기</button>'+
+          '<button onclick="setCookingSubTab(\'barista\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border bg-white border-sky-100 text-slate-700">☕ 커피</button>'+
+          '<button onclick="setCookingSubTab(\'cocktails\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border bg-white border-sky-100 text-slate-700">🍸 칵테일</button>'+
+          '<button onclick="setCookingSubTab(\'pizza\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border '+(type==='pizza'?'btn-gradient border-transparent shadow':'bg-white border-sky-100 text-slate-700')+'">🍕 피자</button>'+
+          '<button onclick="setCookingSubTab(\'burger\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border '+(type==='burger'?'btn-gradient border-transparent shadow':'bg-white border-sky-100 text-slate-700')+'">🍔 햄버거</button>'+
+          '<button onclick="setCookingSubTab(\'chicken\')" class="rounded-xl px-3 py-3 text-xs sm:text-sm font-black border '+(type==='chicken'?'btn-gradient border-transparent shadow':'bg-white border-sky-100 text-slate-700')+'">🍗 치킨</button></div></div><div class="glass-card rounded-3xl p-5 bg-gradient-to-r '+(type==='pizza'?'from-orange-500 to-rose-500':type==='chicken'?'from-amber-500 to-orange-600':'from-yellow-500 to-orange-500')+' text-white"><h3 class="text-xl font-black">'+title+'</h3><p class="text-xs">레시피별 필요 수량과 보유 수량을 확인하고 직접 만들어 보세요.</p></div>'+
           '<div class="glass-card rounded-3xl p-4"><b>재료 구매 및 보유량</b><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">'+visible.map(x=>'<div class="p-3 rounded-xl border '+((stock[x.name]||0)>0?'border-emerald-300 bg-emerald-50':'bg-white')+'"><b class="text-xs">'+x.icon+' '+x.name+'</b><div class="text-[10px] text-slate-600 mt-1">보유 '+(stock[x.name]||0)+'개 · '+formatKRW(x.price)+'</div><button onclick="buySpecialFoodIngredient(\''+x.name+'\',1)" class="mt-2 w-full rounded-lg bg-emerald-600 text-white py-2 text-xs font-bold">재료 구매</button></div>').join('')+'</div></div>'+
           '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'+recipes.map(r=>{
             const lines=Object.entries(r.ingredients).map(([n,q])=>{const have=Number(stock[n])||0;return '<div class="flex justify-between gap-2 text-[11px] py-1 border-b border-slate-100"><span>'+n+' × '+q+'</span><b class="'+(have>=q?'text-emerald-700':'text-rose-600')+'">보유 '+have+' / '+q+'</b></div>';}).join('');
