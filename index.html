@@ -9287,9 +9287,27 @@ const STUDENT_QUIZ_BANK=[
       if(fish){bodyX=.39;bodyY=.28;bodyZ=.59;headScale=.16;headZ=.52;headY=.91;}
       if(reptile){bodyX=.34;bodyY=.18;bodyZ=.56;headScale=.17;headZ=.56;headY=.76;}
       const torso=new T.Group();torso.name="torso";root.add(torso);
-      ell(torso,"body",0,.66,0,bodyX,bodyY,bodyZ,coat);
-      ell(torso,"chest",0,.63,.43,bodyX*.78,bodyY*.9,.28,coat);
-      ell(torso,"belly",0,.49,.04,bodyX*.77,.105,bodyZ*.7,bellyMat);
+      // Anatomical torso: tapered longitudinal profile instead of a single round ellipsoid.
+      function organicTorso(parent,name,cx,cy,cz,rx,ry,rz,material){
+        const profile=[[-1,.10],[-.88,.48],[-.62,.78],[-.28,.92],[.12,.88],[.48,1],[.76,.82],[.94,.48],[1,.12]];
+        const radial=20,vertices=[],indices=[];
+        profile.forEach(([z,r])=>{
+          for(let j=0;j<radial;j++){
+            const a=(j/radial)*Math.PI*2;
+            const shoulderBoost=z>.25?1.04:1;
+            vertices.push(cx+Math.cos(a)*rx*r*shoulderBoost,cy+Math.sin(a)*ry*r,cz+z*rz);
+          }
+        });
+        for(let ring=0;ring<profile.length-1;ring++)for(let j=0;j<radial;j++){
+          const a=ring*radial+j,b=ring*radial+(j+1)%radial,c=(ring+1)*radial+j,d=(ring+1)*radial+(j+1)%radial;
+          indices.push(a,b,c,b,d,c);
+        }
+        const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+        const mesh=new T.Mesh(geo,material);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);parts[name]=mesh;return mesh;
+      }
+      organicTorso(torso,"body",0,.66,0,bodyX,bodyY,bodyZ,coat);
+      ell(torso,"chest",0,.64,.43,bodyX*.68,bodyY*.76,.23,coat);
+      ell(torso,"belly",0,.49,.02,bodyX*.62,.075,bodyZ*.62,bellyMat);
       // Neck and head are distinct anatomical masses with a forward muzzle.
       const neck=new T.Group();neck.position.set(0,.78,.42);root.add(neck);
       ell(neck,"neck",0,.02,.04,bodyX*.58,.22,.28,coat);
@@ -9506,7 +9524,8 @@ const STUDENT_QUIZ_BANK=[
         renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower ? 0.85 : 1.2));
         if("outputColorSpace" in renderer&&T.SRGBColorSpace)renderer.outputColorSpace=T.SRGBColorSpace;
         const scene=new T.Scene();
-        const camera=new T.PerspectiveCamera(34,1,.1,30);
+        // Orthographic framing keeps the pet's proportions and apparent height consistent on every screen.
+        const camera=new T.OrthographicCamera(-1.45,1.45,1.45,-1.45,.1,30);
         camera.position.set(0,1.65,4.6);camera.lookAt(0,.58,0);
         scene.add(new T.HemisphereLight(0xffffff,0x8aa69a,2));
         const light=new T.DirectionalLight(0xffffff,1.7);light.position.set(-3,5,4);scene.add(light);
@@ -9516,7 +9535,10 @@ const STUDENT_QUIZ_BANK=[
         const parts=model.userData.parts;
         function resize(){
           const rect=canvas.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
-          renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+          renderer.setSize(w,h,false);
+          const viewHeight=2.65,viewWidth=viewHeight*(w/h);
+          camera.left=-viewWidth/2;camera.right=viewWidth/2;camera.top=viewHeight/2;camera.bottom=-viewHeight/2;
+          camera.updateProjectionMatrix();
         }
         resize();
         const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(resize):null;
