@@ -9117,6 +9117,7 @@ const STUDENT_QUIZ_BANK=[
       {id:'corgi',species:'웰시 코기',category:'mammal',kind:'강아지',icon:'🐕',price:520000,colors:['레드&화이트','세이블','트라이컬러'],desc:'짧은 다리와 긴 몸이 특징'},
       {id:'shiba',species:'시바 이누',category:'mammal',kind:'강아지',icon:'🐕',price:490000,colors:['적색','흑갈색','참깨색','크림'],desc:'영리하고 독립적인 일본 원산견'},
       {id:'poodle',species:'토이 푸들',category:'mammal',kind:'강아지',icon:'🐩',price:560000,colors:['화이트','블랙','브라운','실버','애프리콧'],desc:'곱슬 털과 높은 학습 능력'},
+      {id:'maltese',species:'말티즈',category:'mammal',kind:'강아지',icon:'🐶',price:540000,colors:['화이트','아이보리'],desc:'작고 균형 잡힌 체구와 곧고 긴 실크 코트'},
       {id:'dachshund',species:'닥스훈트',category:'mammal',kind:'강아지',icon:'🐕',price:470000,colors:['레드','블랙탄','초콜릿','크림'],desc:'긴 몸과 짧은 다리가 특징'},
       {id:'bichon',species:'비숑 프리제',category:'mammal',kind:'강아지',icon:'🐩',price:590000,colors:['화이트','크림'],desc:'풍성한 곱슬 털의 밝은 소형견'},
       {id:'border',species:'보더 콜리',category:'mammal',kind:'강아지',icon:'🐕',price:640000,colors:['블랙&화이트','레드&화이트','블루멀'],desc:'활동량과 지능이 높은 목양견'},
@@ -9265,13 +9266,14 @@ const STUDENT_QUIZ_BANK=[
         const geo=new T.CylinderGeometry(r2,r1,len,14,1);const o=new T.Mesh(geo,m);o.name=name;o.position.set(x,y,z);o.rotation.x=rotX;parent.add(o);parts[name]=o;return o;
       }
       function limb(name,x,z,front=true,legLen=.43,pawLen=.13){
+        const fineLeg=["poodle","maltese"].includes(p.id),bone=fineLeg?.78:1;
         const pivot=new T.Group();pivot.name=name;pivot.position.set(x,front?.58:.56,z);root.add(pivot);
-        ell(pivot,name+"Joint",0,0,0,.095,.105,.095,coat);
-        capsule(pivot,name+"Upper",0,-legLen*.27,0,.075,.052,legLen*.58,coat);
+        ell(pivot,name+"Joint",0,0,0,.095*bone,.105*bone,.095*bone,coat);
+        capsule(pivot,name+"Upper",0,-legLen*.27,0,.075*bone,.052*bone,legLen*.58,coat);
         const knee=new T.Group();knee.position.set(0,-legLen*.56,.012);pivot.add(knee);
-        ell(knee,name+"KneeJoint",0,0,0,.055,.06,.06,coat);
-        capsule(knee,name+"Lower",0,-legLen*.27,.01,.05,.035,legLen*.58,coat);
-        ell(knee,name+"Paw",0,-legLen*.56,.075,.095,.055,pawLen,coat);
+        ell(knee,name+"KneeJoint",0,0,0,.055*bone,.06*bone,.06*bone,coat);
+        capsule(knee,name+"Lower",0,-legLen*.27,.01,.05*bone,.035*bone,legLen*.58,coat);
+        ell(knee,name+"Paw",0,-legLen*.56,.075,.095*bone,.055*bone,pawLen,coat);
         parts[name]=pivot;parts[name+"Knee"]=knee;
         if(isDog||isCat)for(let toe=0;toe<3;toe++)ell(knee,name+"Toe"+toe,(toe-1)*.045,-legLen*.56,.15,.027,.025,.045,coat);
       }
@@ -9280,6 +9282,10 @@ const STUDENT_QUIZ_BANK=[
       let bodyProfile=[[-1,.10,.16],[-.90,.48,.56],[-.70,.78,.84],[-.46,.82,.88],[-.18,.68,.72],[.12,.70,.76],[.40,.84,.94],[.66,.88,1],[.86,.60,.72],[1,.10,.16]];
       if(isCat){bodyX=.285;bodyY=.205;bodyZ=.73;headScale=.22;headZ=.66;headY=1.02;bodyProfile=[[-1,.08,.12],[-.88,.48,.58],[-.66,.76,.82],[-.42,.70,.76],[-.12,.59,.65],[.18,.66,.74],[.46,.78,.91],[.70,.78,.94],[.90,.48,.60],[1,.08,.12]];}
       if(isDog){bodyX=.33;bodyY=.245;bodyZ=.69;headScale=.25;headZ=.66;headY=1.00;}
+      // Toy Poodle: light, square-balanced frame, narrow waist, defined chest and longer fine-boned legs.
+      if(p.id==="poodle"){bodyX=.285;bodyY=.19;bodyZ=.66;headScale=.225;headZ=.64;headY=1.00;bodyProfile=[[-1,.06,.10],[-.88,.40,.48],[-.66,.70,.76],[-.42,.78,.82],[-.16,.60,.64],[.12,.58,.64],[.42,.72,.82],[.68,.78,.88],[.88,.48,.58],[1,.06,.10]];}
+      // Maltese: compact but not spherical, level back, slim chest-to-waist line and straight legs.
+      if(p.id==="maltese"){bodyX=.255;bodyY=.185;bodyZ=.62;headScale=.215;headZ=.61;headY=.98;bodyProfile=[[-1,.06,.10],[-.88,.42,.48],[-.66,.68,.74],[-.42,.72,.78],[-.16,.62,.66],[.12,.60,.66],[.42,.68,.76],[.68,.72,.82],[.88,.44,.54],[1,.06,.10]];}
       if(p.id==="corgi"||p.id==="dachshund"){bodyX=.31;bodyY=.19;bodyZ=.84;headZ=.78;headY=.94;bodyProfile=[[-1,.08,.12],[-.9,.52,.52],[-.68,.78,.72],[-.42,.76,.72],[-.12,.65,.62],[.18,.69,.68],[.46,.82,.82],[.70,.84,.88],[.9,.54,.62],[1,.08,.12]];}
       if(p.id==="retriever"||p.id==="border"||p.id==="jindo"){bodyX=.36;bodyY=.27;bodyZ=.74;headScale=.25;headY=1.04;bodyProfile=[[-1,.08,.12],[-.9,.54,.62],[-.68,.84,.90],[-.42,.82,.84],[-.12,.70,.72],[.18,.76,.82],[.46,.90,1],[.70,.94,1],[.9,.60,.72],[1,.08,.12]];}
       if(isRabbit){bodyX=.30;bodyY=.23;bodyZ=.62;headScale=.19;headZ=.58;headY=.95;bodyProfile=[[-1,.08,.12],[-.9,.68,.78],[-.70,1,1],[-.46,.94,.92],[-.18,.66,.68],[.12,.62,.66],[.4,.70,.78],[.68,.72,.82],[.9,.48,.60],[1,.08,.12]];}
@@ -9384,6 +9390,8 @@ const STUDENT_QUIZ_BANK=[
         let legLength=isRabbit?.48:isCat?.48:isDog?.43:small?.28:.4;
         if(p.id==="corgi"||p.id==="dachshund")legLength=.27;
         if(p.id==="retriever"||p.id==="border"||p.id==="jindo")legLength=.52;
+        if(p.id==="poodle")legLength=.61;
+        if(p.id==="maltese")legLength=.56;
         limb("legFL",-.23,.37,true,legLength);limb("legFR",.23,.37,true,legLength);
         limb("legBL",-.24,-.42,false,legLength);limb("legBR",.24,-.42,false,legLength);
       }
@@ -9425,7 +9433,7 @@ const STUDENT_QUIZ_BANK=[
         }
       }
       // Fur texture: fine, short tapered strands follow the body surface; density is bounded for mobile GPUs.
-      const furKinds=["pomeranian","persian","ragdoll","bichon","chinchilla","guinea","retriever"];
+      const furKinds=["pomeranian","persian","ragdoll","bichon","chinchilla","guinea","retriever","maltese","poodle"];
       const longFur=furKinds.includes(p.id)||/장모|풍성/.test(String(p.desc||""));
       const furEnabled=!bird&&!fish&&!reptile;
       const strandCount=furEnabled?(longFur?110:48):0;
