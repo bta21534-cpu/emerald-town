@@ -9244,110 +9244,198 @@ const STUDENT_QUIZ_BANK=[
     // Procedural 3D pet models; gameplay and account data remain unchanged.
     function buildPet3DModel(p){
       const T=window.THREE;if(!T)return null;
-      const g=new T.Group(),parts={};
-      const material=c=>new T.MeshStandardMaterial({color:c,roughness:.84});
-      const colorName=String(p.color||"기본").trim();
-      const colorPalette={
-        "화이트":"#f4f1e9","흰색":"#f4f1e9","화이트 포인트":"#eee8dd","블랙":"#292929","검정":"#292929","올블랙":"#242424","블랙탄":"#34251e","브라운":"#9a6038","갈색":"#9a6038","초콜릿":"#68452f","골든":"#c58a3b","라이트 골든":"#dfbd78","크림":"#e8d7ad","애프리콧":"#d99a68","오렌지":"#d88943","적색":"#b96742","황구":"#c99a58","백구":"#f0ece2","흑구":"#292929","재구":"#858783","레드":"#c84a45","그레이":"#9299a3","회색":"#9299a3","실버":"#b8bec5","블루":"#6b8db8","블루그레이":"#8295a8","노멀 그레이":"#9299a3","스탠다드 그레이":"#9299a3","민트그린":"#8fc9a0","블루그린":"#72b9ad","그린":"#68a86b","스카이블루":"#78b9e8","코발트":"#416da9","옐로":"#e9ce55","루티노":"#f0d66b","레드팩터":"#d65a4d","레드테일":"#b94a3d","시나몬":"#b97843","베이지":"#c9ae8b","캐스터":"#986342","오팔":"#a9b8b3","펄":"#e4e0d8","푸딩":"#d8b47d","정글리안":"#aaa18b","블루 사파이어":"#8196ad","아구티":"#9c7957","세이블":"#8b5d3e","알비노":"#f0e5d8","솔트앤페퍼":"#8c8982","시나코트":"#bd916c","화이트페이스":"#e8e1d6","루시스틱":"#eee9df","파이드":"#d9d5c9","멀티컬러":"#d47b68","노란 바탕 검은 무늬":"#d9c16d","하이 옐로":"#e5c85b","탠저린":"#df8a43","스노우":"#e8e5dc","애너리":"#d68b65","레드&화이트":"#b96848","블랙&화이트":"#343434","세이블":"#8b5d3e","트라이컬러":"#a66b45","삼색":"#c77e50","턱시도":"#292929","고등어태비":"#858b91","치즈태비":"#d9944b","블루 포인트":"#8295b7","씰 포인트":"#795b4b","초콜릿 포인트":"#8a624c","브라운 스팟":"#a8754e","실버 스팟":"#aeb4ba","실버태비":"#a9afb6","참깨색":"#a47c52","흑갈색":"#49372d","오렌지 세이블":"#c78348"
-      };
-      const inferredHex=colorPalette[colorName]
-        ||(colorName.includes("화이트")?"#eeeae1":colorName.includes("블랙")?"#302b29":colorName.includes("블루")?"#7898b8":colorName.includes("그레이")||colorName.includes("회색")?"#9299a3":colorName.includes("골드")||colorName.includes("골든")?"#c58a3b":colorName.includes("크림")?"#e8d7ad":colorName.includes("오렌지")||colorName.includes("치즈")?"#d88943":colorName.includes("레드")||colorName.includes("적색")?"#c45b4d":colorName.includes("브라운")||colorName.includes("갈색")||colorName.includes("초콜릿")?"#93613f":null);
-      const coat=material(petFallbackColor(p)||inferredHex);
-      const dark=material("#302820"),pink=material("#eaa6a6"),eye=material("#171717");
-      // Add visible secondary coat markings for selected patterned color variants.
-      const patternText=colorName.toLowerCase();let markMat=null;
-      if(/&|삼색|트라이컬러|태비|스팟|멀티컬러|파이드|블루멀|포인트/.test(patternText)){
-        const lightMark=material("#f2eee5"),darkMark=material("#3a3029"),warmMark=material("#c78348");
-        markMat=patternText.includes("&화이트")?lightMark:(/삼색|트라이컬러|멀티컬러/.test(patternText)?warmMark:(/블랙|턱시도|태비|스팟/.test(patternText)?darkMark:lightMark));
-        ball(g,"coatMarkShoulder",-.24,.77,.34,.16,.12,.16,markMat);
-        ball(g,"coatMarkBack",.2,.78,-.08,.18,.1,.23,markMat);
-        ball(g,"coatMarkFlank",-.34,.59,-.18,.09,.13,.2,markMat);
+      const root=new T.Group(),parts={};
+      const colorName=String(p.color||"기본");
+      const coatHex=petFallbackColor(p)||"#b88a5a";
+      const coat=new T.MeshStandardMaterial({color:coatHex,roughness:.94});
+      const dark=new T.MeshStandardMaterial({color:"#30251f",roughness:.9});
+      const noseMat=new T.MeshStandardMaterial({color:"#352522",roughness:.65});
+      const inner=new T.MeshStandardMaterial({color:"#d58e91",roughness:.9});
+      const white=new T.MeshStandardMaterial({color:"#fffaf0",roughness:.5});
+      const iris=new T.MeshStandardMaterial({color:p.kind==="고양이"?"#a6b879":"#674d36",roughness:.45});
+      const bellyMat=new T.MeshStandardMaterial({color:/블랙|흑구|올블랙/.test(colorName)?"#b8a99a":"#e9dfcc",roughness:.98});
+      const isCat=p.kind==="고양이",isDog=p.kind==="강아지",isRabbit=p.kind==="토끼";
+      const small=["햄스터","기니피그","친칠라","고슴도치","페럿","슈가글라이더"].includes(p.kind);
+      const bird=p.category==="bird",fish=p.category==="fish",reptile=p.category==="reptile"||p.category==="amphibian";
+      function mat(hex){return new T.MeshStandardMaterial({color:hex,roughness:.9});}
+      function ell(parent,name,x,y,z,sx,sy,sz,m=coat,rotZ=0){
+        const o=new T.Mesh(new T.SphereGeometry(1,24,18),m);o.name=name;o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.z=rotZ;parent.add(o);parts[name]=o;return o;
       }
-      function ball(parent,n,x,y,z,sx,sy,sz,m){const o=new T.Mesh(new T.SphereGeometry(1,18,14),m);o.name=n;o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);parts[n]=o;return o;}
-      const small=["햄스터","기니피그","친칠라","고슴도치","슈가글라이더","페럿"].includes(p.kind),catKind=p.kind==="고양이",dog=p.kind==="강아지",rabbit=p.kind==="토끼";
-      ball(g,"body",0,.61,0,small?.38:.43,small?.29:.3,rabbit?.62:small?.52:.76,coat);
-      ball(g,"chest",0,.59,.48,small?.24:.28,.25,.29,coat);
-      const h=new T.Group();h.position.set(0,.91,.61);g.add(h);parts.head=h;
-      if(typeof markMat!=="undefined"&&(p.kind==="고양이"||p.kind==="강아지"))ball(h,"coatFaceMark",.16,.13,.22,.09,.12,.035,markMat);
-      ball(h,"headShape",0,0,0,small?.27:catKind?.29:.31,small?.25:.28,.29,coat);
-      ball(h,"muzzle",0,-.12,dog?.29:.24,dog?.18:.15,dog?.12:.1,dog?.25:.16,dog?material("#f3eadc"):coat);
-      ball(h,"nose",0,-.08,dog?.52:.39,.055,.04,.04,dark);
-      ball(h,"eyeL",-.145,.09,.285,.045,.055,.035,eye);ball(h,"eyeR",.145,.09,.285,.045,.055,.035,eye);
-      function ear(name,x,rot,len=.25){const e=ball(h,name,x,.25,.01,.085,len*.82,.065,coat);e.rotation.z=rot;return e;}
-      if(p.kind==="고양이"){ear("earL",-.2,-.28);ear("earR",.2,.28);ball(h,"earInL",-.2,.28,.09,.055,.15,.025,pink);ball(h,"earInR",.2,.28,.09,.055,.15,.025,pink);}
-      else if(p.kind==="강아지"){ear("earL",-.28,-.5,.2);ear("earR",.28,.5,.2);}
-      else if(p.kind==="토끼"){/* Long rabbit ears are added below. */}
-      else if(p.category==="bird"){ball(g,"wingL",-.37,.62,0,.12,.3,.28,coat);ball(g,"wingR",.37,.62,0,.12,.3,.28,coat);ball(h,"beak",0,-.07,.34,.1,.09,.15,material("#f59e0b"));}
-      else if(p.category==="fish"){ball(g,"tail",0,.58,-.78,.08,.32,.27,material("#f59e0b"));ball(g,"finTop",0,.9,-.08,.08,.2,.42,coat);}
-      else if(p.category==="reptile"||p.category==="amphibian"){ball(g,"tail",0,.45,-.78,.16,.14,.48,coat);}
-      else {ear("earL",-.2,-.2);ear("earR",.2,.2);}
-      if(p.kind==="토끼")ball(g,"cottonTail",0,.55,-.7,.15,.15,.15,material("#fffdf5"));
-      if(p.kind==="강아지"||p.kind==="고양이"){const t=new T.Group();t.position.set(0,.65,-.62);g.add(t);ball(t,"tailMesh",0,.02,-.25,.1,.1,.34,coat);parts.tail=t;}
-      if(p.category!=="bird"&&p.category!=="fish"){
-        // Four articulated limbs: shoulder/hip pivot, upper leg, knee, lower leg and paw.
-        [["legFL",-.28,.35],["legFR",.28,.35],["legBL",-.28,-.42],["legBR",.28,-.42]].forEach(a=>{
-          const q=new T.Group();q.position.set(a[1],.42,a[2]);g.add(q);
-          const upperJoint=ball(q,a[0]+"Shoulder",0,0,0,.075,.075,.075,coat);
-          const upper=new T.Mesh(new T.CylinderGeometry(.052,.075,.25,12),coat);upper.position.set(0,-.125,0);q.add(upper);
-          const knee=new T.Group();knee.position.set(0,-.25,.005);q.add(knee);
-          ball(knee,a[0]+"KneeJoint",0,0,0,.055,.055,.055,coat);
-          const lower=new T.Mesh(new T.CylinderGeometry(.038,.055,.21,12),coat);lower.position.set(0,-.105,0);knee.add(lower);
-          const paw=ball(knee,a[0]+"Paw",0,-.205,.07,.075,.045,.105,coat);
-          parts[a[0]]=q;parts[a[0]+"Knee"]=knee;parts[a[0]+"Paw"]=paw;
-        });
+      function capsule(parent,name,x,y,z,r1,r2,len,m=coat,rotX=0){
+        const geo=new T.CylinderGeometry(r2,r1,len,14,1);const o=new T.Mesh(geo,m);o.name=name;o.position.set(x,y,z);o.rotation.x=rotX;parent.add(o);parts[name]=o;return o;
       }
-      // Species-specific anatomy: facial structure, paws, markings and appendages.
-      const detail=(c)=>material(c);
-      const white=detail("#fffaf0"),iris=detail(p.kind==="고양이"?"#9aa96b":"#5b493b"),inner=detail("#d88f91");
-      if(["강아지","고양이","토끼","햄스터","기니피그","다람쥐","페럿"].includes(p.kind)){
-        [-1,1].forEach(side=>{
-          ball(h,"iris"+side,side*.145,.095,.318,.027,.034,.018,iris);
-          ball(h,"glint"+side,side*.145-.009,.111,.334,.009,.012,.007,white);
-        });
+      function limb(name,x,z,front=true,legLen=.43,pawLen=.13){
+        const pivot=new T.Group();pivot.name=name;pivot.position.set(x,front?.58:.56,z);root.add(pivot);
+        ell(pivot,name+"Joint",0,0,0,.095,.105,.095,coat);
+        capsule(pivot,name+"Upper",0,-legLen*.27,0,.075,.052,legLen*.58,coat);
+        const knee=new T.Group();knee.position.set(0,-legLen*.56,.012);pivot.add(knee);
+        ell(knee,name+"KneeJoint",0,0,0,.055,.06,.06,coat);
+        capsule(knee,name+"Lower",0,-legLen*.27,.01,.05,.035,legLen*.58,coat);
+        ell(knee,name+"Paw",0,-legLen*.56,.075,.095,.055,pawLen,coat);
+        parts[name]=pivot;parts[name+"Knee"]=knee;
+        if(isDog||isCat)for(let toe=0;toe<3;toe++)ell(knee,name+"Toe"+toe,(toe-1)*.045,-legLen*.56,.15,.027,.025,.045,coat);
       }
-      if(p.kind==="고양이"){
-        ball(h,"cheekL",-.19,-.12,.19,.14,.12,.16,coat);ball(h,"cheekR",.19,-.12,.19,.14,.12,.16,coat);
-        [-1,1].forEach(side=>{for(let n=0;n<3;n++){const whisk=ball(h,"whisker"+side+"_"+n,side*(.29+n*.018),-.105-n*.035,.24,.16,.009,.008,white);whisk.rotation.z=side*(.12+n*.16);}});
+      // Species-specific torso proportions: elongated, deep-chested bodies rather than round balls.
+      let bodyX=.34,bodyY=.25,bodyZ=.67,headScale=.23,headZ=.65,headY=.98;
+      if(isCat){bodyX=.31;bodyY=.25;bodyZ=.69;headScale=.22;headZ=.66;headY=1.02;}
+      if(isDog){bodyX=.34;bodyY=.29;bodyZ=.66;headScale=.25;headZ=.66;headY=1.00;}
+      if(p.id==="corgi"||p.id==="dachshund"){bodyX=.33;bodyY=.24;bodyZ=.82;headZ=.78;headY=.94;}
+      if(p.id==="retriever"||p.id==="border"||p.id==="jindo"){bodyX=.37;bodyY=.31;bodyZ=.73;headScale=.25;headY=1.04;}
+      if(isRabbit){bodyX=.31;bodyY=.27;bodyZ=.59;headScale=.19;headZ=.58;headY=.95;}
+      if(small){bodyX=.28;bodyY=.24;bodyZ=.43;headScale=.19;headZ=.42;headY=.88;}
+      if(bird){bodyX=.25;bodyY=.34;bodyZ=.35;headScale=.19;headZ=.34;headY=1.02;}
+      if(fish){bodyX=.39;bodyY=.28;bodyZ=.59;headScale=.16;headZ=.52;headY=.91;}
+      if(reptile){bodyX=.34;bodyY=.18;bodyZ=.56;headScale=.17;headZ=.56;headY=.76;}
+      const torso=new T.Group();torso.name="torso";root.add(torso);
+      ell(torso,"body",0,.66,0,bodyX,bodyY,bodyZ,coat);
+      ell(torso,"chest",0,.63,.43,bodyX*.78,bodyY*.9,.28,coat);
+      ell(torso,"belly",0,.49,.04,bodyX*.77,.105,bodyZ*.7,bellyMat);
+      // Neck and head are distinct anatomical masses with a forward muzzle.
+      const neck=new T.Group();neck.position.set(0,.78,.42);root.add(neck);
+      ell(neck,"neck",0,.02,.04,bodyX*.58,.22,.28,coat);
+      const head=new T.Group();head.position.set(0,headY,headZ);root.add(head);parts.head=head;
+      const skull=ell(head,"headShape",0,0,0,headScale,headScale*.91,headScale*.9,coat);
+      if(isDog){
+        const muzzleLen=p.id==="dachshund"||p.id==="collie"||p.id==="border"?.34:.25;
+        ell(head,"muzzleBridge",0,-.075,.19,.13,.105,muzzleLen,coat);
+        ell(head,"muzzleL",-0.085,-.13,.31,.105,.085,.12,bellyMat);
+        ell(head,"muzzleR",0.085,-.13,.31,.105,.085,.12,bellyMat);
+        ell(head,"nose",0,-.06,.425,.07,.052,.045,noseMat);
+        ell(head,"lowerJaw",0,-.205,.24,.14,.055,.17,bellyMat);
+      }else if(isCat){
+        ell(head,"muzzleL",-.075,-.105,.19,.085,.065,.10,white);
+        ell(head,"muzzleR",.075,-.105,.19,.085,.065,.10,white);
+        ell(head,"nose",0,-.07,.285,.04,.03,.025,inner);
+        ell(head,"chin",0,-.17,.18,.09,.04,.07,white);
+        for(let side of [-1,1])for(let n=0;n<3;n++){
+          const whisk=new T.Mesh(new T.CylinderGeometry(.003,.003,.24,5),white);
+          whisk.position.set(side*.18,-.11,.20);whisk.rotation.z=side*(.25+n*.13);head.add(whisk);
+        }
+      }else if(isRabbit){
+        ell(head,"muzzle",0,-.12,.19,.11,.09,.12,bellyMat);
+        ell(head,"nose",0,-.08,.285,.035,.03,.025,inner);
+        ell(head,"cheekL",-.13,-.10,.12,.09,.08,.09,coat);
+        ell(head,"cheekR",.13,-.10,.12,.09,.08,.09,coat);
+      }else if(bird){
+        ell(head,"beak",0,-.07,.22,.075,.075,.16,mat("#e5a52e"));
+        ell(head,"cere",0,.01,.20,.06,.035,.025,mat("#d9b56d"));
+      }else if(fish){
+        ell(head,"mouth",0,-.10,.19,.06,.025,.04,noseMat);
+      }else{
+        ell(head,"muzzle",0,-.10,.18,.10,.08,.11,coat);
+        ell(head,"nose",0,-.07,.27,.035,.03,.025,noseMat);
       }
-      if(p.kind==="강아지"){
-        ball(h,"lowerJaw",0,-.2,.22,.17,.075,.16,coat);
-        [-1,1].forEach(side=>ball(h,"brow"+side,side*.14,.17,.29,.065,.018,.025,dark));
+      // Eyes are inset into the face, with iris and catchlight.
+      if(!fish){
+        for(let side of [-1,1]){
+          ell(head,"eyeWhite"+side,side*headScale*.48,.045,headScale*.72,.048,.052,.028,white);
+          ell(head,"eyeIris"+side,side*headScale*.48,.045,headScale*.82,.029,.035,.018,iris);
+          ell(head,"eyePupil"+side,side*headScale*.48,.045,headScale*.88,.014,.023,.01,dark);
+          ell(head,"eyeGlint"+side,side*headScale*.48-.009,.061,headScale*.90,.009,.01,.006,white);
+        }
+      }else{
+        ell(head,"eyeFish",.14,.04,.15,.055,.06,.04,white);
+        ell(head,"eyeFishPupil",.15,.04,.185,.026,.034,.02,dark);
       }
-      if(p.kind==="토끼"){
-        [-1,1].forEach(side=>{
-          const e=ball(h,side<0?"rabbitEarL":"rabbitEarR",side*.19,.48,-.015,.105,.38,.075,coat);e.rotation.z=-side*.12;
-          const ie=ball(h,"rabbitInner"+side,side*.19,.49,.052,.058,.29,.018,inner);ie.rotation.z=-side*.12;
-        });
-        [-1,1].forEach(side=>ball(g,"hindPaw"+side,side*.27,.18,-.48,.17,.12,.25,coat));
+      // Ears vary by breed and species.
+      function ear(name,x,y,z,sx,sy,sz,rot,innerEar=false){
+        const e=ell(head,name,x,y,z,sx,sy,sz,innerEar?inner:coat,rot);return e;
       }
-      if(["햄스터","기니피그"].includes(p.kind)){
-        ball(h,"cheekRoundL",-.23,-.11,.19,.15,.14,.14,detail("#ead0b3"));
-        ball(h,"cheekRoundR",.23,-.11,.19,.15,.14,.14,detail("#ead0b3"));
-        ball(h,"tinyNose",0,-.12,.405,.045,.035,.025,inner);
-        [-1,1].forEach(side=>ball(g,"frontPaw"+side,side*.22,.13,.4,.1,.07,.14,inner));
+      if(isCat){
+        ear("earL",-.16,.22,-.015,.09,.20,.065,-.22);ear("earR",.16,.22,-.015,.09,.20,.065,.22);
+        ear("earInL",-.16,.22,.043,.045,.13,.018,-.22,true);ear("earInR",.16,.22,.043,.045,.13,.018,.22,true);
+      }else if(isDog){
+        const floppy=["retriever","dachshund","poodle","corgi","bichon"].includes(p.id);
+        ear("earL",-.20,.10,-.015,floppy?.10:.075,floppy?.19:.13,.07,floppy?-.55:-.22);
+        ear("earR",.20,.10,-.015,floppy?.10:.075,floppy?.19:.13,.07,floppy?.55:.22);
+        if(floppy){ear("earInnerL",-.20,.10,.04,.06,.12,.02,-.55,true);ear("earInnerR",.20,.10,.04,.06,.12,.02,.55,true);}
+      }else if(isRabbit){
+        const earLen=p.id==="lop"?.29:.48;
+        const e1=ear("rabbitEarL",-.12,.36,-.015,.075,earLen,.06,-(p.id==="lop"?.7:.12));
+        const e2=ear("rabbitEarR",.12,.36,-.015,.075,earLen,.06,p.id==="lop"?.7:.12);
+        ear("rabbitInnerL",-.12,.36,.04,.04,earLen*.78,.018,-(p.id==="lop"?.7:.12),true);
+        ear("rabbitInnerR",.12,.36,.04,.04,earLen*.78,.018,p.id==="lop"?.7:.12,true);
+        parts.rabbitEarL=e1;parts.rabbitEarR=e2;
+      }else if(bird){
+        ell(head,"crest",0,.21,-.015,.06,.17,.06,coat);
+        for(let i=-1;i<=1;i++)ell(head,"crestFeather"+i,i*.045,.28,-.02,.025,.13,.03,coat,i*.18);
+      }else if(small){
+        ear("earL",-.16,.16,-.01,.09,.11,.06,-.2);ear("earR",.16,.16,-.01,.09,.11,.06,.2);
       }
-      if(p.category==="bird"){
-        for(let n=-2;n<=2;n++){const feather=ball(g,"tailFeather"+n,n*.075,.55,-.79,.055,.07,.28,coat);feather.rotation.z=n*.13;}
-        [-1,1].forEach(side=>{for(let n=0;n<3;n++){const f=ball(g,"wingFeather"+side+"_"+n,side*(.42+n*.035),.53-n*.08,-.015,.075,.18,.12,n===0?coat:detail("#e6d3a8"));f.rotation.z=side*.22;}});
-        ball(h,"cere",0,-.02,.39,.07,.045,.035,detail("#e9b65c"));
+      // Four separate articulated legs with species-appropriate length.
+      if(!bird&&!fish&&!reptile){
+        let legLength=isRabbit?.48:isCat?.48:isDog?.43:small?.28:.4;
+        if(p.id==="corgi"||p.id==="dachshund")legLength=.27;
+        if(p.id==="retriever"||p.id==="border"||p.id==="jindo")legLength=.52;
+        limb("legFL",-.23,.37,true,legLength);limb("legFR",.23,.37,true,legLength);
+        limb("legBL",-.24,-.42,false,legLength);limb("legBR",.24,-.42,false,legLength);
       }
-      if(p.category==="fish"){
-        ball(g,"finSideL",-.38,.53,.12,.18,.045,.2,detail("#f0a5a5"));
-        ball(g,"finSideR",.38,.53,.12,.18,.045,.2,detail("#f0a5a5"));
-        ball(g,"belly",0,.39,.28,.3,.16,.34,detail("#f6d8a5"));
-        ball(h,"fishEyeL",-.19,.07,.27,.055,.06,.04,white);ball(h,"fishEyeR",.19,.07,.27,.055,.06,.04,white);
+      if(isRabbit){
+        ell(root,"hindHaunchL",-.23,.48,-.38,.17,.20,.22,coat);ell(root,"hindHaunchR",.23,.48,-.38,.17,.20,.22,coat);
+        ell(root,"cottonTail",0,.58,-.66,.105,.11,.12,white);
       }
-      if(p.category==="reptile"||p.category==="amphibian"){
-        [-1,1].forEach(side=>[-1,1].forEach(front=>ball(g,"toe"+side+front,side*.34,.22,front*.39,.12,.075,.16,coat)));
-        if(/거북|turtle/i.test(String(p.species||p.kind))){
-          ball(g,"shell",0,.82,-.02,.48,.28,.58,detail("#55764a"));
-          ball(g,"shellPlate",0,.94,-.02,.34,.08,.43,detail("#8b9b5c"));
+      // Curved, species-specific tails with visible taper and articulation.
+      if(isCat||isDog){
+        const tailGroup=new T.Group();tailGroup.position.set(0,.68,-bodyZ*.82);root.add(tailGroup);parts.tail=tailGroup;
+        const curve=isCat
+          ?new T.CatmullRomCurve3([new T.Vector3(0,0,0),new T.Vector3(0,.10,-.18),new T.Vector3(0,.28,-.32),new T.Vector3(0,.43,-.42),new T.Vector3(0,.50,-.56)])
+          :new T.CatmullRomCurve3([new T.Vector3(0,0,0),new T.Vector3(0,.06,-.16),new T.Vector3(0,.15,-.31),new T.Vector3(0,.20,-.43)]);
+        const tube=new T.Mesh(new T.TubeGeometry(curve,18,isCat?.055:.075,10,false),coat);tailGroup.add(tube);
+        if(isDog&&["retriever","pomeranian","samoyed"].includes(p.id||""))ell(tailGroup,"tailPlume",0,.16,-.38,.11,.12,.22,coat);
+      }
+      if(bird){
+        for(let i=-2;i<=2;i++){const feather=ell(root,"tailFeather"+i,i*.055,.62,-.55,.045,.06,.34,coat,i*.1);}
+        for(let side of [-1,1]){
+          const wing=ell(root,side<0?"wingL":"wingR",side*.29,.68,-.01,.12,.24,.28,coat,side*.2);
+          parts[side<0?"wingL":"wingR"]=wing;
+          for(let n=0;n<3;n++)ell(root,"wingFeather"+side+"_"+n,side*(.35+n*.025),.60-n*.07,-.02,.065,.13,.13,coat,side*.25);
+        }
+        ell(root,"footL",-.09,.25,.12,.035,.10,.04,mat("#d28a32"));ell(root,"footR",.09,.25,.12,.035,.10,.04,mat("#d28a32"));
+      }
+      if(fish){
+        ell(root,"tail",0,.66,-.63,.055,.30,.27,coat);
+        ell(root,"finTop",0,.94,-.05,.055,.16,.38,coat);
+        ell(root,"finSideL",-.34,.61,.02,.17,.045,.20,coat);ell(root,"finSideR",.34,.61,.02,.17,.045,.20,coat);
+        ell(root,"belly",0,.48,.18,.27,.14,.34,bellyMat);
+      }
+      if(reptile){
+        ell(root,"shell",0,.79,-.02,.39,.23,.48,mat("#65794b"));
+        ell(root,"shellPlate",0,.91,-.02,.29,.07,.37,mat("#9b9b60"));
+        ell(root,"tail",0,.52,-.58,.10,.09,.34,coat);
+        for(let side of [-1,1])for(let front of [-1,1]){
+          ell(root,"reptileLeg"+side+front,side*.30,.34,front*.32,.09,.10,.17,coat,side*.25);
+          for(let toe=0;toe<3;toe++)ell(root,"reptileToe"+side+front+toe,side*(.32+toe*.025),.29,front*.32+(toe-1)*.07,.035,.035,.09,coat);
         }
       }
-      if(p.kind==="강아지"||p.kind==="고양이"||p.kind==="토끼"){
-        [-1,1].forEach(side=>ball(g,"paw"+side,side*.28,.12,.43,.13,.09,.17,coat));
+      // Fur texture: fine, short tapered strands follow the body surface; density is bounded for mobile GPUs.
+      const furKinds=["pomeranian","persian","ragdoll","bichon","chinchilla","guinea","retriever"];
+      const longFur=furKinds.includes(p.id)||/장모|풍성/.test(String(p.desc||""));
+      const strandCount=longFur?170:85;
+      const furGeo=new T.ConeGeometry(longFur?.012:.007,longFur?.075:.035,4);
+      const furMat=new T.MeshStandardMaterial({color:coatHex,roughness:1});
+      const seed=String(p.id||p.species||"pet").split("").reduce((n,c)=>n+c.charCodeAt(0),0);
+      for(let i=0;i<strandCount;i++){
+        const u=((i*37+seed*13)%strandCount)/strandCount;
+        const v=((i*61+seed*7)%strandCount)/strandCount;
+        const theta=Math.acos(2*u-1),phi=2*Math.PI*v;
+        const x=Math.sin(theta)*Math.cos(phi)*bodyX;
+        const y=.66+Math.cos(theta)*bodyY;
+        const z=Math.sin(theta)*Math.sin(phi)*bodyZ;
+        const tuft=new T.Mesh(furGeo,furMat);
+        tuft.position.set(x,y,z);
+        const normal=new T.Vector3(x/(bodyX*bodyX), (y-.66)/(bodyY*bodyY), z/(bodyZ*bodyZ)).normalize();
+        tuft.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),normal);
+        if(longFur)tuft.scale.set(1,1.35,1);
+        root.add(tuft);
       }
-      g.userData.parts=parts;return g;
+      // Breed markings and coat patches are placed as fitted patches, not a single flat color.
+      if(/삼색|트라이컬러|턱시도|&화이트|태비|스팟|블루멀/.test(colorName)){
+        const patchMat=mat(/삼색|트라이컬러/.test(colorName)?"#c78348":/턱시도|블랙/.test(colorName)?"#252321":"#f4eee2");
+        ell(root,"coatPatchBack",-.20,.78,-.08,.13,.09,.28,patchMat);
+        ell(root,"coatPatchChest",0,.63,.57,.16,.18,.07,patchMat);
+        if(/태비|스팟/.test(colorName))for(let i=0;i<6;i++)ell(root,"coatSpot"+i,Math.sin(i*2.4)*.25,.78+Math.cos(i*1.7)*.10,-.35+(i%3)*.25,.035,.025,.045,mat("#49382e"));
+      }
+      root.userData.parts=parts;return root;
     }
     const pet3DRenderers=new Map();
     let pet3DEnginePromise=null,pet3DObserver=null;
