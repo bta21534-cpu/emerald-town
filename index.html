@@ -8025,25 +8025,47 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       renderCasinoStage();
     }
 
-    function claimBankDailyInterest() {
+    async function claimBankDailyInterest() {
+      if (!currentUser) return;
+      // Normalize older/missing bank fields without replacing any existing balance.
+      if (!currentUser.bank || typeof currentUser.bank !== 'object' || Array.isArray(currentUser.bank)) {
+        currentUser.bank = { balance: 0, lastInterestTime: Date.now(), totalEarnedInterest: 0 };
+      }
       const bank = currentUser.bank;
-      if (!bank || bank.balance <= 0) {
+      bank.balance = Number.isFinite(Number(bank.balance)) ? Math.max(0, Math.floor(Number(bank.balance))) : 0;
+      bank.totalEarnedInterest = Number.isFinite(Number(bank.totalEarnedInterest)) ? Math.max(0, Math.floor(Number(bank.totalEarnedInterest))) : 0;
+      const now = Date.now();
+      const lastClaim = Number(bank.lastInterestTime);
+      if (bank.balance <= 0) {
         showToast('예금 잔액이 있어야 이자를 받을 수 있습니다.', 'amber');
         return;
       }
+      if (!Number.isFinite(lastClaim) || lastClaim <= 0) {
+        bank.lastInterestTime = now;
+        await saveCurrentUser();
+        renderCasinoStage();
+        showToast('이자 계산 기준 시간을 설정했습니다. 24시간 후 수령할 수 있습니다.', 'sky');
+        return;
+      }
       const msInDay = 24 * 60 * 60 * 1000;
-      const daysPassed = Math.floor((Date.now() - (bank.lastInterestTime || Date.now())) / msInDay);
+      const daysPassed = Math.floor(Math.max(0, now - lastClaim) / msInDay);
       if (daysPassed < 1) {
         showToast('아직 예금 후 24시간(1일)이 경과하지 않았습니다!', 'sky');
         return;
       }
       const interest = Math.floor(bank.balance * 0.10 * daysPassed);
+      if (interest <= 0) {
+        showToast('계산된 이자가 1골드 미만입니다.', 'amber');
+        return;
+      }
+      // Apply once, persist the updated bank record, then redraw the bank screen.
       bank.balance += interest;
-      bank.totalEarnedInterest = (bank.totalEarnedInterest || 0) + interest;
-      bank.lastInterestTime = Date.now();
-      saveCurrentUser();
-      showToast(`🎉 일 10% 예금 이자 ${formatKRW(interest)} (${daysPassed}일분) 지급 완료!`, 'emerald');
+      bank.totalEarnedInterest += interest;
+      bank.lastInterestTime = now;
+      allServerUsersMap[currentUser.nickname] = currentUser;
+      await saveCurrentUser();
       renderCasinoStage();
+      showToast(`🎉 일 10% 예금 이자 ${formatKRW(interest)} (${daysPassed}일분) 지급 완료! 예금 잔액에 반영되었습니다.`, 'emerald');
     }
 
 
