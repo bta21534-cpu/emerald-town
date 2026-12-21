@@ -9238,6 +9238,29 @@ const STUDENT_QUIZ_BANK=[
       if(cat==="fish")return '<svg class="pet-fallback-svg" viewBox="0 0 160 120" role="img" aria-label="'+kind+'"><defs><linearGradient id="'+gid+'" x2="0" y2="1"><stop stop-color="'+coat+'"/><stop offset="1" stop-color="#526b87"/></linearGradient></defs><ellipse cx="80" cy="105" rx="42" ry="5" fill="#64748b" opacity=".12"/><path class="pet-tail" d="M42 60Q20 29 12 60Q20 91 42 70Z" fill="'+coat+'"/><ellipse cx="83" cy="61" rx="47" ry="29" fill="url(#'+gid+')"/><path d="M75 34Q91 9 109 34M74 87Q94 110 111 87" fill="'+coat+'"/><circle cx="111" cy="54" r="5" fill="'+cream+'"/><circle cx="112" cy="54" r="2.5" fill="'+eye+'"/><path d="M119 66q8 4 13 0" fill="none" stroke="'+dark+'" stroke-width="2"/></svg>';
       if(cat==="reptile"||cat==="amphibian")return '<svg class="pet-fallback-svg" viewBox="0 0 160 120" role="img" aria-label="'+kind+'"><ellipse cx="80" cy="105" rx="44" ry="5" fill="#64748b" opacity=".12"/><ellipse cx="78" cy="69" rx="40" ry="23" fill="'+coat+'"/><circle cx="117" cy="61" r="17" fill="'+coat+'"/><path class="pet-reptile-legs" d="M48 78l-13 16m29-9-7 16m37-20 8 16m13-29 14 10" stroke="'+coat+'" stroke-width="9" stroke-linecap="round"/><path d="M42 51q36-39 72 0" fill="none" stroke="#5c7049" stroke-width="8"/><circle cx="123" cy="56" r="3" fill="'+eye+'"/></svg>';
       const isCat=kind==="고양이",isDog=kind==="강아지",isRabbit=kind==="토끼",isSmall=["햄스터","기니피그","친칠라","고슴도치","페럿"].includes(kind);
+      // Breed-specific side silhouettes are also used when mobile WebGL is unavailable.
+      if(p?.id==="poodle"||p?.id==="maltese"){
+        const poodle=p.id==="poodle",id=gid+"-breed",leg= poodle?coat:"#f4f0e8";
+        const body=poodle
+          ? '<path d="M37 57 Q43 43 62 42 Q82 39 100 47 Q108 51 112 61 Q111 73 99 78 Q76 82 52 76 Q39 72 37 57Z" fill="url(#'+id+')"/>'
+          : '<path d="M35 57 Q43 45 62 45 Q84 42 102 50 Q111 55 113 65 Q109 77 93 79 Q66 82 47 75 Q36 69 35 57Z" fill="url(#'+id+')"/>';
+        const curls=poodle?Array.from({length:23},(_,i)=>{const x=45+(i%8)*8+(Math.floor(i/8)%2)*3,y=48+Math.floor(i/8)*8;return '<path d="M'+x+' '+y+'q-4 -5 -1 -7q5 -2 5 3" fill="none" stroke="'+(p.color==="블랙"?"#55504c":"#f3dfca")+'" stroke-opacity=".45" stroke-width="1.8" stroke-linecap="round"/>';}).join(""):"";
+        const coatFall=poodle
+          ? '<path d="M48 68Q42 80 46 91L53 94 57 79 62 94 69 94 69 78 78 94 85 94 84 77 94 91 101 89 98 73Z" fill="url(#'+id+')"/>'
+          : '<path d="M42 67Q38 82 43 94L51 97 55 78 62 98 70 98 72 78 80 98 88 97 89 78 98 96 106 92 103 71Z" fill="url(#'+id+')"/>';
+        const legs=poodle
+          ? '<path d="M49 70Q47 82 48 99L52 101 56 99 56 78M64 73Q62 85 63 99L67 101 71 99 70 77M87 73Q85 86 86 99L90 101 94 99 93 76M99 69Q98 83 100 99L104 101 108 99 106 73" fill="none" stroke="'+coat+'" stroke-width="5.2" stroke-linecap="round"/><path d="M46 101h9m7 0h10m14 0h10m5 0h9" stroke="'+dark+'" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>'
+          : '<path d="M47 70Q45 84 46 99L50 102 54 100 54 78M63 74Q61 87 62 100L66 102 70 100 69 78M88 74Q86 87 87 100L91 102 95 100 94 78M101 70Q100 85 102 99L106 102 110 100 108 76" fill="none" stroke="'+coat+'" stroke-width="4.6" stroke-linecap="round"/><path d="M43 100h11m8 0h10m14 0h10m7 0h10" stroke="'+dark+'" stroke-opacity=".35" stroke-width="1.4" stroke-linecap="round"/>';
+        const head=poodle
+          ? '<path d="M91 44Q88 32 97 26Q109 18 119 27Q127 35 122 48Q117 59 104 58Q94 56 91 44Z" fill="url(#'+id+')"/><path d="M94 31Q82 25 83 39Q84 52 97 52Q104 44 94 31Z" fill="url(#'+id+')"/><path d="M105 49Q118 47 125 53Q121 62 108 62Q99 59 105 49Z" fill="'+(p.color==="BLACK"?"#30251f":"#eee4d8")+'"/>'
+          : '<path d="M91 45Q89 31 100 25Q114 19 124 31Q130 42 121 53Q112 62 100 56Q93 53 91 45Z" fill="url(#'+id+')"/><path d="M95 33Q83 26 84 42Q86 55 98 55Q104 46 95 33Z" fill="url(#'+id+')"/><path d="M105 49Q119 48 127 55Q121 64 108 62Q100 59 105 49Z" fill="#f8f4ec"/>';
+        const tail=poodle
+          ? '<path d="M39 56Q25 52 23 39Q23 31 29 29Q35 29 35 37Q35 45 47 46" fill="none" stroke="'+coat+'" stroke-width="7" stroke-linecap="round"/><circle cx="28" cy="30" r="5" fill="'+coat+'"/>'
+          : '<path d="M39 59Q24 55 22 43Q21 37 26 34Q31 34 32 42Q34 49 45 49" fill="none" stroke="'+coat+'" stroke-width="5" stroke-linecap="round"/>';
+        const face='<circle cx="115" cy="39" r="2.2" fill="'+eye+'"/><ellipse cx="124" cy="54" rx="3.2" ry="2.4" fill="'+dark+'"/><path d="M118 57q4 4 8 0" fill="none" stroke="'+dark+'" stroke-width="1.2" stroke-linecap="round"/>';
+        const detail=poodle?curls:'<path d="M42 52Q56 48 72 52M43 58Q60 55 77 59M49 65Q65 63 80 66M53 72Q68 71 83 73" fill="none" stroke="#ffffff" stroke-opacity=".58" stroke-width="1.4"/>';
+        return '<svg class="pet-fallback-svg" viewBox="0 0 160 120" role="img" aria-label="'+kind+'"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="'+coat+'"/><stop offset=".7" stop-color="'+coat+'"/><stop offset="1" stop-color="'+(poodle?"#4a4038":"#c9c3b9")+'"/></linearGradient></defs><ellipse cx="79" cy="105" rx="49" ry="4" fill="#64748b" opacity=".13"/>'+tail+legs+body+coatFall+detail+head+face+'</svg>';
+      }
       const ears=isRabbit?'<path d="M83 42Q63 -3 57 17Q54 38 75 54Z" fill="'+coat+'" stroke="#77685a" stroke-width="2"/><path d="M89 42Q94 -5 108 16Q111 38 96 54Z" fill="'+coat+'" stroke="#77685a" stroke-width="2"/><path d="M78 42Q65 12 64 22L80 51M94 43Q99 12 103 22L93 51" fill="'+pink+'"/>':isCat?'<path d="M89 43L86 14Q87 7 95 15L109 38Z M119 39L132 12Q138 8 139 20L137 47Z" fill="'+coat+'" stroke="#77685a" stroke-width="2"/><path d="M94 34l-1-14 8 13m27 0 9-15-3 19" fill="'+pink+'"/>':isDog?'<path d="M88 34Q61 20 63 55Q70 69 91 53Z M119 36Q143 17 147 50Q141 69 121 54Z" fill="'+coat+'" stroke="#77685a" stroke-width="2"/>':'<path d="M87 40Q70 17 61 34Q58 53 80 57Z M119 40Q133 18 144 34Q146 53 126 57Z" fill="'+coat+'" stroke="#77685a" stroke-width="2"/>';
       const tail=isCat?'<path class="pet-tail" d="M47 78Q22 65 30 42Q36 28 44 38" fill="none" stroke="'+coat+'" stroke-width="7" stroke-linecap="round"/>':isDog?'<path class="pet-tail" d="M48 77Q27 68 29 51" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/>':'<ellipse class="pet-tail" cx="42" cy="82" rx="11" ry="9" fill="'+coat+'"/>';
       return '<svg class="pet-fallback-svg" viewBox="0 0 160 120" role="img" aria-label="'+kind+'"><defs><linearGradient id="'+gid+'" x2="0" y2="1"><stop stop-color="'+coat+'"/><stop offset=".72" stop-color="'+coat+'"/><stop offset="1" stop-color="#54483e"/></linearGradient><radialGradient id="'+shineId+'"><stop stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="81" cy="107" rx="48" ry="6" fill="#64748b" opacity=".15"/>'+tail+'<path d="'+(isSmall?'M51 80Q53 55 81 54Q115 51 131 75Q137 100 111 107Q70 114 53 96Z':isRabbit?'M43 84Q50 57 82 59Q115 56 139 77Q151 99 125 108Q80 119 49 102Z':isCat?'M43 83Q57 61 89 64Q123 63 137 82Q139 99 113 106Q69 111 47 98Z':'M43 82Q51 57 88 60Q123 57 143 77Q151 99 125 108Q73 116 48 99Z')+'" fill="url(#'+gid+')"/>'+marks+'<path class="pet-leg pet-leg-a" d="M60 91Q58 105 62 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><path class="pet-leg pet-leg-b" d="M75 93Q73 104 77 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><path class="pet-leg pet-leg-c" d="M101 91Q103 104 106 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><path class="pet-leg pet-leg-d" d="M115 89Q121 101 119 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><ellipse cx="104" cy="53" rx="'+(isSmall?18:isCat?20:23)+'" ry="'+(isSmall?18:20)+'" fill="url(#'+gid+')"/>'+ears+'<ellipse cx="108" cy="61" rx="'+(isDog?13:isCat?9:11)+'" ry="'+(isDog?8:7)+'" fill="'+(isDog?cream:coat)+'"/><circle cx="99" cy="49" r="3" fill="'+eye+'"/><circle cx="116" cy="49" r="3" fill="'+eye+'"/><ellipse cx="108" cy="60" rx="4" ry="3" fill="'+dark+'"/><path d="M108 63q-4 5-8 1m8-1q4 5 8 1" fill="none" stroke="'+dark+'" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="94" cy="41" rx="12" ry="7" fill="url(#'+shineId+')"/></svg>';
@@ -9267,7 +9290,7 @@ const STUDENT_QUIZ_BANK=[
       }
       function limb(name,x,z,front=true,legLen=.43,pawLen=.13){
         const fineLeg=["poodle","maltese"].includes(p.id),bone=fineLeg?.78:1;
-        const pivot=new T.Group();pivot.name=name;pivot.position.set(x,front?.58:.56,z);root.add(pivot);
+        const pivot=new T.Group();pivot.name=name;pivot.position.set(x,isDog?.47:(front?.58:.56),z);root.add(pivot);
         ell(pivot,name+"Joint",0,0,0,.095*bone,.105*bone,.095*bone,coat);
         capsule(pivot,name+"Upper",0,-legLen*.27,0,.075*bone,.052*bone,legLen*.58,coat);
         const knee=new T.Group();knee.position.set(0,-legLen*.56,.012);pivot.add(knee);
@@ -9390,8 +9413,8 @@ const STUDENT_QUIZ_BANK=[
         let legLength=isRabbit?.48:isCat?.48:isDog?.43:small?.28:.4;
         if(p.id==="corgi"||p.id==="dachshund")legLength=.27;
         if(p.id==="retriever"||p.id==="border"||p.id==="jindo")legLength=.52;
-        if(p.id==="poodle")legLength=.61;
-        if(p.id==="maltese")legLength=.56;
+        if(p.id==="poodle")legLength=.72;
+        if(p.id==="maltese")legLength=.65;
         limb("legFL",-.23,.37,true,legLength);limb("legFR",.23,.37,true,legLength);
         limb("legBL",-.24,-.42,false,legLength);limb("legBR",.24,-.42,false,legLength);
       }
