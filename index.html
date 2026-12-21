@@ -249,12 +249,15 @@
     .pet-stage.activity-walk .pet-fallback-svg .pet-leg-d,.pet-stage.activity-play .pet-fallback-svg .pet-leg-d{animation:petSvgLegA .34s ease-in-out infinite alternate}
     .pet-stage.activity-walk .pet-fallback-svg .pet-tail,.pet-stage.activity-play .pet-fallback-svg .pet-tail{animation:petSvgTail .28s ease-in-out infinite alternate}
     .pet-stage.activity-play .pet-fallback-svg{animation:petSvgHop .58s ease-in-out infinite}
+    .pet-stage.activity-groom .pet-fallback-svg{animation:petSvgGroomPulse .65s ease-in-out infinite alternate}
+    .pet-stage[role=button]{cursor:pointer;touch-action:manipulation}
     .pet-stage.activity-sit .pet-fallback-svg,.pet-stage.activity-lie .pet-fallback-svg{animation:petSvgBreathe 3.5s ease-in-out infinite}
     @keyframes petSvgBreathe{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-1px) scaleY(1.018)}}
     @keyframes petSvgLegA{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
     @keyframes petSvgLegB{from{transform:rotate(13deg)}to{transform:rotate(-13deg)}}
     @keyframes petSvgTail{from{transform:rotate(-13deg)}to{transform:rotate(18deg)}}
     @keyframes petSvgHop{0%,100%{transform:translateY(0)}45%{transform:translateY(-7px)}}
+    @keyframes petSvgGroomPulse{from{transform:rotate(-2deg) translateY(0)}to{transform:rotate(2deg) translateY(-2px)}}
     .pet-stage.pet-3d-ready .pet-animal{opacity:0}
     .pet-stage.activity-idle .pet-animal{animation:petBreathing 3.2s ease-in-out infinite}
     .pet-stage.activity-walk .pet-animal{animation:petFourLegWalk .48s ease-in-out infinite alternate}
