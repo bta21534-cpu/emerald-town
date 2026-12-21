@@ -9275,31 +9275,28 @@ const STUDENT_QUIZ_BANK=[
         parts[name]=pivot;parts[name+"Knee"]=knee;
         if(isDog||isCat)for(let toe=0;toe<3;toe++)ell(knee,name+"Toe"+toe,(toe-1)*.045,-legLen*.56,.15,.027,.025,.045,coat);
       }
-      // Species-specific torso proportions: elongated, deep-chested bodies rather than round balls.
-      let bodyX=.34,bodyY=.25,bodyZ=.67,headScale=.23,headZ=.65,headY=.98;
-      if(isCat){bodyX=.31;bodyY=.25;bodyZ=.69;headScale=.22;headZ=.66;headY=1.02;}
-      if(isDog){bodyX=.34;bodyY=.29;bodyZ=.66;headScale=.25;headZ=.66;headY=1.00;}
-      if(p.id==="corgi"||p.id==="dachshund"){bodyX=.33;bodyY=.24;bodyZ=.82;headZ=.78;headY=.94;}
-      if(p.id==="retriever"||p.id==="border"||p.id==="jindo"){bodyX=.37;bodyY=.31;bodyZ=.73;headScale=.25;headY=1.04;}
-      if(isRabbit){bodyX=.31;bodyY=.27;bodyZ=.59;headScale=.19;headZ=.58;headY=.95;}
-      if(small){bodyX=.28;bodyY=.24;bodyZ=.43;headScale=.19;headZ=.42;headY=.88;}
-      if(bird){bodyX=.25;bodyY=.34;bodyZ=.35;headScale=.19;headZ=.34;headY=1.02;}
-      if(fish){bodyX=.39;bodyY=.28;bodyZ=.59;headScale=.16;headZ=.52;headY=.91;}
-      if(reptile){bodyX=.34;bodyY=.18;bodyZ=.56;headScale=.17;headZ=.56;headY=.76;}
+      // Species-specific skeletal proportions: chest, waist and pelvis have separate widths/heights.
+      let bodyX=.32,bodyY=.235,bodyZ=.68,headScale=.23,headZ=.65,headY=.98;
+      let bodyProfile=[[-1,.10,.16],[-.90,.48,.56],[-.70,.78,.84],[-.46,.82,.88],[-.18,.68,.72],[.12,.70,.76],[.40,.84,.94],[.66,.88,1],[.86,.60,.72],[1,.10,.16]];
+      if(isCat){bodyX=.285;bodyY=.205;bodyZ=.73;headScale=.22;headZ=.66;headY=1.02;bodyProfile=[[-1,.08,.12],[-.88,.48,.58],[-.66,.76,.82],[-.42,.70,.76],[-.12,.59,.65],[.18,.66,.74],[.46,.78,.91],[.70,.78,.94],[.90,.48,.60],[1,.08,.12]];}
+      if(isDog){bodyX=.33;bodyY=.245;bodyZ=.69;headScale=.25;headZ=.66;headY=1.00;}
+      if(p.id==="corgi"||p.id==="dachshund"){bodyX=.31;bodyY=.19;bodyZ=.84;headZ=.78;headY=.94;bodyProfile=[[-1,.08,.12],[-.9,.52,.52],[-.68,.78,.72],[-.42,.76,.72],[-.12,.65,.62],[.18,.69,.68],[.46,.82,.82],[.70,.84,.88],[.9,.54,.62],[1,.08,.12]];}
+      if(p.id==="retriever"||p.id==="border"||p.id==="jindo"){bodyX=.36;bodyY=.27;bodyZ=.74;headScale=.25;headY=1.04;bodyProfile=[[-1,.08,.12],[-.9,.54,.62],[-.68,.84,.90],[-.42,.82,.84],[-.12,.70,.72],[.18,.76,.82],[.46,.90,1],[.70,.94,1],[.9,.60,.72],[1,.08,.12]];}
+      if(isRabbit){bodyX=.30;bodyY=.23;bodyZ=.62;headScale=.19;headZ=.58;headY=.95;bodyProfile=[[-1,.08,.12],[-.9,.68,.78],[-.70,1,1],[-.46,.94,.92],[-.18,.66,.68],[.12,.62,.66],[.4,.70,.78],[.68,.72,.82],[.9,.48,.60],[1,.08,.12]];}
+      if(small){bodyX=.245;bodyY=.195;bodyZ=.42;headScale=.19;headZ=.42;headY=.88;bodyProfile=[[-1,.08,.12],[-.88,.48,.54],[-.66,.78,.82],[-.4,.82,.86],[-.12,.70,.74],[.18,.72,.78],[.46,.82,.88],[.72,.76,.82],[.9,.48,.56],[1,.08,.12]];}
+      if(bird){bodyX=.235;bodyY=.30;bodyZ=.36;headScale=.19;headZ=.34;headY=1.02;bodyProfile=[[-1,.06,.10],[-.82,.42,.55],[-.58,.72,.88],[-.25,.90,1],[.10,.92,1],[.44,.78,.92],[.72,.54,.72],[.92,.25,.42],[1,.05,.08]];}
+      if(fish){bodyX=.35;bodyY=.22;bodyZ=.62;headScale=.16;headZ=.52;headY=.91;bodyProfile=[[-1,.04,.05],[-.82,.34,.38],[-.58,.70,.70],[-.25,.94,.88],[.08,1,.94],[.38,.86,.82],[.68,.58,.62],[.9,.25,.32],[1,.03,.04]];}
+      if(reptile){bodyX=.32;bodyY=.13;bodyZ=.62;headScale=.17;headZ=.56;headY=.76;bodyProfile=[[-1,.04,.06],[-.86,.34,.32],[-.62,.68,.58],[-.3,.88,.70],[.08,.92,.72],[.42,.78,.64],[.72,.48,.48],[.92,.20,.25],[1,.03,.04]];}
       const torso=new T.Group();torso.name="torso";root.add(torso);
-      // Anatomical torso: tapered longitudinal profile instead of a single round ellipsoid.
+      // Build a real longitudinal body silhouette: every station has its own width and belly depth.
+      // This avoids a single ellipsoid/sphere silhouette and preserves species-specific anatomy.
       function organicTorso(parent,name,cx,cy,cz,rx,ry,rz,material){
-        // Fuller, softly squared barrel-shaped anatomy with a defined chest, waist and rump.
-        const profile=[[-1,.18],[-.92,.58],[-.78,.82],[-.56,.94],[-.30,.98],[0,.94],[.28,.98],[.54,1],[.74,.91],[.90,.70],[1,.24]];
-        const radial=28,vertices=[],indices=[];
-        profile.forEach(([z,r])=>{
+        const profile=bodyProfile,radial=32,vertices=[],indices=[];
+        profile.forEach(([z,width,height])=>{
           for(let j=0;j<radial;j++){
             const a=(j/radial)*Math.PI*2;
-            const shoulderBoost=z>.28?1.035:1;
-            const cs=Math.cos(a),sn=Math.sin(a),shape=.78;
-            const sx=Math.sign(cs)*Math.pow(Math.abs(cs),shape);
-            const sy=Math.sign(sn)*Math.pow(Math.abs(sn),shape);
-            vertices.push(cx+sx*rx*r*shoulderBoost,cy+sy*ry*r,cz+z*rz);
+            const cs=Math.cos(a),sn=Math.sin(a);
+            vertices.push(cx+cs*rx*width,cy+sn*ry*height,cz+z*rz);
           }
         });
         for(let ring=0;ring<profile.length-1;ring++)for(let j=0;j<radial;j++){
@@ -9310,9 +9307,6 @@ const STUDENT_QUIZ_BANK=[
         const mesh=new T.Mesh(geo,material);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);parts[name]=mesh;return mesh;
       }
       organicTorso(torso,"body",0,.66,0,bodyX,bodyY,bodyZ,coat);
-      ell(torso,"chest",0,.64,.40,bodyX*.72,bodyY*.82,.19,coat);
-      // Subtle underside shading follows the torso without creating a second oval body.
-      ell(torso,"belly",0,.475,.015,bodyX*.48,.035,bodyZ*.48,bellyMat);
       // Neck and head are distinct anatomical masses with a forward muzzle.
       const neck=new T.Group();neck.position.set(0,.78,.42);root.add(neck);
       ell(neck,"neck",0,.02,.04,bodyX*.58,.22,.28,coat);
@@ -9433,22 +9427,24 @@ const STUDENT_QUIZ_BANK=[
       // Fur texture: fine, short tapered strands follow the body surface; density is bounded for mobile GPUs.
       const furKinds=["pomeranian","persian","ragdoll","bichon","chinchilla","guinea","retriever"];
       const longFur=furKinds.includes(p.id)||/장모|풍성/.test(String(p.desc||""));
-      const strandCount=longFur?170:85;
-      const furGeo=new T.ConeGeometry(longFur?.012:.007,longFur?.075:.035,4);
+      const furEnabled=!bird&&!fish&&!reptile;
+      const strandCount=furEnabled?(longFur?110:48):0;
+      const furGeo=new T.ConeGeometry(longFur?.010:.006,longFur?.055:.026,4);
       const furMat=new T.MeshStandardMaterial({color:coatHex,roughness:1});
       const seed=String(p.id||p.species||"pet").split("").reduce((n,c)=>n+c.charCodeAt(0),0);
       for(let i=0;i<strandCount;i++){
         const u=((i*37+seed*13)%strandCount)/strandCount;
         const v=((i*61+seed*7)%strandCount)/strandCount;
-        const theta=Math.acos(2*u-1),phi=2*Math.PI*v;
-        const x=Math.sin(theta)*Math.cos(phi)*bodyX;
-        const y=.66+Math.cos(theta)*bodyY;
-        const z=Math.sin(theta)*Math.sin(phi)*bodyZ;
+        const scaled=u*(bodyProfile.length-1),row=Math.min(bodyProfile.length-2,Math.floor(scaled)),mix=scaled-row;
+        const a=bodyProfile[row],b=bodyProfile[row+1],z=a[0]+(b[0]-a[0])*mix;
+        const width=a[1]+(b[1]-a[1])*mix,height=a[2]+(b[2]-a[2])*mix,phi=2*Math.PI*v;
+        const nx=Math.cos(phi),ny=Math.sin(phi);
+        const x=nx*bodyX*width,y=.66+ny*bodyY*height,worldZ=z*bodyZ;
         const tuft=new T.Mesh(furGeo,furMat);
-        tuft.position.set(x,y,z);
-        const normal=new T.Vector3(x/(bodyX*bodyX), (y-.66)/(bodyY*bodyY), z/(bodyZ*bodyZ)).normalize();
+        tuft.position.set(x,y,worldZ);
+        const normal=new T.Vector3(nx/Math.max(.001,bodyX*width),ny/Math.max(.001,bodyY*height),0).normalize();
         tuft.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),normal);
-        if(longFur)tuft.scale.set(1,1.35,1);
+        if(longFur)tuft.scale.set(1,1.25,1);
         root.add(tuft);
       }
       // Breed markings and coat patches are placed as fitted patches, not a single flat color.
