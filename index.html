@@ -9280,173 +9280,176 @@ const STUDENT_QUIZ_BANK=[
       g.userData.parts=parts;return g;
     }
     const pet3DRenderers=new Map();
+    let pet3DEnginePromise=null,pet3DObserver=null;
+    function loadPet3DEngine(){
+      if(window.THREE)return Promise.resolve(window.THREE);
+      if(pet3DEnginePromise)return pet3DEnginePromise;
+      pet3DEnginePromise=(async()=>{
+        const sources=[
+          "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js",
+          "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js",
+          "https://unpkg.com/three@0.160.0/build/three.min.js"
+        ];
+        for(const src of sources){
+          try{
+            await new Promise((resolve,reject)=>{
+              const script=document.createElement("script");
+              script.src=src;script.async=true;script.crossOrigin="anonymous";
+              script.onload=()=>window.THREE?resolve():reject(new Error("Three.js global missing"));
+              script.onerror=()=>reject(new Error("Three.js CDN unavailable"));
+              document.head.appendChild(script);
+            });
+            if(window.THREE)return window.THREE;
+          }catch(e){console.warn("Pet 3D engine source failed:",src,e);}
+        }
+        throw new Error("3D 엔진을 불러오지 못했습니다.");
+      })().catch(e=>{pet3DEnginePromise=null;throw e;});
+      return pet3DEnginePromise;
+    }
+    function petDataForCanvas(c){
+      if(c.dataset.petPreview){
+        const species=PET_SPECIES.find(x=>x.id===c.dataset.petPreview);
+        return species?{...species,color:c.dataset.petColor||species.colors?.[0]||"기본",activity:species.category==="fish"?"swim":species.category==="bird"?"idle":"sit"}:null;
+      }
+      return currentUser&&currentUser.pets&&currentUser.pets[Number(c.dataset.petIndex)];
+    }
+    function disposePet3DCanvas(c,restoreFallback=true){
+      const entry=pet3DRenderers.get(c);
+      if(entry){
+        try{entry.renderer.setAnimationLoop(null);entry.observer?.disconnect();entry.renderer.dispose();entry.renderer.forceContextLoss?.();}catch(e){}
+        pet3DRenderers.delete(c);
+      }
+      c.dataset.ready="";c.dataset.rendered="";c.dataset.firstFrame="";
+      c.hidden=true;c.parentElement?.classList.remove("pet-3d-ready");
+      const fallback=c.parentElement?.querySelector(".pet-animal");
+      if(restoreFallback&&fallback){fallback.hidden=false;fallback.style.opacity="1";}
+    }
     function disposePet3DStages(){
-      pet3DRenderers.forEach(x=>{try{x.renderer.setAnimationLoop(null);if(x.observer)x.observer.disconnect();x.renderer.dispose();}catch(e){}});
+      pet3DRenderers.forEach((entry,c)=>disposePet3DCanvas(c,false));
       pet3DRenderers.clear();
     }
     function mountPet3D(canvas,p){
-      if(!window.THREE||!canvas)return;
+      if(!window.THREE||!canvas||pet3DRenderers.has(canvas))return;
+      let renderer=null;
       try{
         const T=window.THREE;
-        const lowPower=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
-        const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:!lowPower,powerPreference:"low-power"});
-        renderer.outputColorSpace=T.SRGBColorSpace;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?1:1.5));
+        const mobile=window.matchMedia("(max-width: 760px), (pointer: coarse)").matches;
+        const lowPower=mobile||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
+        const gl=canvas.getContext("webgl2",{alpha:true,antialias:!lowPower,powerPreference:"low-power",failIfMajorPerformanceCaveat:false})
+          ||canvas.getContext("webgl",{alpha:true,antialias:!lowPower,powerPreference:"low-power",failIfMajorPerformanceCaveat:false})
+          ||canvas.getContext("experimental-webgl",{alpha:true,antialias:false,powerPreference:"low-power"});
+        if(!gl)throw new Error("WebGL context unavailable");
+        renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:!lowPower,powerPreference:"low-power",failIfMajorPerformanceCaveat:false,preserveDrawingBuffer:false});
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?1:1.35));
+        if("outputColorSpace" in renderer&&T.SRGBColorSpace)renderer.outputColorSpace=T.SRGBColorSpace;
         const scene=new T.Scene();
         const camera=new T.PerspectiveCamera(34,1,.1,30);
         camera.position.set(0,1.65,4.6);camera.lookAt(0,.58,0);
         scene.add(new T.HemisphereLight(0xffffff,0x8aa69a,2));
-        const light=new T.DirectionalLight(0xffffff,2);light.position.set(-3,5,4);scene.add(light);
-        const model=buildPet3DModel(p);if(!model){renderer.dispose();return;}scene.add(model);
-        const floor=new T.Mesh(new T.CircleGeometry(1.05,32),new T.MeshBasicMaterial({color:0x94a3b8,transparent:true,opacity:.13}));
+        const light=new T.DirectionalLight(0xffffff,1.7);light.position.set(-3,5,4);scene.add(light);
+        const model=buildPet3DModel(p);if(!model)throw new Error("Pet model creation failed");scene.add(model);
+        const floor=new T.Mesh(new T.CircleGeometry(1.05,24),new T.MeshBasicMaterial({color:0x94a3b8,transparent:true,opacity:.13}));
         floor.rotation.x=-Math.PI/2;floor.position.y=.025;floor.scale.set(1.2,.55,1);scene.add(floor);
         const parts=model.userData.parts;
         function resize(){
-          const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
+          const rect=canvas.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
           renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
         }
         resize();
         const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(resize):null;
-        if(observer)observer.observe(canvas);
+        observer?.observe(canvas);
+        const entry={renderer,observer,scene,model,camera};
+        pet3DRenderers.set(canvas,entry);
+        canvas.hidden=false;canvas.dataset.ready="1";canvas.dataset.rendered="1";
+        const fallback=canvas.parentElement?.querySelector(".pet-animal");
+        if(fallback){fallback.hidden=false;fallback.style.opacity="1";}
         renderer.setAnimationLoop(now=>{
           if(document.hidden)return;
-          const t=now*.001,activity=p.activity||"idle";
-          const moving=activity==="walk"||activity==="play";
+          const t=now*.001,activity=p.activity||"idle",moving=activity==="walk"||activity==="play";
           model.rotation.set(0,0,0);
           model.position.y=.025+(moving?Math.abs(Math.sin(t*10))*.055:Math.sin(t*2)*.012);
           model.position.z=moving?Math.sin(t*2.2)*.035:0;
           ["legFL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=moving?Math.sin(t*11)*.62:0;});
           ["legFR","legBL"].forEach(k=>{if(parts[k])parts[k].rotation.x=moving?-Math.sin(t*11)*.62:0;});
-          if(activity==="sit"){
-            if(parts.legFL)parts.legFL.rotation.x=-.7;
-            if(parts.legFR)parts.legFR.rotation.x=-.7;
-            if(parts.legBL)parts.legBL.rotation.x=.45;
-            if(parts.legBR)parts.legBR.rotation.x=.45;
-            model.rotation.x=-.08;
-          }
-          if(activity==="lie"){
-            model.rotation.z=.24;
-            ["legFL","legFR"].forEach(k=>{if(parts[k])parts[k].rotation.x=-.95;});
-            ["legBL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=.65;});
-            model.position.y=.015+Math.sin(t*2)*.009;
-          }
+          if(activity==="sit"){if(parts.legFL)parts.legFL.rotation.x=-.7;if(parts.legFR)parts.legFR.rotation.x=-.7;if(parts.legBL)parts.legBL.rotation.x=.45;if(parts.legBR)parts.legBR.rotation.x=.45;model.rotation.x=-.08;}
+          if(activity==="lie"){model.rotation.z=.24;["legFL","legFR"].forEach(k=>{if(parts[k])parts[k].rotation.x=-.95;});["legBL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=.65;});model.position.y=.015+Math.sin(t*2)*.009;}
           if(["drink","eat","sniff"].includes(activity))parts.head.rotation.x=.22+Math.sin(t*7)*.07;
           else if(activity==="explore")parts.head.rotation.x=Math.sin(t*2.1)*.08;
           else parts.head.rotation.x=activity==="sit"?-.06:0;
           parts.head.rotation.y=activity==="explore"?Math.sin(t*1.5)*.22:0;
           parts.head.rotation.z=activity==="groom"?Math.sin(t*4.5)*.16:0;
-          if(p.kind==="토끼"&&(activity==="play"||activity==="walk")){
-            model.rotation.x=Math.sin(t*11)*.09;
-            ["legBL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=Math.sin(t*11)*.85;});
-            ["legFL","legFR"].forEach(k=>{if(parts[k])parts[k].rotation.x=-Math.sin(t*11)*.38;});
-          }
-          if(p.kind==="고양이"&&activity==="play"){
-            model.position.y=.015+Math.abs(Math.sin(t*7))*.075;
-            model.rotation.x=-.12+Math.sin(t*7)*.06;
-            ["legFL","legFR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.x=-.55+Math.sin(t*7+i)*.18;});
-          }
+          if(p.kind==="토끼"&&(activity==="play"||activity==="walk")){model.rotation.x=Math.sin(t*11)*.09;["legBL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=Math.sin(t*11)*.85;});["legFL","legFR"].forEach(k=>{if(parts[k])parts[k].rotation.x=-Math.sin(t*11)*.38;});}
+          if(p.kind==="고양이"&&activity==="play"){model.position.y=.015+Math.abs(Math.sin(t*7))*.075;model.rotation.x=-.12+Math.sin(t*7)*.06;["legFL","legFR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.x=-.55+Math.sin(t*7+i)*.18;});}
           if(p.kind==="강아지"&&moving)model.rotation.x=Math.sin(t*11)*.045;
-          if(["햄스터","기니피그","친칠라","고슴도치","다람쥐","페럿"].includes(p.kind)&&activity==="burrow"){
-            model.position.y=.005+Math.abs(Math.sin(t*9))*.018;
-            parts.head.rotation.x=.32+Math.sin(t*9)*.12;
-            ["legFL","legFR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.x=Math.sin(t*12+i)*.55;});
-          }
+          if(["햄스터","기니피그","친칠라","고슴도치","다람쥐","페럿"].includes(p.kind)&&activity==="burrow"){model.position.y=.005+Math.abs(Math.sin(t*9))*.018;parts.head.rotation.x=.32+Math.sin(t*9)*.12;["legFL","legFR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.x=Math.sin(t*12+i)*.55;});}
           if(p.category==="bird"&&activity==="peck")parts.head.rotation.x=.25+Math.abs(Math.sin(t*8))*.2;
-          if(p.category==="reptile"||p.category==="amphibian"){
-            model.position.x=Math.sin(t*1.2)*.018;
-            if(parts.tail)parts.tail.rotation.y=Math.sin(t*2.2)*.12;
-          }
-          if(parts.tail){
-            const wag=activity==="tail"||activity==="play"||activity==="idle"&&p.kind==="강아지";
-            parts.tail.rotation.y=wag?Math.sin(t*(activity==="idle"?3.2:13))*.48:Math.sin(t*1.4)*.08;
-            parts.tail.rotation.x=activity==="tail"?Math.sin(t*13)*.28:0;
-          }
-          if(p.kind==="토끼"){
-            [-1,1].forEach(side=>{const ear=parts[side<0?"rabbitEarL":"rabbitEarR"];if(ear)ear.rotation.z=-side*.12+Math.sin(t*2.4+side)*.045+((activity==="play"||activity==="walk")?Math.sin(t*10)*.08:0);});
-          }
-          if(p.kind==="고양이"||p.kind==="강아지"){
-            const floppy=p.kind==="강아지";
-            ["earL","earR"].forEach((k,i)=>{const ear=parts[k];if(ear)ear.rotation.z=(i===0?-.28:.28)+(floppy?Math.sin(t*(activity==="play"?12:2.2)+i)*.12:Math.sin(t*1.7+i)*.018);});
-          }
-          if(activity==="flutter"||p.category==="bird"){
-            const flap=activity==="flutter"?Math.sin(t*17)*.58:Math.sin(t*2.2)*.07;
-            if(parts.wingL)parts.wingL.rotation.z=flap;
-            if(parts.wingR)parts.wingR.rotation.z=-flap;
-          }else{
-            if(parts.wingL)parts.wingL.rotation.z=0;
-            if(parts.wingR)parts.wingR.rotation.z=0;
-          }
-          if(activity==="swim"||p.category==="fish"){
-            model.rotation.y=Math.sin(t*1.8)*.14;
-            if(parts.tail)parts.tail.rotation.y=Math.sin(t*7)*.35;
-            ["finSideL","finSideR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.z=Math.sin(t*6+i)*.16;});
-          }
+          if(p.category==="reptile"||p.category==="amphibian"){model.position.x=Math.sin(t*1.2)*.018;if(parts.tail)parts.tail.rotation.y=Math.sin(t*2.2)*.12;}
+          if(parts.tail){const wag=activity==="tail"||activity==="play"||activity==="idle"&&p.kind==="강아지";parts.tail.rotation.y=wag?Math.sin(t*(activity==="idle"?3.2:13))*.48:Math.sin(t*1.4)*.08;parts.tail.rotation.x=activity==="tail"?Math.sin(t*13)*.28:0;}
+          if(p.kind==="토끼")[-1,1].forEach(side=>{const ear=parts[side<0?"rabbitEarL":"rabbitEarR"];if(ear)ear.rotation.z=-side*.12+Math.sin(t*2.4+side)*.045+((activity==="play"||activity==="walk")?Math.sin(t*10)*.08:0);});
+          if(p.kind==="고양이"||p.kind==="강아지"){const floppy=p.kind==="강아지";["earL","earR"].forEach((k,i)=>{const ear=parts[k];if(ear)ear.rotation.z=(i===0?-.28:.28)+(floppy?Math.sin(t*(activity==="play"?12:2.2)+i)*.12:Math.sin(t*1.7+i)*.018);});}
+          if(activity==="flutter"||p.category==="bird"){const flap=activity==="flutter"?Math.sin(t*17)*.58:Math.sin(t*2.2)*.07;if(parts.wingL)parts.wingL.rotation.z=flap;if(parts.wingR)parts.wingR.rotation.z=-flap;}
+          else{if(parts.wingL)parts.wingL.rotation.z=0;if(parts.wingR)parts.wingR.rotation.z=0;}
+          if(activity==="swim"||p.category==="fish"){model.rotation.y=Math.sin(t*1.8)*.14;if(parts.tail)parts.tail.rotation.y=Math.sin(t*7)*.35;["finSideL","finSideR"].forEach((k,i)=>{if(parts[k])parts[k].rotation.z=Math.sin(t*6+i)*.16;});}
           renderer.render(scene,camera);
-          // Hide the emoji fallback only after an actual WebGL frame was drawn.
-          // This prevents blank pet cards on mobile devices with delayed/failed WebGL startup.
-          if(!canvas.dataset.firstFrame){
-            canvas.dataset.firstFrame="1";
-            canvas.parentElement?.classList.add("pet-3d-ready");
-          }
+          if(!canvas.dataset.firstFrame){canvas.dataset.firstFrame="1";canvas.parentElement?.classList.add("pet-3d-ready");}
         });
-        pet3DRenderers.set(canvas,{renderer,observer});
-        canvas.dataset.rendered="1";
-        canvas.hidden=false;
-        canvas.dataset.firstFrame="";
-        const fallback=canvas.parentElement?.querySelector(".pet-animal");
-        if(fallback){fallback.hidden=false;fallback.style.opacity="1";}
+        canvas.addEventListener("webglcontextlost",()=>{disposePet3DCanvas(canvas,true);},{once:true});
       }catch(e){
-        canvas.dataset.failed="1";canvas.hidden=true;canvas.dataset.firstFrame="";
-        canvas.parentElement?.classList.remove("pet-3d-ready");
-        const fallback=canvas.parentElement?.querySelector(".pet-animal");
-        if(fallback){fallback.hidden=false;fallback.style.opacity="1";}
-        console.warn("Pet 3D fallback",e);
+        try{renderer?.setAnimationLoop(null);renderer?.dispose();renderer?.forceContextLoss?.();}catch(_){}
+        canvas.dataset.failed="1";disposePet3DCanvas(canvas,true);
+        console.warn("Pet 3D renderer fallback:",e);
       }
     }
     function initPet3DStages(){
-      document.querySelectorAll(".pet-3d-canvas").forEach(c=>{
-        if(c.dataset.ready)return;
-        let p=null;
-        if(c.dataset.petPreview){
-          const species=PET_SPECIES.find(x=>x.id===c.dataset.petPreview);
-          if(species)p={...species,color:species.colors?.[0]||"기본",activity:species.category==="fish"?"swim":species.category==="bird"?"idle":"sit"};
-        }else p=currentUser&&currentUser.pets&&currentUser.pets[Number(c.dataset.petIndex)];
-        if(!p) return;
-        const fallback=c.parentElement.querySelector(".pet-animal");
-        c.parentElement.classList.remove("pet-3d-ready");
-        // Always show a fallback animal first; hide it only after a 3D frame is mounted.
-        if(fallback)fallback.hidden=false;
-        if(window.THREE){
-          c.hidden=false;
-          c.dataset.ready="1";
-          mountPet3D(c,p);
-        }else{
-          c.dataset.ready="";
-          c.hidden=true;
-          if(fallback)fallback.hidden=false;
+      const canvases=[...document.querySelectorAll(".pet-3d-canvas")];
+      canvases.forEach(c=>{
+        const p=petDataForCanvas(c);if(!p||c.dataset.ready==="1"||c.dataset.waiting==="1")return;
+        c.dataset.waiting="1";c.hidden=true;c.parentElement?.classList.remove("pet-3d-ready");
+        const fallback=c.parentElement?.querySelector(".pet-animal");if(fallback){fallback.hidden=false;fallback.style.opacity="1";}
+      });
+      if(!canvases.some(c=>c.dataset.waiting==="1"))return;
+      loadPet3DEngine().then(()=>{
+        if(!("IntersectionObserver" in window)){
+          canvases.forEach(c=>{if(c.dataset.waiting==="1"){delete c.dataset.waiting;const p=petDataForCanvas(c);if(p)mountPet3D(c,p);}});
+          return;
         }
+        if(!pet3DObserver){
+          pet3DObserver=new IntersectionObserver(entries=>{
+            entries.forEach(entry=>{
+              const c=entry.target;
+              if(entry.isIntersecting){
+                if(c.dataset.waiting==="1"&&!pet3DRenderers.has(c)){
+                  delete c.dataset.waiting;const p=petDataForCanvas(c);if(p)mountPet3D(c,p);
+                }
+              }else if(pet3DRenderers.has(c)){
+                // Release WebGL contexts for off-screen cards; mobile browsers have strict context limits.
+                disposePet3DCanvas(c,true);
+                c.dataset.waiting="1";
+              }
+            });
+          },{root:null,rootMargin:"100px 0px",threshold:0.01});
+        }
+        canvases.forEach(c=>{if(c.dataset.waiting==="1"&&!c.dataset.observed){c.dataset.observed="1";pet3DObserver.observe(c);}});
+      }).catch(e=>{
+        canvases.forEach(c=>{delete c.dataset.waiting;});
+        console.warn("Pet 3D engine load failed:",e);
       });
     }
     function disposePetPreviewStages(){
       document.querySelectorAll("#modal-body .pet-3d-canvas").forEach(c=>{
-        const entry=pet3DRenderers.get(c);
-        if(entry){try{entry.renderer.setAnimationLoop(null);if(entry.observer)entry.observer.disconnect();entry.renderer.dispose();}catch(e){}pet3DRenderers.delete(c);}
-        c.dataset.ready="";
+        if(pet3DObserver){pet3DObserver.unobserve(c);delete c.dataset.observed;}
+        disposePet3DCanvas(c,true);
       });
     }
     function updateAdoptPreviewColor(color){
       const c=document.querySelector("#modal-body .pet-3d-canvas[data-pet-preview]");
       if(!c)return;
-      const species=PET_SPECIES.find(x=>x.id===c.dataset.petPreview);if(!species)return;
-      const entry=pet3DRenderers.get(c);
-      if(entry){try{entry.renderer.setAnimationLoop(null);if(entry.observer)entry.observer.disconnect();entry.renderer.dispose();}catch(e){}pet3DRenderers.delete(c);}
-      c.dataset.ready="";
-      const p={...species,color,activity:species.category==="fish"?"swim":species.category==="bird"?"idle":"sit"};
-      if(window.THREE){c.dataset.ready="1";mountPet3D(c,p);}
-      else{const fallback=c.parentElement.querySelector(".pet-animal");if(fallback)fallback.hidden=false;}
+      c.dataset.petColor=color;
+      if(pet3DObserver){pet3DObserver.unobserve(c);delete c.dataset.observed;}
+      disposePet3DCanvas(c,true);c.dataset.waiting="1";
+      loadPet3DEngine().then(()=>{delete c.dataset.waiting;mountPet3D(c,petDataForCanvas(c));}).catch(e=>console.warn("Pet preview color render failed:",e));
     }
     window.addEventListener("load",initPet3DStages,{once:true});
-
     function usePetShopService(index, service){
       ensurePetHome();const pet=currentUser?.pets?.[index];if(!pet)return;
       const services={groom:{name:'미용',price:25000,field:'groomedAt',activity:'idle'},ear:{name:'귀 청소',price:12000,field:'earsCleanedAt',activity:'sit'},nails:{name:'발톱깎기',price:9000,field:'nailsTrimmedAt',activity:'sit'}};
