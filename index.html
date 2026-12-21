@@ -9211,6 +9211,16 @@ const STUDENT_QUIZ_BANK=[
         ||(colorName.includes("화이트")?"#eeeae1":colorName.includes("블랙")?"#302b29":colorName.includes("블루")?"#7898b8":colorName.includes("그레이")||colorName.includes("회색")?"#9299a3":colorName.includes("골드")||colorName.includes("골든")?"#c58a3b":colorName.includes("크림")?"#e8d7ad":colorName.includes("오렌지")||colorName.includes("치즈")?"#d88943":colorName.includes("레드")||colorName.includes("적색")?"#c45b4d":colorName.includes("브라운")||colorName.includes("갈색")||colorName.includes("초콜릿")?"#93613f":null);
       const coat=material(inferredHex||({강아지:"#b88755",고양이:"#a5a5a5",토끼:"#eee5d7",햄스터:"#d8ae79"}[p.kind]||"#b88755"));
       const dark=material("#302820"),pink=material("#eaa6a6"),eye=material("#171717");
+      // Add visible secondary coat markings for selected patterned color variants.
+      const patternText=colorName.toLowerCase();
+      if(/&|삼색|트라이컬러|태비|스팟|멀티컬러|파이드|블루멀|포인트/.test(patternText)){
+        const lightMark=material("#f2eee5"),darkMark=material("#3a3029"),warmMark=material("#c78348");
+        const markMat=/삼색|트라이컬러|멀티컬러/.test(patternText)?warmMark:(/블랙|턱시도|태비|스팟/.test(patternText)?darkMark:lightMark);
+        ball(g,"coatMarkShoulder",-.24,.77,.34,.16,.12,.16,markMat);
+        ball(g,"coatMarkBack",.2,.78,-.08,.18,.1,.23,markMat);
+        ball(g,"coatMarkFlank",-.34,.59,-.18,.09,.13,.2,markMat);
+        if(p.kind==="고양이"||p.kind==="강아지")ball(h,"coatFaceMark",.16,.13,.22,.09,.12,.035,markMat);
+      }
       function ball(parent,n,x,y,z,sx,sy,sz,m){const o=new T.Mesh(new T.SphereGeometry(1,18,14),m);o.name=n;o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);parts[n]=o;return o;}
       ball(g,"body",0,.58,0,.47,.34,.72,coat);
       ball(g,"chest",0,.52,.43,.31,.28,.28,coat);
