@@ -9219,12 +9219,12 @@ const STUDENT_QUIZ_BANK=[
         ball(g,"coatMarkShoulder",-.24,.77,.34,.16,.12,.16,markMat);
         ball(g,"coatMarkBack",.2,.78,-.08,.18,.1,.23,markMat);
         ball(g,"coatMarkFlank",-.34,.59,-.18,.09,.13,.2,markMat);
-        if(p.kind==="고양이"||p.kind==="강아지")ball(h,"coatFaceMark",.16,.13,.22,.09,.12,.035,markMat);
       }
       function ball(parent,n,x,y,z,sx,sy,sz,m){const o=new T.Mesh(new T.SphereGeometry(1,18,14),m);o.name=n;o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);parts[n]=o;return o;}
       ball(g,"body",0,.58,0,.47,.34,.72,coat);
       ball(g,"chest",0,.52,.43,.31,.28,.28,coat);
       const h=new T.Group();h.position.set(0,.88,.55);g.add(h);parts.head=h;
+      if(typeof markMat!=="undefined"&&(p.kind==="고양이"||p.kind==="강아지"))ball(h,"coatFaceMark",.16,.13,.22,.09,.12,.035,markMat);
       ball(h,"headShape",0,0,0,.34,.32,.34,coat);
       ball(h,"muzzle",0,-.1,.27,.2,.14,.17,material("#fffdf5"));
       ball(h,"nose",0,-.045,.42,.07,.05,.045,dark);
