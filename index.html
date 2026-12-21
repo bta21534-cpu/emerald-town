@@ -9289,13 +9289,17 @@ const STUDENT_QUIZ_BANK=[
       const torso=new T.Group();torso.name="torso";root.add(torso);
       // Anatomical torso: tapered longitudinal profile instead of a single round ellipsoid.
       function organicTorso(parent,name,cx,cy,cz,rx,ry,rz,material){
-        const profile=[[-1,.10],[-.88,.48],[-.62,.78],[-.28,.92],[.12,.88],[.48,1],[.76,.82],[.94,.48],[1,.12]];
-        const radial=20,vertices=[],indices=[];
+        // Fuller, softly squared barrel-shaped anatomy with a defined chest, waist and rump.
+        const profile=[[-1,.18],[-.92,.58],[-.78,.82],[-.56,.94],[-.30,.98],[0,.94],[.28,.98],[.54,1],[.74,.91],[.90,.70],[1,.24]];
+        const radial=28,vertices=[],indices=[];
         profile.forEach(([z,r])=>{
           for(let j=0;j<radial;j++){
             const a=(j/radial)*Math.PI*2;
-            const shoulderBoost=z>.25?1.04:1;
-            vertices.push(cx+Math.cos(a)*rx*r*shoulderBoost,cy+Math.sin(a)*ry*r,cz+z*rz);
+            const shoulderBoost=z>.28?1.035:1;
+            const cs=Math.cos(a),sn=Math.sin(a),shape=.78;
+            const sx=Math.sign(cs)*Math.pow(Math.abs(cs),shape);
+            const sy=Math.sign(sn)*Math.pow(Math.abs(sn),shape);
+            vertices.push(cx+sx*rx*r*shoulderBoost,cy+sy*ry*r,cz+z*rz);
           }
         });
         for(let ring=0;ring<profile.length-1;ring++)for(let j=0;j<radial;j++){
@@ -9306,8 +9310,9 @@ const STUDENT_QUIZ_BANK=[
         const mesh=new T.Mesh(geo,material);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);parts[name]=mesh;return mesh;
       }
       organicTorso(torso,"body",0,.66,0,bodyX,bodyY,bodyZ,coat);
-      ell(torso,"chest",0,.64,.43,bodyX*.68,bodyY*.76,.23,coat);
-      ell(torso,"belly",0,.49,.02,bodyX*.62,.075,bodyZ*.62,bellyMat);
+      ell(torso,"chest",0,.64,.40,bodyX*.72,bodyY*.82,.19,coat);
+      // Subtle underside shading follows the torso without creating a second oval body.
+      ell(torso,"belly",0,.475,.015,bodyX*.48,.035,bodyZ*.48,bellyMat);
       // Neck and head are distinct anatomical masses with a forward muzzle.
       const neck=new T.Group();neck.position.set(0,.78,.42);root.add(neck);
       ell(neck,"neck",0,.02,.04,bodyX*.58,.22,.28,coat);
