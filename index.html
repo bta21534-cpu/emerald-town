@@ -239,7 +239,7 @@
     @media(max-width:640px){#haunted-house-page .haunt-topbar{padding-top:calc(10px + env(safe-area-inset-top))}#haunted-house-page .haunt-prop{font-size:20px;padding:7px 8px}#haunted-house-page .haunt-panel{font-size:8px}#haunted-house-page .haunt-feedback{top:58px}}
 
     .pet-animal{position:relative;z-index:3;font-size:78px;line-height:1;display:inline-block;transform-origin:50% 85%;filter:drop-shadow(0 5px 3px #33415533);will-change:transform}
-    .pet-fallback-svg{width:min(100%,220px);height:auto;max-height:170px;display:block;overflow:visible;transform-origin:50% 88%}
+    .pet-fallback-svg{width:min(100%,260px);height:auto;max-height:180px;display:block;overflow:visible;transform-origin:50% 88%}
     .pet-fallback-svg .pet-leg{transform-box:fill-box;transform-origin:center top}
     .pet-fallback-svg .pet-tail{transform-box:fill-box;transform-origin:90% 50%}
     .pet-stage.activity-idle .pet-fallback-svg{animation:petSvgBreathe 3s ease-in-out infinite}
@@ -9238,8 +9238,8 @@ const STUDENT_QUIZ_BANK=[
       if(cat==="reptile"||cat==="amphibian")return '<svg class="pet-fallback-svg" viewBox="0 0 160 120" role="img" aria-label="'+kind+'"><ellipse cx="80" cy="105" rx="44" ry="5" fill="#64748b" opacity=".12"/><ellipse cx="78" cy="69" rx="40" ry="23" fill="'+coat+'"/><circle cx="117" cy="61" r="17" fill="'+coat+'"/><path class="pet-reptile-legs" d="M48 78l-13 16m29-9-7 16m37-20 8 16m13-29 14 10" stroke="'+coat+'" stroke-width="9" stroke-linecap="round"/><path d="M42 51q36-39 72 0" fill="none" stroke="#5c7049" stroke-width="8"/><circle cx="123" cy="56" r="3" fill="'+eye+'"/></svg>';
       const isCat=kind==="고양이",isDog=kind==="강아지",isRabbit=kind==="토끼",isSmall=["햄스터","기니피그","친칠라","고슴도치","페럿"].includes(kind);
       const ears=isRabbit?'<path d="M83 42Q63 -3 57 17Q54 38 75 54Z" fill="'+coat+'" stroke="#77685a" stroke-width="2"/><path d="M89 42Q94 -5 108 16Q111 38 96 54Z" fill="'+coat+'" stroke="#77685a" stroke-width="2"/><path d="M78 42Q65 12 64 22L80 51M94 43Q99 12 103 22L93 51" fill="'+pink+'"/>':isCat?'<path d="M89 43L86 14Q87 7 95 15L109 38Z M119 39L132 12Q138 8 139 20L137 47Z" fill="'+coat+'" stroke="#77685a" stroke-width="2"/><path d="M94 34l-1-14 8 13m27 0 9-15-3 19" fill="'+pink+'"/>':isDog?'<path d="M88 34Q61 20 63 55Q70 69 91 53Z M119 36Q143 17 147 50Q141 69 121 54Z" fill="'+coat+'" stroke="#77685a" stroke-width="2"/>':'<path d="M87 40Q70 17 61 34Q58 53 80 57Z M119 40Q133 18 144 34Q146 53 126 57Z" fill="'+coat+'" stroke="#77685a" stroke-width="2"/>';
-      const tail=isCat?'<path class="pet-tail" d="M47 78Q22 65 30 42Q36 28 44 38" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/>':isDog?'<path class="pet-tail" d="M48 77Q27 68 29 51" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/>':'<ellipse class="pet-tail" cx="42" cy="82" rx="11" ry="9" fill="'+coat+'"/>';
-      return '<svg class="pet-fallback-svg" viewBox="0 0 160 120" role="img" aria-label="'+kind+'"><defs><linearGradient id="'+gid+'" x2="0" y2="1"><stop stop-color="'+coat+'"/><stop offset=".72" stop-color="'+coat+'"/><stop offset="1" stop-color="#54483e"/></linearGradient><radialGradient id="'+shineId+'"><stop stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="81" cy="107" rx="48" ry="6" fill="#64748b" opacity=".15"/>'+tail+'<ellipse cx="81" cy="77" rx="'+(isSmall?29:39)+'" ry="'+(isSmall?25:25)+'" fill="url(#'+gid+')"/>'+marks+'<path class="pet-leg pet-leg-a" d="M60 91Q58 105 62 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><path class="pet-leg pet-leg-b" d="M75 93Q73 104 77 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><path class="pet-leg pet-leg-c" d="M101 91Q103 104 106 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><path class="pet-leg pet-leg-d" d="M115 89Q121 101 119 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><ellipse cx="104" cy="53" rx="'+(isSmall?22:25)+'" ry="22" fill="url(#'+gid+')"/>'+ears+'<ellipse cx="108" cy="61" rx="14" ry="10" fill="'+(isDog?cream:coat)+'"/><circle cx="99" cy="49" r="3" fill="'+eye+'"/><circle cx="116" cy="49" r="3" fill="'+eye+'"/><ellipse cx="108" cy="60" rx="4" ry="3" fill="'+dark+'"/><path d="M108 63q-4 5-8 1m8-1q4 5 8 1" fill="none" stroke="'+dark+'" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="94" cy="41" rx="12" ry="7" fill="url(#'+shineId+')"/></svg>';
+      const tail=isCat?'<path class="pet-tail" d="M47 78Q22 65 30 42Q36 28 44 38" fill="none" stroke="'+coat+'" stroke-width="7" stroke-linecap="round"/>':isDog?'<path class="pet-tail" d="M48 77Q27 68 29 51" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/>':'<ellipse class="pet-tail" cx="42" cy="82" rx="11" ry="9" fill="'+coat+'"/>';
+      return '<svg class="pet-fallback-svg" viewBox="0 0 160 120" role="img" aria-label="'+kind+'"><defs><linearGradient id="'+gid+'" x2="0" y2="1"><stop stop-color="'+coat+'"/><stop offset=".72" stop-color="'+coat+'"/><stop offset="1" stop-color="#54483e"/></linearGradient><radialGradient id="'+shineId+'"><stop stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="81" cy="107" rx="48" ry="6" fill="#64748b" opacity=".15"/>'+tail+'<path d="'+(isSmall?'M51 80Q53 55 81 54Q115 51 131 75Q137 100 111 107Q70 114 53 96Z':isRabbit?'M43 84Q50 57 82 59Q115 56 139 77Q151 99 125 108Q80 119 49 102Z':isCat?'M43 83Q57 61 89 64Q123 63 137 82Q139 99 113 106Q69 111 47 98Z':'M43 82Q51 57 88 60Q123 57 143 77Q151 99 125 108Q73 116 48 99Z')+'" fill="url(#'+gid+')"/>'+marks+'<path class="pet-leg pet-leg-a" d="M60 91Q58 105 62 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><path class="pet-leg pet-leg-b" d="M75 93Q73 104 77 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><path class="pet-leg pet-leg-c" d="M101 91Q103 104 106 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><path class="pet-leg pet-leg-d" d="M115 89Q121 101 119 106" fill="none" stroke="'+coat+'" stroke-width="10" stroke-linecap="round"/><ellipse cx="104" cy="53" rx="'+(isSmall?18:isCat?20:23)+'" ry="'+(isSmall?18:20)+'" fill="url(#'+gid+')"/>'+ears+'<ellipse cx="108" cy="61" rx="'+(isDog?13:isCat?9:11)+'" ry="'+(isDog?8:7)+'" fill="'+(isDog?cream:coat)+'"/><circle cx="99" cy="49" r="3" fill="'+eye+'"/><circle cx="116" cy="49" r="3" fill="'+eye+'"/><ellipse cx="108" cy="60" rx="4" ry="3" fill="'+dark+'"/><path d="M108 63q-4 5-8 1m8-1q4 5 8 1" fill="none" stroke="'+dark+'" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="94" cy="41" rx="12" ry="7" fill="url(#'+shineId+')"/></svg>';
     }
     // Procedural 3D pet models; gameplay and account data remain unchanged.
     function buildPet3DModel(p){
@@ -9264,15 +9264,16 @@ const STUDENT_QUIZ_BANK=[
         ball(g,"coatMarkFlank",-.34,.59,-.18,.09,.13,.2,markMat);
       }
       function ball(parent,n,x,y,z,sx,sy,sz,m){const o=new T.Mesh(new T.SphereGeometry(1,18,14),m);o.name=n;o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);parts[n]=o;return o;}
-      ball(g,"body",0,.58,0,.47,.34,.72,coat);
-      ball(g,"chest",0,.52,.43,.31,.28,.28,coat);
-      const h=new T.Group();h.position.set(0,.88,.55);g.add(h);parts.head=h;
+      const small=["햄스터","기니피그","친칠라","고슴도치","슈가글라이더","페럿"].includes(p.kind),catKind=p.kind==="고양이",dog=p.kind==="강아지",rabbit=p.kind==="토끼";
+      ball(g,"body",0,.61,0,small?.38:.43,small?.29:.3,rabbit?.62:small?.52:.76,coat);
+      ball(g,"chest",0,.59,.48,small?.24:.28,.25,.29,coat);
+      const h=new T.Group();h.position.set(0,.91,.61);g.add(h);parts.head=h;
       if(typeof markMat!=="undefined"&&(p.kind==="고양이"||p.kind==="강아지"))ball(h,"coatFaceMark",.16,.13,.22,.09,.12,.035,markMat);
-      ball(h,"headShape",0,0,0,.34,.32,.34,coat);
-      ball(h,"muzzle",0,-.1,.27,.2,.14,.17,material("#fffdf5"));
-      ball(h,"nose",0,-.045,.42,.07,.05,.045,dark);
+      ball(h,"headShape",0,0,0,small?.27:catKind?.29:.31,small?.25:.28,.29,coat);
+      ball(h,"muzzle",0,-.12,dog?.29:.24,dog?.18:.15,dog?.12:.1,dog?.25:.16,dog?material("#f3eadc"):coat);
+      ball(h,"nose",0,-.08,dog?.52:.39,.055,.04,.04,dark);
       ball(h,"eyeL",-.145,.09,.285,.045,.055,.035,eye);ball(h,"eyeR",.145,.09,.285,.045,.055,.035,eye);
-      function ear(name,x,rot,len=.25){const e=ball(h,name,x,.29,.01,.105,len,.09,coat);e.rotation.z=rot;return e;}
+      function ear(name,x,rot,len=.25){const e=ball(h,name,x,.25,.01,.085,len*.82,.065,coat);e.rotation.z=rot;return e;}
       if(p.kind==="고양이"){ear("earL",-.2,-.28);ear("earR",.2,.28);ball(h,"earInL",-.2,.28,.09,.055,.15,.025,pink);ball(h,"earInR",.2,.28,.09,.055,.15,.025,pink);}
       else if(p.kind==="강아지"){ear("earL",-.28,-.5,.2);ear("earR",.28,.5,.2);}
       else if(p.kind==="토끼"){/* Long rabbit ears are added below. */}
@@ -9285,13 +9286,13 @@ const STUDENT_QUIZ_BANK=[
       if(p.category!=="bird"&&p.category!=="fish"){
         // Four articulated limbs: shoulder/hip pivot, upper leg, knee, lower leg and paw.
         [["legFL",-.28,.35],["legFR",.28,.35],["legBL",-.28,-.42],["legBR",.28,-.42]].forEach(a=>{
-          const q=new T.Group();q.position.set(a[1],.36,a[2]);g.add(q);
-          const upperJoint=ball(q,a[0]+"Shoulder",0,0,0,.105,.105,.105,coat);
-          const upper=new T.Mesh(new T.CylinderGeometry(.075,.095,.22,12),coat);upper.position.set(0,-.105,0);q.add(upper);
-          const knee=new T.Group();knee.position.set(0,-.21,.005);q.add(knee);
-          ball(knee,a[0]+"KneeJoint",0,0,0,.078,.078,.078,coat);
-          const lower=new T.Mesh(new T.CylinderGeometry(.052,.07,.19,12),coat);lower.position.set(0,-.095,0);knee.add(lower);
-          const paw=ball(knee,a[0]+"Paw",0,-.195,.055,.09,.052,.12,coat);
+          const q=new T.Group();q.position.set(a[1],.42,a[2]);g.add(q);
+          const upperJoint=ball(q,a[0]+"Shoulder",0,0,0,.075,.075,.075,coat);
+          const upper=new T.Mesh(new T.CylinderGeometry(.052,.075,.25,12),coat);upper.position.set(0,-.125,0);q.add(upper);
+          const knee=new T.Group();knee.position.set(0,-.25,.005);q.add(knee);
+          ball(knee,a[0]+"KneeJoint",0,0,0,.055,.055,.055,coat);
+          const lower=new T.Mesh(new T.CylinderGeometry(.038,.055,.21,12),coat);lower.position.set(0,-.105,0);knee.add(lower);
+          const paw=ball(knee,a[0]+"Paw",0,-.205,.07,.075,.045,.105,coat);
           parts[a[0]]=q;parts[a[0]+"Knee"]=knee;parts[a[0]+"Paw"]=paw;
         });
       }
