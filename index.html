@@ -9325,8 +9325,12 @@ const STUDENT_QUIZ_BANK=[
       if(restoreFallback&&fallback){fallback.hidden=false;fallback.style.opacity="1";}
     }
     function disposePet3DStages(){
-      pet3DRenderers.forEach((entry,c)=>disposePet3DCanvas(c,false));
+      pet3DRenderers.forEach((entry,c)=>{
+        if(pet3DObserver){pet3DObserver.unobserve(c);delete c.dataset.observed;}
+        disposePet3DCanvas(c,false);
+      });
       pet3DRenderers.clear();
+      document.querySelectorAll(".pet-3d-canvas").forEach(c=>{if(pet3DObserver){pet3DObserver.unobserve(c);delete c.dataset.observed;}delete c.dataset.waiting;});
     }
     function mountPet3D(canvas,p){
       if(!window.THREE||!canvas||pet3DRenderers.has(canvas))return;
