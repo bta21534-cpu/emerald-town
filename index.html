@@ -5879,8 +5879,8 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
       if(['w','a','s','d'].includes(key)) e.preventDefault();
       if(key==='a') practicalMoveLeft();
       else if(key==='d') practicalMoveRight();
-      else if(key==='w') { if(Math.abs(st.speed||0)<1.8)st.reverse=false; practicalAccelerate(); }
-      else if(key==='s') { if(Math.abs(st.speed||0)<1.8)st.reverse=true; practicalAccelerate(); }
+      else if(key==='w') practicalDriveForward();
+      else if(key==='s') practicalDriveReverseHold();
     });
     window.addEventListener('keyup', (e) => {
       const key=e.key.toLowerCase();
@@ -6535,10 +6535,13 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       else practicalState.lane = Math.min(2, practicalState.lane + 1);
     }
 
-    function practicalAccelerate() { if (practicalState.active && !practicalState.parked) { practicalState.accelerating = true; practicalState.braking = false; } }
-    function practicalBrake() { if (practicalState.active) { practicalState.braking = true; practicalState.accelerating = false; } }
+    function practicalAccelerate() { if (practicalState.active && !practicalState.parked && !practicalState.onFoot) { practicalState.reverse = false; practicalState.accelerating = true; practicalState.braking = false; } }
+    function practicalDriveForward() { if (!practicalState.active || practicalState.parked || practicalState.onFoot) return; practicalState.reverse = false; practicalState.accelerating = true; practicalState.braking = false; const g=document.getElementById('cockpit-gear');if(g)g.textContent='D'; }
+    function practicalDriveReverseHold() { if (!practicalState.active || practicalState.parked || practicalState.onFoot) return; practicalState.reverse = true; practicalState.accelerating = true; practicalState.braking = false; const g=document.getElementById('cockpit-gear');if(g)g.textContent='R'; }
+    function practicalBrake() { if (practicalState.active && !practicalState.onFoot) { practicalState.braking = true; practicalState.accelerating = false; } }
+    function releaseBrake() { practicalState.braking = false; }
     function practicalCenterSteering() { if (practicalState.active && practicalState.mode === 'drive') practicalState.steerTarget = 0; }
-    function releaseDrivePedals() { practicalState.accelerating = false; practicalState.braking = false; practicalCenterSteering(); }
+    function releaseDrivePedals() { practicalState.accelerating = false; }
 
 
     function practicalReverse() {
@@ -6570,11 +6573,11 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
           <div id="cockpit-junction-status" style="display:none"></div>
         <div id="cockpit-turn-controls" style="display:none"></div>
         <div id="cockpit-controls" style="display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-width:760px;margin:0 auto">
-            <button type="button" id="cockpit-steer-left" style="touch-action:manipulation;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">◀ 좌회전</button>
-            <button onclick="practicalReverse()" style="touch-action:manipulation;background:#713f12;border:1px solid #fbbf24;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">↕ 후진</button>
-            <button type="button" id="cockpit-steer-right" style="touch-action:manipulation;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">우회전 ▶</button>
-            <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#b45309;border:1px solid #fbbf24;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">■ 브레이크</button>
-            <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#047857;border:1px solid #34d399;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">▲ 가속</button>
+            <button type="button" id="cockpit-drive-forward" onpointerdown="practicalDriveForward()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#047857;border:1px solid #34d399;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">▲ 직진</button>
+            <button type="button" id="cockpit-steer-left" style="touch-action:none;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">◀ 좌회전</button>
+            <button type="button" id="cockpit-steer-right" style="touch-action:none;background:#075985;border:1px solid #38bdf8;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">우회전 ▶</button>
+            <button type="button" id="cockpit-drive-reverse" onpointerdown="practicalDriveReverseHold()" onpointerup="releaseDrivePedals()" onpointerleave="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" style="touch-action:none;background:#713f12;border:1px solid #fbbf24;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">▼ 후진</button>
+            <button type="button" id="cockpit-brake-pedal" onpointerdown="practicalBrake()" onpointerup="releaseBrake()" onpointerleave="releaseBrake()" onpointercancel="releaseBrake()" style="touch-action:none;background:#b45309;border:1px solid #fbbf24;border-radius:13px;padding:13px 4px;color:white;font-size:14px;font-weight:950">■ 브레이크</button>
           </div>
           <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 5px 0;font-size:10px;color:#cbd5e1"><span id="cockpit-progress">진행 0%</span><span id="cockpit-route-label">도로 주행</span><span>버튼을 누르고 있는 동안 조작</span></div>
         </div>`;
@@ -6648,13 +6651,14 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         if(bottom){bottom.style.position='absolute';bottom.style.left='0';bottom.style.right='0';bottom.style.bottom='0';bottom.style.padding='0 16px max(22px,env(safe-area-inset-bottom))';bottom.style.background='linear-gradient(180deg,transparent 0%,rgba(10,18,29,.12) 12%,rgba(10,18,29,.78) 100%)';bottom.style.borderTop='0';bottom.style.zIndex='6';}
         const controls=panel.querySelector('#cockpit-controls');
         if(controls){
-          controls.style.display='grid';controls.style.gridTemplateColumns='repeat(6,minmax(0,1fr))';controls.style.alignItems='end';controls.style.gap='clamp(7px,2vw,14px)';controls.style.maxWidth='none';controls.style.width='100%';controls.style.margin='0 auto';controls.style.padding='0';
+          controls.style.display='grid';controls.style.gridTemplateColumns='repeat(4,minmax(0,1fr))';controls.style.gridTemplateRows='repeat(2,minmax(58px,auto))';controls.style.alignItems='stretch';controls.style.gap='clamp(7px,2vw,12px)';controls.style.maxWidth='none';controls.style.width='100%';controls.style.margin='0 auto';controls.style.padding='0';
           const buttons=[...controls.querySelectorAll('button')];
           const specs=[
-            ['◀','좌회전','#075985','#38bdf8'],['↕','후진','#713f12','#fbbf24'],['▶','우회전','#075985','#38bdf8'],
-            ['●','브레이크','linear-gradient(145deg,#e5e7eb,#64748b)','#fff'],['╱','가속','linear-gradient(145deg,#f8fafc,#64748b)','#7dd3fc']
+            ['▲','직진','#047857','#34d399'],['◀','좌회전','#075985','#38bdf8'],['▶','우회전','#075985','#38bdf8'],
+            ['▼','후진','#713f12','#fbbf24'],['■','브레이크','#b45309','#fbbf24']
           ];
-          buttons.forEach((b,i)=>{const spec=specs[i];b.innerHTML='<span style="display:block;font-size:clamp(25px,7vw,40px);line-height:1.05;font-weight:1000">'+spec[0]+'</span><span style="display:block;font-size:clamp(11px,3vw,15px);font-weight:950;margin-top:5px">'+spec[1]+'</span>';b.style.cssText+=';touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;color:'+(i<3?'#fff':'#172033')+';background:'+spec[2]+';border:2px solid '+spec[3]+';box-shadow:0 8px 22px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.35);font-weight:950;';b.style.width='100%';b.style.minWidth='0';b.style.gridColumn=i<3?'span 2':'span 3';b.style.minHeight=i<3?'clamp(62px,11vh,88px)':'clamp(76px,14vh,110px)';b.style.borderRadius='18px';b.style.padding='8px 3px';});
+          const placements=[['2','1'],['1','2'],['3','2'],['2','2'],['4','1 / span 2']];
+          buttons.forEach((b,i)=>{const spec=specs[i];b.innerHTML='<span style="display:block;font-size:clamp(25px,7vw,40px);line-height:1.05;font-weight:1000">'+spec[0]+'</span><span style="display:block;font-size:clamp(11px,3vw,15px);font-weight:950;margin-top:5px">'+spec[1]+'</span>';b.style.cssText+=';touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:'+spec[2]+';border:2px solid '+spec[3]+';box-shadow:0 8px 22px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.35);font-weight:950;';b.style.width='100%';b.style.minWidth='0';b.style.gridColumn=placements[i][0]+(i===4?' / span 1':'');b.style.gridRow=placements[i][1];b.style.minHeight=i===4?'clamp(120px,24vh,170px)':'clamp(62px,11vh,88px)';b.style.borderRadius='18px';b.style.padding='8px 3px';});
         }
         panel.insertAdjacentHTML('beforeend',`
           <div id="mobile-drive-speed" style="position:absolute;z-index:5;top:calc(env(safe-area-inset-top,8px) + 78px);left:14px;min-width:145px;padding:10px 15px;border-radius:0 15px 15px 0;background:rgba(12,34,57,.78);border:1px solid rgba(255,255,255,.2);box-shadow:0 5px 18px #0004;backdrop-filter:blur(8px);pointer-events:none">
