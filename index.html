@@ -6363,13 +6363,13 @@ function drawDrivingCanvas3D(canvas,st){
 function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left','straight','right'].includes(direction))return;practicalState.turnChoice=direction;const names={left:'좌회전',straight:'직진',right:'우회전'};showToast('다음 교차로에서 '+names[direction]+'합니다.','sky');const el=document.getElementById('cockpit-junction-status');if(el)el.textContent='선택 완료 · '+names[direction];}
     function practicalMoveLeft() {
       if (!practicalState.active) return;
-      if (practicalState.mode === 'drive') practicalState.steerTarget = -1; practicalState.steer = -1;
+      if (practicalState.mode === 'drive') { practicalState.steerTarget = -1; practicalState.steer = -1; }
       else practicalState.lane = Math.max(0, practicalState.lane - 1);
     }
 
     function practicalMoveRight() {
       if (!practicalState.active) return;
-      if (practicalState.mode === 'drive') practicalState.steerTarget = 1; practicalState.steer = 1;
+      if (practicalState.mode === 'drive') { practicalState.steerTarget = 1; practicalState.steer = 1; }
       else practicalState.lane = Math.min(2, practicalState.lane + 1);
     }
 
