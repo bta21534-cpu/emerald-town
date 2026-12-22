@@ -6416,9 +6416,20 @@ async function buildRoad3D(canvas,st){
  for(const side of [-1,1])for(let i=0;i<16;i++){const z=-i*27-12,x=side*(19+(i%2)*2);if(i%2===0){box(x,.9,z,.32,1.8,.32,mat('#76583d'));const crown=new T.Mesh(new T.SphereGeometry(1.65,9,8),mat('#3d7c50'));crown.position.set(x,3,z);G.add(crown);}else{box(x,3,z,.14,6,.14,mat('#56616a'));box(x,5.8,z,.9,.12,.9,mat('#f2e4b5'));}}
  if(zone===2){for(const side of [-1,1]){box(side*17,1.1,-90,.45,2.2,.45,mat('#64748b'));box(side*17,2.25,-90,7,1.2,.22,mat('#0f766e'));box(side*17,2.25,-90,6.5,.08,.08,white);}for(const side of [-1,1]){box(side*15,.45,-175,8,.35,55,mat('#737b80'));box(side*19,.8,-175,.35,1.6,55,white);}}
  if(zone===3){for(const side of [-1,1]){box(side*8,4,-65,1,8,1,mat('#59636d'));box(side*8,8,-65,16,.7,1,mat('#59636d'));}}
- const traffic=new Map(),trafficColors=['#e7e9ec','#b83f38','#276c9e','#d4b24b','#424b52','#4c8066','#b9c3ca','#7b5c8b'];
- for(let i=0;i<8;i++){const lane=[-5,0,5][i%3],npc=makeTraffic(trafficColors[i],i%4);npc.position.set(lane,.05,-38-Math.floor(i/3)*62-(i%3)*12);npc.userData={lane,speed:10+(i%4)*2,stopped:false};G.add(npc);traffic.set('npc'+i,npc);}
- return {R,S,C,G,player,playerPedestrian,memberPedestrians,zone,w:0,h:0,traffic,makeTraffic,signalLamps,lastRenderAt:0,lastTrafficAt:0};
+ const traffic=new Map(),trafficColors=['#e7e9ec','#b83f38','#276c9e'];
+ // Keep exactly three ambient NPC vehicles circulating in separate lanes.
+ for(let i=0;i<3;i++){const lane=[-5,0,5][i],npc=makeTraffic(trafficColors[i],i);npc.position.set(lane,.05,-42-i*72);npc.userData={lane,speed:10+i*2,stopped:false};G.add(npc);traffic.set('npc'+i,npc);}
+ // Sidewalk pedestrians: six walkers use the pavements, never the traffic lanes.
+ const walkingPedestrians=[];
+ for(let i=0;i<6;i++){
+  const g=new T.Group(),skin=mat('#e8b99b'),shirt=mat(['#256b8a','#b65d50','#4b7658','#755b91','#c18a3c','#526b83'][i]),pants=mat('#263746');
+  const torso=new T.Mesh(new T.CapsuleGeometry(.24,.62,4,8),shirt);torso.position.y=1.05;g.add(torso);
+  const head=new T.Mesh(new T.SphereGeometry(.22,12,10),skin);head.position.y=1.72;g.add(head);
+  const legs=[];
+  for(const side of [-1,1]){const leg=new T.Mesh(new T.CapsuleGeometry(.075,.52,3,6),pants);leg.position.set(side*.12,.48,0);g.add(leg);legs.push(leg);}
+  const dir=i%2?1:-1;g.position.set(i%2?9.55:-9.55,0,-24-Math.floor(i/2)*46);g.userData={dir,speed:.7+(i%3)*.16,phase:i*.9,legs};G.add(g);walkingPedestrians.push(g);
+ }
+ return {R,S,C,G,player,playerPedestrian,memberPedestrians,walkingPedestrians,zone,w:0,h:0,traffic,makeTraffic,signalLamps,lastRenderAt:0,lastTrafficAt:0};
 }
 function drawDrivingCanvas3DLegacy(canvas,st){
  if(!canvas)return;let o=road3DScenes.get(canvas);
@@ -6427,6 +6438,9 @@ function drawDrivingCanvas3DLegacy(canvas,st){
  const zone=1;
  o.G.position.z=0;if(st.onFoot){o.player.visible=false;o.playerPedestrian.visible=true;o.playerPedestrian.position.set(Math.max(-12,Math.min(12,(st.worldX||0)*.12)),0,4+(st.worldY||0)*.08);o.playerPedestrian.rotation.y=st.heading||0;o.C.position.set(o.playerPedestrian.position.x+Math.sin(st.heading||0)*3,3.1,o.playerPedestrian.position.z+6);o.C.lookAt(o.playerPedestrian.position.x,1.15,o.playerPedestrian.position.z-3);o.R.render(o.S,o.C);return;}o.playerPedestrian.visible=false;o.player.position.x=Math.max(-7.2,Math.min(7.2,(st.worldX||0)*.12));o.player.position.z=Math.max(-450,Math.min(5,5+(st.worldY||0)*.38));o.player.rotation.y=st.heading||0;
  const now=performance.now(),signalPhase=(Date.now()%18000)/18000,signalMode=signalPhase<.62?'green':signalPhase<.69?'amber':'red';st.signalMode=signalMode;
+ // Animate sidewalk walkers smoothly while keeping them out of the roadway.
+ const walkDt=Math.min(.05,Math.max(0,(now-(o.lastWalkAt||now))/1000));o.lastWalkAt=now;
+ for(const walker of o.walkingPedestrians||[]){const d=walker.userData;walker.position.z+=d.dir*d.speed*walkDt;if(walker.position.z>16)walker.position.z=-265;if(walker.position.z< -270)walker.position.z=14;d.phase+=walkDt*5;d.legs[0].rotation.x=Math.sin(d.phase)*.42;d.legs[1].rotation.x=-Math.sin(d.phase)*.42;}
  if(now-o.lastTrafficAt>100){const dt=Math.min(.2,(now-(o.lastTrafficAt||now))/1000);o.lastTrafficAt=now;
   for(const npc of o.traffic.values()){const data=npc.userData,nearJunction=npc.position.z>-142&&npc.position.z<-112,stopForLight=nearJunction&&(signalMode==='red'||signalMode==='amber'),ahead=Math.abs(data.lane-o.player.position.x)<2.5&&npc.position.z>o.player.position.z-28&&npc.position.z<o.player.position.z-8,carAhead=[...o.traffic.values()].some(other=>other!==npc&&Math.abs(other.position.x-npc.position.x)<2&&other.position.z>npc.position.z&&other.position.z-npc.position.z<12);
    data.stopped=stopForLight||carAhead;let velocity=data.speed*.035;if((stopForLight&&npc.position.z>-124)||carAhead)velocity=0;if(ahead&&st.speed>12)st.trafficBrake=true;npc.position.z+=velocity*dt*20;
