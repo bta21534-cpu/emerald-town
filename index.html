@@ -6749,14 +6749,33 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       const rect=canvas.getBoundingClientRect(),w=Math.max(320,Math.floor(rect.width||360)),h=Math.max(240,Math.floor(rect.height||420));
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
       const c=canvas.getContext('2d');if(!c)return;c.clearRect(0,0,w,h);
-      const reverse=!!st.reverse,turn=reverse?'reverse':(st.turnChoice||'straight');
-      const angle=turn==='left'?-Math.PI/2:turn==='right'?Math.PI/2:turn==='reverse'?Math.PI:0;
-      c.save();c.translate(w*.5,h*.66);c.rotate(angle);c.scale(Math.max(.72,Math.min(1.15,w/390)),1);
-      c.shadowColor='rgba(0,0,0,.65)';c.shadowBlur=12;c.shadowOffsetY=5;
-      c.fillStyle=reverse?'rgba(251,191,36,.82)':'rgba(34,211,238,.78)';
-      c.strokeStyle=reverse?'#fff7cc':'#ecfeff';c.lineWidth=3;
-      c.beginPath();c.moveTo(0,-66);c.lineTo(31,-25);c.lineTo(13,-25);c.lineTo(13,38);c.lineTo(-13,38);c.lineTo(-13,-25);c.lineTo(-31,-25);c.closePath();c.fill();c.stroke();
-      c.shadowBlur=0;c.shadowOffsetY=0;c.fillStyle='#fff';c.font='900 12px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(reverse?'후진 방향':turn==='left'?'좌회전 방향':turn==='right'?'우회전 방향':'진행 방향',0,57);
+      // Display-only guidance: read the already-selected turn/steering state; do not alter vehicle movement.
+      const reverse=!!st.reverse;
+      const steer=Number(st.steerTarget||st.steer||0);
+      const turn=reverse?'reverse':(Math.abs(steer)>.16?(steer>0?'left':'right'):(st.turnChoice||'straight'));
+      const label=turn==='left'?'좌회전':turn==='right'?'우회전':turn==='reverse'?'후진':'직진';
+      const cx=w*.5,baseY=h*.76,scale=Math.max(.78,Math.min(1.18,w/390));
+      c.save();c.translate(cx,baseY);c.scale(scale,scale);
+      c.lineCap='round';c.lineJoin='round';
+      // A visible road path leads toward the selected branch, so the turn location is clear.
+      c.strokeStyle='rgba(255,255,255,.72)';c.lineWidth=7;c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=9;
+      c.beginPath();c.moveTo(0,35);
+      if(turn==='left'){c.lineTo(0,-8);c.quadraticCurveTo(0,-42,-43,-42);c.lineTo(-78,-42);}
+      else if(turn==='right'){c.lineTo(0,-8);c.quadraticCurveTo(0,-42,43,-42);c.lineTo(78,-42);}
+      else if(turn==='reverse'){c.lineTo(0,-8);c.quadraticCurveTo(0,-54,-42,-54);c.quadraticCurveTo(-78,-54,-78,-18);}
+      else{c.lineTo(0,-88);}
+      c.stroke();c.shadowBlur=0;
+      const drawArrow=(x,y,angle,color)=>{
+        c.save();c.translate(x,y);c.rotate(angle);c.fillStyle=color;c.strokeStyle='#fff';c.lineWidth=2.5;
+        c.beginPath();c.moveTo(0,-26);c.lineTo(19,-3);c.lineTo(8,-3);c.lineTo(8,20);c.lineTo(-8,20);c.lineTo(-8,-3);c.lineTo(-19,-3);c.closePath();c.fill();c.stroke();c.restore();
+      };
+      if(turn==='left')drawArrow(-78,-42,-Math.PI/2,'#facc15');
+      else if(turn==='right')drawArrow(78,-42,Math.PI/2,'#facc15');
+      else if(turn==='reverse')drawArrow(-78,-18,-Math.PI,'#facc15');
+      else drawArrow(0,-88,0,'#22d3ee');
+      c.fillStyle='rgba(2,6,23,.88)';c.strokeStyle=turn==='straight'?'#67e8f9':'#facc15';c.lineWidth=2;
+      c.beginPath();c.roundRect(-53,47,106,29,10);c.fill();c.stroke();
+      c.fillStyle='#fff';c.font='900 15px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(label+' 방향',0,62);
       c.restore();
     }
     function drawRoadExamMarkings(st){const canvas=document.getElementById('road-exam-markings');if(!canvas)return;const r=canvas.getBoundingClientRect(),w=Math.max(320,Math.floor(r.width||360)),h=Math.max(240,Math.floor(r.height||420));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const c=canvas.getContext('2d');if(!c)return;c.clearRect(0,0,w,h);const zone=(x,y,ww,hh,label,done,arrow)=>{c.fillStyle=done?'rgba(16,185,129,.30)':'rgba(250,204,21,.18)';c.strokeStyle=done?'#34d399':'#facc15';c.lineWidth=3;c.setLineDash([8,5]);c.fillRect(x,y,ww,hh);c.strokeRect(x,y,ww,hh);c.setLineDash([]);c.fillStyle='rgba(2,6,23,.90)';c.fillRect(x,y-25,ww,23);c.fillStyle=done?'#6ee7b7':'#fff';c.font='bold 12px system-ui';c.textAlign='center';c.fillText((done?'✓ ':'')+label,x+ww/2,y-9);c.font='bold 22px system-ui';c.fillText(arrow,x+ww/2,y+hh*.72);};zone(w*.12,h*.27,w*.28,h*.12,'좌회전 후 정지',st.examTurnLeft,'↰');zone(w*.60,h*.36,w*.28,h*.12,'우회전 후 정지',st.examTurnRight,'↱');c.save();c.setLineDash([]);c.fillStyle=st.examStopped?'rgba(16,185,129,.34)':'rgba(250,204,21,.34)';c.strokeStyle=st.examStopped?'#34d399':'#ffe000';c.lineWidth=5;c.shadowColor='#000';c.shadowBlur=8;c.fillRect(w*.57,h*.485,w*.34,h*.125);c.strokeRect(w*.57,h*.485,w*.34,h*.125);c.shadowBlur=0;c.fillStyle=st.examStopped?'#6ee7b7':'#fff200';c.font='900 15px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(st.examStopped?'✓ 정차 완료':'정지 구역 · STOP',w*.74,h*.545);c.restore();zone(w*.60,h*.63,w*.28,h*.10,'주차 구역',st.examParkingDone,'P');}
