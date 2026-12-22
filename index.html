@@ -5948,7 +5948,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
             <p class="text-xs text-slate-600">${isParking ? '보유 차량이 주차되어 있습니다. 원하는 차량을 선택해 탑승하세요.' : '구매하거나 선물 받은 차량을 확인하고 관리할 수 있습니다.'}</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${cars.map(car => { const active=u.equippedCar && u.equippedCar.id===car.id; return `
               <article class="rounded-2xl border border-sky-100 bg-white p-4"><div class="text-3xl">${car.icon||'🚗'}</div><b class="block mt-2 text-sm">${car.name}</b><p class="text-xs text-slate-500 mt-1">${active?'현재 탑승 차량':(car.tier||'보유 차량')}</p>
-              <div class="flex flex-wrap gap-2 mt-3"><button onclick="openCarCustomize('${car.id}')" class="rounded-xl px-3 py-2 text-xs font-bold bg-violet-100 text-violet-800">🎨 꾸미기</button><button onclick="equipCar('${car.id}')" class="flex-1 rounded-xl py-2 text-xs font-bold ${active?'bg-emerald-600 text-white':'bg-sky-100 text-sky-800'}">${active?'탑승 중':'탑승하기'}</button><button onclick="openGiftCarModal('${car.id}')" ${car.id==='car_starter'?'disabled':''} class="rounded-xl px-3 py-2 text-xs font-bold bg-amber-100 text-amber-900 disabled:opacity-40">선물</button></div></article>`; }).join('')}</div>
+              <div class="flex flex-wrap gap-2 mt-3"><button onclick="openCarCustomize('${car.id}')" class="rounded-xl px-3 py-2 text-xs font-bold bg-violet-100 text-violet-800">🎨 꾸미기</button><button onclick="equipCar('${car.id}')" class="flex-1 rounded-xl py-2 text-xs font-bold ${active?'bg-emerald-600 text-white':'bg-sky-100 text-sky-800'}">${active?'탑승 중':'탑승하기'}</button><button onclick="openGiftCarModal('${car.id}')" ${car.id==='car_starter'?'disabled':''} class="rounded-xl px-3 py-2 text-xs font-bold bg-amber-100 text-amber-900 disabled:opacity-40">선물</button><button onclick="sellOwnedCar('${car.id}')" ${car.id==='car_starter'?'disabled':''} class="rounded-xl px-3 py-2 text-xs font-bold bg-rose-100 text-rose-800 disabled:opacity-40">판매</button></div></article>`; }).join('')}</div>
           </section>`;
       } else if (garageSubTab === 'licenseHub') {
         box.innerHTML = `
@@ -6344,7 +6344,8 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
 
     const road3DScenes=new WeakMap();let threeModulePromise=null;
 async function buildRoad3D(canvas,st){
- const zone=1;
+ const routeZoneMap={route_coast:0,route_sky50:1,route_mountain:2,route_autobahn:3,route_f1:4};
+ const zone=routeZoneMap[st.routeId]??1;
  if(!canvas||!canvas.getContext)throw new Error('Canvas를 사용할 수 없습니다.');
  if(!threeModulePromise)threeModulePromise=import('https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js');
  const T=await threeModulePromise,mobile3D=window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;const gl=canvas.getContext('webgl2',{alpha:false,antialias:!mobile3D,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:!mobile3D,powerPreference:'high-performance'});if(!gl)throw new Error('이 기기에서 WebGL 3D 그래픽을 사용할 수 없습니다. 브라우저 하드웨어 가속을 확인해 주세요.');const R=new T.WebGLRenderer({canvas,context:gl,antialias:!mobile3D,alpha:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});R.setPixelRatio(Math.min(window.devicePixelRatio||1,mobile3D?.95:1.25));R.shadowMap.enabled=false;R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
@@ -6539,12 +6540,14 @@ function drawDrivingCanvas3D(canvas,st){
 function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left','straight','right'].includes(direction))return;practicalState.turnChoice=direction;const names={left:'좌회전',straight:'직진',right:'우회전'};showToast('다음 교차로에서 '+names[direction]+'합니다.','sky');const el=document.getElementById('cockpit-junction-status');if(el)el.textContent='선택 완료 · '+names[direction];}
     function practicalMoveLeft() {
       if (!practicalState.active) return;
+      if (practicalState.examClass) practicalState.examTurnLeft = true;
       if (practicalState.mode === 'drive') { practicalState.steerTarget = -1; practicalState.steer = -1; }
       else practicalState.lane = Math.max(0, practicalState.lane - 1);
     }
 
     function practicalMoveRight() {
       if (!practicalState.active) return;
+      if (practicalState.examClass) practicalState.examTurnRight = true;
       if (practicalState.mode === 'drive') { practicalState.steerTarget = 1; practicalState.steer = 1; }
       else practicalState.lane = Math.min(2, practicalState.lane + 1);
     }
@@ -6725,7 +6728,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
     function closeRoadInterior(){disposeRoadInterior3D();const panel=document.getElementById('road-interior-panel');if(panel)panel.remove();if(practicalState.active)practicalState.interior=false;}
     function moveRoadInterior(direction){if(!practicalState.interior)return;practicalState.interiorX=Math.max(-1,Math.min(1,(practicalState.interiorX||0)+direction*.13));}
     function interactRoadBuilding(){if(!practicalState.active||!practicalState.onFoot){showToast('차량에서 내린 뒤 이용해 주세요.','amber');return;}if(practicalState.interior){showToast('이미 건물 안에 있습니다.','amber');return;}const zone=Math.floor((practicalState.progress||0)/20)%5;const places=['편의점','상가','아파트 단지','주유소','대형마트'];const name=places[zone];practicalState.interior=true;practicalState.interiorX=0;const panel=document.createElement('section');panel.id='road-interior-panel';panel.style.cssText='position:absolute;inset:8px;z-index:35;border-radius:18px;padding:14px;background:linear-gradient(180deg,#d9e7ed,#9aadb6);border:3px solid #475569;color:#0f172a;overflow:auto;box-shadow:0 12px 38px #0009';const heading=document.createElement('div');heading.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';const title=document.createElement('strong');title.textContent='🏢 '+name+' 내부';title.style.fontSize='18px';const exit=document.createElement('button');exit.textContent='나가기';exit.style.cssText='padding:9px 14px;border-radius:10px;background:#0f766e;color:white;font-weight:800';exit.onclick=closeRoadInterior;heading.append(title,exit);const room=document.createElement('div');room.id='road-interior-room';room.style.cssText='position:relative;height:260px;margin:14px 0;border:5px solid #475569;border-radius:12px;background:#b8cbd3;overflow:hidden';const move=document.createElement('div');move.style.cssText='display:flex;justify-content:center;gap:12px;margin:5px 0 10px';move.innerHTML='<button id="road-interior-left" style="padding:9px 22px;border-radius:9px;background:#334155;color:white">◀ 왼쪽</button><button id="road-interior-right" style="padding:9px 22px;border-radius:9px;background:#334155;color:white">오른쪽 ▶</button>';const hint=document.createElement('p');hint.textContent='3D 실내 공간입니다. 방향 버튼으로 캐릭터를 이동하고 공용 대화를 이용할 수 있습니다.';hint.style.cssText='font-size:12px;color:#334155;margin:5px 0';const chat=document.createElement('div');chat.style.cssText='background:#0f172a;color:white;border-radius:13px;padding:10px';chat.innerHTML='<strong style="font-size:13px">💬 타운 공용 대화</strong><div id="road-interior-chat-list" style="max-height:115px;overflow:auto;margin:5px 0"></div><div style="display:flex;gap:6px"><input id="road-interior-chat-input" maxlength="120" placeholder="모든 회원에게 인사하기" style="min-width:0;flex:1;padding:9px;border-radius:8px;color:#0f172a"><button id="road-interior-chat-send" style="padding:8px 12px;border-radius:8px;background:#0f766e;color:white;font-weight:800">전송</button></div>';panel.append(heading,room,move,hint,chat);document.getElementById('road-cockpit-screen')?.appendChild(panel);document.getElementById('road-interior-chat-send').onclick=sendRoadInteriorChat;document.getElementById('road-interior-left').onclick=()=>moveRoadInterior(-1);document.getElementById('road-interior-right').onclick=()=>moveRoadInterior(1);renderRoadInteriorFeed();mountRoadInterior3D(room,zone).catch(e=>{console.warn('Interior 3D unavailable',e);room.textContent='3D 공간을 불러오지 못했습니다. 다시 입장해 주세요.';});pushTownActivity('building_visit','🏢',escapeProfileText(currentUser.nickname)+'님이 '+name+' 내부에 입장했습니다.');}
-    function toggleRoadParking(){if(!practicalState.active)return;const st=practicalState;const b=document.getElementById('cockpit-park'),m=document.getElementById('road-parking-toggle');if(!st.parked){if(Math.abs(st.speed||0)>6){showToast('주차 전 속도를 6km/h 이하로 줄여 주세요.','amber');return;}if(Math.abs(st.worldX||0)<1.1){showToast('도로 가장자리 주차 구역으로 이동한 뒤 주차해 주세요.','amber');return;}st.parked=true;st.speed=0;st.accelerating=false;st.braking=false;if(b)b.textContent='🚦 출발하기';if(m)m.textContent='🚦 출발';showToast('🅿️ 주차 완료! 시설 주차 구역에 정차했습니다.','emerald');}else{st.parked=false;if(b)b.textContent='🅿️ 주차하기';if(m)m.textContent='🅿️ 주차';showToast('주차 해제 · 안전하게 출발하세요.','sky');}}
+    function toggleRoadParking(){if(!practicalState.active)return;const st=practicalState;const b=document.getElementById('cockpit-park'),m=document.getElementById('road-parking-toggle');if(!st.parked){if(Math.abs(st.speed||0)>6){showToast('주차 전 속도를 6km/h 이하로 줄여 주세요.','amber');return;}if(Math.abs(st.worldX||0)<1.1){showToast('도로 가장자리 주차 구역으로 이동한 뒤 주차해 주세요.','amber');return;}st.parked=true;st.speed=0;st.accelerating=false;st.braking=false;if(st.examClass)st.examParkingDone=true;if(b)b.textContent='🚦 출발하기';if(m)m.textContent='🚦 출발';showToast('🅿️ 주차 완료! 시설 주차 구역에 정차했습니다.','emerald');}else{st.parked=false;if(b)b.textContent='🅿️ 주차하기';if(m)m.textContent='🅿️ 주차';showToast('주차 해제 · 안전하게 출발하세요.','sky');}}
     function toggleRoadDrift(){if(!practicalState.active)return;practicalState.drifting=!practicalState.drifting;const b=document.getElementById('cockpit-drift');if(b){b.textContent='드리프트 '+(practicalState.drifting?'ON':'OFF');b.className='rounded-lg px-3 py-2 text-[11px] '+(practicalState.drifting?'bg-fuchsia-500':'bg-fuchsia-700');}}
     function toggleRoadCamera(){if(!practicalState.active)return;practicalState.cameraMode='rear';showToast('후면 추적 시점으로 주행합니다.','sky');}
     function closeRoadCockpit(stop=true){const canvas=document.getElementById('road-cockpit-canvas');if(canvas){const city=town3DScenes.get(canvas);if(city){city.R.dispose();town3DScenes.delete(canvas);}const legacy=road3DScenes.get(canvas);if(legacy){legacy.R.dispose();road3DScenes.delete(canvas);}}const panel=document.getElementById('road-cockpit-screen');if(panel)panel.remove();if(stop&&practicalState.active){practicalState.active=false;clearActiveTimers();releaseDrivePedals();try{screen.orientation?.unlock?.()}catch(e){}if(typeof renderGarageSubContent==='function')renderGarageSubContent();}}
@@ -6743,10 +6746,10 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
     function startRoadPracticalTest(licenseClass='1종 보통') {
       if(practicalState.active)return;if(currentUser?.hospital?.hospitalized){showToast('입원 중에는 운전할 수 없습니다.','rose');return;}if(!consumeStamina(2,'운전 실기시험'))return;clearActiveTimers();
       const examVehicle=currentUser.equippedCar||currentUser.cars?.[0]||{};const vehicleProfile=getDrivingVehicleProfile(examVehicle);
-      practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,accelerating:false,braking:false,drifting:false,driftAngle:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:'route_coast',reverse:false,examClass:licenseClass,vehicle:examVehicle,worldX:0,worldY:0,heading:0,cameraMode:'top',worldSector:0};
+      practicalState={active:true,lane:1,steer:0,steerTarget:0,progress:0,speedOffset:0,speed:0,accelerating:false,braking:false,drifting:false,driftAngle:0,roadScroll:0,obstacles:[],score:100,mode:'drive',routeId:'route_coast',reverse:false,examClass:licenseClass,examTurnLeft:false,examTurnRight:false,examParkingDone:false,vehicle:examVehicle,worldX:0,worldY:0,heading:0,cameraMode:'top',worldSector:0};
       createRoadCockpit((examVehicle.icon||'🚗')+' '+(examVehicle.name||'시험 차량')+' · '+licenseClass+' 실기 시험');const canvas=document.getElementById('road-cockpit-canvas');
       if(!window.matchMedia('(max-width: 760px), (pointer: coarse)').matches){try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}
-      showToast('탑뷰 실기 시험을 시작합니다.','sky');
+      showToast('실기시험 시작: 좌회전 → 우회전 → 지정 구역 주차를 모두 완료하세요.','sky');
       const timer=setInterval(()=>{
         if(!practicalState.active)return;const st=practicalState;if(!st.lastStaminaTick||Date.now()-st.lastStaminaTick>=30000){st.lastStaminaTick=Date.now();if(!consumeStamina(1,'운전')){st.active=false;clearActiveTimers();closeRoadCockpit(false);showToast('체력이 부족해 운전을 종료합니다.','rose');return;}}
         const target=st.parked?0:(st.accelerating?100:0);
@@ -6757,7 +6760,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         st.obstacles=st.obstacles.filter(o=>{const player=Math.max(-1,Math.min(1,st.steer)),npc=(o.lane-1)*.72;if(o.y>205&&o.y<245&&Math.abs(npc-player)<.24){st.score=Math.max(0,st.score-38);showToast('실기 감점: NPC 차량 접촉 사고 · -38점','rose');return false;}return o.y<270;});
         drawDrivingCanvas(canvas,st);updateRoadCockpitHud(st);const status=document.getElementById('driving-test-status');if(status)status.textContent='속도 '+Math.round(st.speed)+' km/h · 안전점수 '+st.score+'점 · 진행 '+Math.floor(st.progress)+'%';
         if(st.score<60){st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}showToast('도로주행 실기 불합격: 안전 점수가 부족합니다. 다시 응시하세요.','rose');return;}
-        if(st.mode!=='drive'&&st.progress>=100){st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}const lic=currentUser.license||(currentUser.license={});if(licenseClass==='2종 보통'){lic.secondClassPracticalPassed=true;lic.secondClassIssuedDate=new Date().toLocaleDateString('ko-KR');}else{lic.practicalPassed=true;lic.issuedDate=new Date().toLocaleDateString('ko-KR');}lic.issuingAuthority='에메랄드 타운';saveCurrentUser();showModal('🪪 도로주행 실기 합격!',licenseClass+' 도로주행 코스를 완주했습니다. 에메랄드 타운 표기가 포함된 게임 운전 인증증을 발급했습니다. 실제 운전면허를 대신하지 않습니다.');renderGarageSubContent();}
+        if(st.examClass&&st.progress>=100){if(!st.examTurnLeft||!st.examTurnRight||!st.examParkingDone){const missing=[!st.examTurnLeft?'좌회전':null,!st.examTurnRight?'우회전':null,!st.examParkingDone?'주차':null].filter(Boolean).join(' · ');const status=document.getElementById('driving-test-status');if(status)status.textContent='시험 코스 완료 · 남은 과제: '+missing+' (안전하게 이어서 수행하세요)';st.progress=99.5;}else{st.active=false;clearActiveTimers();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}const lic=currentUser.license||(currentUser.license={});if(licenseClass==='2종 보통'){lic.secondClassPracticalPassed=true;lic.secondClassIssuedDate=new Date().toLocaleDateString('ko-KR');}else{lic.practicalPassed=true;lic.issuedDate=new Date().toLocaleDateString('ko-KR');}lic.issuingAuthority='에메랄드 타운';saveCurrentUser();showModal('🪪 도로주행 실기 합격!',licenseClass+' 도로주행 코스를 완주했습니다. 에메랄드 타운 표기가 포함된 게임 운전 인증증을 발급했습니다. 실제 운전면허를 대신하지 않습니다.');renderGarageSubContent();}}
       },50);activeTimers.push(timer);
     }
     function startPracticalTest(){startRoadPracticalTest('1종 보통');}
@@ -6845,6 +6848,30 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       showToast(`🎁 ${escapeProfileText(targetNick)}님에게 [${escapeProfileText(car.name)}] 차량을 바로 선물했습니다.`, 'emerald');
       if (activeTab === 'garage') renderGarageSubContent();
       if (activeTab === 'ranking') renderRankingView();
+    }
+
+
+    function sellOwnedCar(carId) {
+      const cars=Array.isArray(currentUser?.cars)?currentUser.cars:[];
+      const index=cars.findIndex(car=>car&&car.id===carId);
+      if(index<0){showToast('판매할 차량을 찾을 수 없습니다.','rose');return;}
+      const car=cars[index];
+      if(car.id==='car_starter'){showToast('기본 지급 차량은 판매할 수 없습니다.','amber');return;}
+      if(practicalState.active){showToast('운전 중에는 차량을 판매할 수 없습니다.','amber');return;}
+      const salePrice=Math.max(0,Math.floor(Number(car.price||0)*0.5));
+      showModal('🚘 차량 판매 확인',`<div class="space-y-2"><div class="text-3xl">${car.icon||'🚗'}</div><b>${escapeProfileText(car.name||'차량')}</b><p class="text-xs text-slate-600">판매 대금: <strong class="text-emerald-700">${formatKRW(salePrice)}</strong> (구매가의 50%)</p><p class="text-xs text-rose-600">판매한 차량은 복구할 수 없습니다.</p></div>`,`<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">취소</button><button onclick="confirmSellOwnedCar('${String(carId).replace(/'/g,"\\'")}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">판매 확정</button>`);
+    }
+    function confirmSellOwnedCar(carId) {
+      const cars=Array.isArray(currentUser?.cars)?currentUser.cars:[];
+      const index=cars.findIndex(car=>car&&car.id===carId);
+      if(index<0){closeModal();showToast('차량 정보가 변경되었습니다.','rose');return;}
+      const car=cars[index];if(car.id==='car_starter'){closeModal();showToast('기본 지급 차량은 판매할 수 없습니다.','amber');return;}
+      const salePrice=Math.max(0,Math.floor(Number(car.price||0)*0.5));
+      cars.splice(index,1);currentUser.cars=cars;currentUser.gold=(Number(currentUser.gold)||0)+salePrice;
+      if(currentUser.equippedCar?.id===carId){currentUser.equippedCar=cars[0]||null;}
+      saveCurrentUser();closeModal();
+      pushTownActivity('car_sale','💰',`<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(car.name||'차량')}</strong>을 판매했습니다.`);
+      showToast(`차량 판매 완료 · ${formatKRW(salePrice)} 골드를 지급했습니다.`,'emerald');renderGarageSubContent();
     }
 
     function equipCar(carId) {
@@ -10515,6 +10542,8 @@ const STUDENT_QUIZ_BANK=[
       openGiftCarPurchaseModal,
       confirmGiftCarPurchase,
       equipCar,
+      sellOwnedCar,
+      confirmSellOwnedCar,
       setGarageVehicleCategory,
       setGarageVehicleSort,
       openCarCustomize,
