@@ -1010,7 +1010,7 @@
 
     async function pushTownActivity(type, icon, message) {
       // Public town feed is reserved for major milestones only.
-      const publicFeedTypes = new Set(['jackpot', 'university_quiz_reward', 'accident', 'license_suspended', 'admin_announcement']);
+      const publicFeedTypes = new Set(['jackpot', 'university_quiz_reward', 'accident', 'license_suspended', 'driving_penalty', 'store_open', 'car_purchase', 'car_gift', 'car_purchase_gift', 'admin_announcement']);
       if (!publicFeedTypes.has(type)) return null;
       if (type === 'admin_announcement' && !isAdminUser(currentUser?.nickname)) {
         showToast('관리자만 공식 공지를 등록할 수 있습니다.', 'rose');
@@ -6680,7 +6680,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
           return;
         }
       }
-      await pushTownActivity('gift', '🚘', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 ${car.icon || '🚗'} <strong>${escapeProfileText(car.name)}</strong> 차량을 구매해 <strong>${escapeProfileText(targetNick)}</strong>님에게 바로 선물했습니다!`);
+      await pushTownActivity('car_purchase_gift', '🚘', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 ${car.icon || '🚗'} <strong>${escapeProfileText(car.name)}</strong> 차량을 구매해 <strong>${escapeProfileText(targetNick)}</strong>님에게 바로 선물했습니다!`);
       showToast(`🎁 ${escapeProfileText(targetNick)}님에게 [${escapeProfileText(car.name)}] 차량을 바로 선물했습니다.`, 'emerald');
       if (activeTab === 'garage') renderGarageSubContent();
       if (activeTab === 'ranking') renderRankingView();
@@ -6788,7 +6788,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       }
 
       await pushTownActivity(
-        'gift',
+        'car_gift',
         '🚘',
         `<strong>${currentUser.nickname}</strong>님이 <strong>${targetNick}</strong>님에게 <strong>${car.name}</strong> 차량을 선물했습니다!`
       );
@@ -6804,7 +6804,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
     function startWorksite(carId){const car=currentUser.cars.find(c=>c.id===carId);if(!car||car.licenseType!=='special')return;if(!currentUser.license?.specialPracticalPassed){showToast('특수 면허가 필요합니다.','amber');return;}clearActiveTimers();worksiteState={active:true,carId,lane:1,tasks:0,target:5};drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState);const label=document.getElementById('worksite-progress');if(label)label.textContent=car.name+' 현장 작업 중';showToast(car.name+' 현장 투입 완료! 작업 버튼으로 자재를 처리하세요.','emerald');}
     function worksiteControl(action){if(!worksiteState.active){showToast('먼저 특수 차량을 현장에 투입하세요.','amber');return;}if(action==='left')worksiteState.lane=Math.max(0,worksiteState.lane-1);if(action==='right')worksiteState.lane=Math.min(2,worksiteState.lane+1);if(action==='action'){worksiteState.tasks++;if(worksiteState.tasks>=worksiteState.target){worksiteState.active=false;addGold(500000,'🏗️ 공사 현장 작업 보상');showToast('공사 작업 완료! 500,000 골드를 획득했습니다.','emerald');const label=document.getElementById('worksite-progress');if(label)label.textContent='작업 완료 · 보상 지급';}}drawWorksiteCanvas(document.getElementById('worksite-canvas'),worksiteState);const label=document.getElementById('worksite-progress');if(label&&worksiteState.active)label.textContent='작업 진행 '+worksiteState.tasks+'/5';}
 
-    function applyDrivingPenalty(reason,points,icon){const lic=currentUser.license=normalizeLicenseData(currentUser.license);lic.penaltyPoints=(Number(lic.penaltyPoints)||0)+points;const suspended=lic.penaltyPoints>=50;if(suspended){lic.suspendedUntil=Date.now()+86400000;practicalState.active=false;clearActiveTimers();releaseDrivePedals();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}}if(suspended)pushTownActivity('license_suspended',icon||'🚦','<strong>'+escapeProfileText(currentUser.nickname)+'</strong>님 '+escapeProfileText(reason)+' · 벌점 +'+points+'점 (누적 '+lic.penaltyPoints+'점) · 면허 24시간 정지');saveCurrentUser();showToast(suspended?'벌점 50점 도달! 면허가 24시간 정지되었습니다.':reason+' · 벌점 +'+points+'점 (누적 '+lic.penaltyPoints+'점)',suspended?'rose':'amber');if(suspended)showModal('🪪 운전면허 정지','벌점 50점 도달로 면허가 24시간 정지되었습니다.');return suspended;}
+    function applyDrivingPenalty(reason,points,icon){const lic=currentUser.license=normalizeLicenseData(currentUser.license);lic.penaltyPoints=(Number(lic.penaltyPoints)||0)+points;const suspended=lic.penaltyPoints>=50;if(suspended){lic.suspendedUntil=Date.now()+86400000;practicalState.active=false;clearActiveTimers();releaseDrivePedals();closeRoadCockpit(false);try{screen.orientation?.unlock?.()}catch(e){}}if(suspended)pushTownActivity('license_suspended',icon||'🚦','<strong>'+escapeProfileText(currentUser.nickname)+'</strong>님 '+escapeProfileText(reason)+' · 벌점 +'+points+'점 (누적 '+lic.penaltyPoints+'점) · 면허 24시간 정지');else pushTownActivity('driving_penalty',icon||'🚦','<strong>'+escapeProfileText(currentUser.nickname)+'</strong>님 '+escapeProfileText(reason)+' · 벌점 +'+points+'점 (누적 '+lic.penaltyPoints+'점)');saveCurrentUser();showToast(suspended?'벌점 50점 도달! 면허가 24시간 정지되었습니다.':reason+' · 벌점 +'+points+'점 (누적 '+lic.penaltyPoints+'점)',suspended?'rose':'amber');if(suspended)showModal('🪪 운전면허 정지','벌점 50점 도달로 면허가 24시간 정지되었습니다.');return suspended;}
     function calculateAccidentFault(speed,limit,steer,direction){let fault=20;if(speed>limit+15)fault+=25;if(Math.abs(steer)>.72)fault+=20;if(direction==='cut-in')fault+=10;if(direction==='rear-end')fault=Math.max(10,fault-25);return Math.max(0,Math.min(100,Math.round(fault/5)*5));}
     function processBuildingCollision(care,route){const speed=Math.round(Math.abs(practicalState.speed||0));care.condition=Math.max(0,care.condition-12);care.cleanliness=Math.max(0,care.cleanliness-8);practicalState.collisionCount=(practicalState.collisionCount||0)+1;practicalState.speed=0;practicalState.accelerating=false;practicalState.braking=false;practicalState.steer=0;practicalState.steerTarget=0;practicalState.lastBuildingCollisionAt=Date.now();const locked=applyDrivingPenalty('건물 충돌 사고',25,'💥');pushTownActivity('accident','🚧','<strong>'+escapeProfileText(currentUser.nickname)+'</strong>님이 '+escapeProfileText(route.name)+'에서 건물과 충돌했습니다.');saveCurrentUser();showModal('🚧 건물 충돌 사고','충돌 속도 '+speed+' km/h · 차량 내구도 12% 감소 · 벌점 25점'+(locked?' · 면허 24시간 정지':''));}
 
