@@ -3862,14 +3862,92 @@
     })();
 
     const CRAFTABLE_FURNITURE_CATALOG = [
-      { id: 'cf_1', name: '북유럽 애쉬 원목 책장', icon: '📚', reqTools: 3, matCost: 120000, sellPrice: 360000, score: 220 },
-      { id: 'cf_2', name: '에메랄드 대리석 다이닝 테이블', icon: '🪑', reqTools: 5, matCost: 280000, sellPrice: 780000, score: 420 },
-      { id: 'cf_3', name: '스카이 벨벳 리클라이너 소파', icon: '🛋️', reqTools: 8, matCost: 450000, sellPrice: 1250000, score: 650 },
-      { id: 'cf_4', name: '로열 월넛 드레스룸 옷장', icon: '🚪', reqTools: 12, matCost: 700000, sellPrice: 1950000, score: 900 },
-      { id: 'cf_5', name: '50F 시그니처 그랜드 피아노', icon: '🎹', reqTools: 18, matCost: 1500000, sellPrice: 4200000, score: 1800 }
+      { id: 'cf_1', name: '3인용 패브릭 소파', icon: '🛋️', category: '거실', reqTools: 3, matCost: 68000, sellPrice: 172000, score: 98 },
+      { id: 'cf_2', name: '1인용 라운지 체어', icon: '🪑', category: '거실', reqTools: 3, matCost: 86000, sellPrice: 224000, score: 116 },
+      { id: 'cf_3', name: '리클라이너 소파', icon: '🛋️', category: '거실', reqTools: 3, matCost: 104000, sellPrice: 276000, score: 134 },
+      { id: 'cf_4', name: '모듈형 코너 소파', icon: '🛋️', category: '거실', reqTools: 4, matCost: 122000, sellPrice: 328000, score: 152 },
+      { id: 'cf_5', name: '원목 TV 수납장', icon: '📺', category: '거실', reqTools: 4, matCost: 140000, sellPrice: 380000, score: 170 },
+      { id: 'cf_6', name: '낮은 거실장', icon: '🗄️', category: '거실', reqTools: 4, matCost: 158000, sellPrice: 432000, score: 188 },
+      { id: 'cf_7', name: '유리 커피 테이블', icon: '🪵', category: '거실', reqTools: 4, matCost: 176000, sellPrice: 484000, score: 206 },
+      { id: 'cf_8', name: '원목 사이드 테이블', icon: '🪑', category: '거실', reqTools: 5, matCost: 194000, sellPrice: 536000, score: 224 },
+      { id: 'cf_9', name: '수납형 오토만', icon: '🧺', category: '거실', reqTools: 5, matCost: 212000, sellPrice: 588000, score: 242 },
+      { id: 'cf_10', name: '벽걸이 선반', icon: '🪟', category: '거실', reqTools: 5, matCost: 230000, sellPrice: 640000, score: 260 },
+      { id: 'cf_11', name: '책장형 파티션', icon: '📚', category: '거실', reqTools: 5, matCost: 248000, sellPrice: 692000, score: 278 },
+      { id: 'cf_12', name: '거실 콘솔', icon: '🗄️', category: '거실', reqTools: 6, matCost: 266000, sellPrice: 744000, score: 296 },
+      { id: 'cf_13', name: '퀸사이즈 침대', icon: '🛏️', category: '침실', reqTools: 6, matCost: 284000, sellPrice: 796000, score: 314 },
+      { id: 'cf_14', name: '킹사이즈 침대', icon: '🛏️', category: '침실', reqTools: 6, matCost: 302000, sellPrice: 848000, score: 332 },
+      { id: 'cf_15', name: '싱글 침대', icon: '🛏️', category: '침실', reqTools: 6, matCost: 320000, sellPrice: 900000, score: 350 },
+      { id: 'cf_16', name: '원목 침대 협탁', icon: '🪑', category: '침실', reqTools: 7, matCost: 338000, sellPrice: 952000, score: 368 },
+      { id: 'cf_17', name: '5단 서랍장', icon: '🗄️', category: '침실', reqTools: 7, matCost: 356000, sellPrice: 1004000, score: 386 },
+      { id: 'cf_18', name: '화장대', icon: '🪞', category: '침실', reqTools: 7, matCost: 374000, sellPrice: 1056000, score: 404 },
+      { id: 'cf_19', name: '전신 거울', icon: '🪞', category: '침실', reqTools: 7, matCost: 392000, sellPrice: 1108000, score: 422 },
+      { id: 'cf_20', name: '침대 헤드보드', icon: '🛏️', category: '침실', reqTools: 8, matCost: 410000, sellPrice: 1160000, score: 440 },
+      { id: 'cf_21', name: '침대 밑 수납함', icon: '📦', category: '침실', reqTools: 8, matCost: 428000, sellPrice: 1212000, score: 458 },
+      { id: 'cf_22', name: '옷 수납 벤치', icon: '🪑', category: '침실', reqTools: 8, matCost: 446000, sellPrice: 1264000, score: 476 },
+      { id: 'cf_23', name: '4인용 식탁', icon: '🍽️', category: '주방', reqTools: 8, matCost: 464000, sellPrice: 1316000, score: 494 },
+      { id: 'cf_24', name: '6인용 식탁', icon: '🍽️', category: '주방', reqTools: 9, matCost: 482000, sellPrice: 1368000, score: 512 },
+      { id: 'cf_25', name: '바 체어', icon: '🪑', category: '주방', reqTools: 9, matCost: 500000, sellPrice: 1420000, score: 530 },
+      { id: 'cf_26', name: '주방 아일랜드', icon: '🍳', category: '주방', reqTools: 9, matCost: 518000, sellPrice: 1472000, score: 548 },
+      { id: 'cf_27', name: '싱크대 하부장', icon: '🗄️', category: '주방', reqTools: 9, matCost: 536000, sellPrice: 1524000, score: 566 },
+      { id: 'cf_28', name: '상부 수납장', icon: '🗄️', category: '주방', reqTools: 10, matCost: 554000, sellPrice: 1576000, score: 584 },
+      { id: 'cf_29', name: '팬트리 수납장', icon: '🗄️', category: '주방', reqTools: 10, matCost: 572000, sellPrice: 1628000, score: 602 },
+      { id: 'cf_30', name: '전자레인지 선반', icon: '🧺', category: '주방', reqTools: 10, matCost: 590000, sellPrice: 1680000, score: 620 },
+      { id: 'cf_31', name: '주방 이동식 트롤리', icon: '🛒', category: '주방', reqTools: 10, matCost: 608000, sellPrice: 1732000, score: 638 },
+      { id: 'cf_32', name: '그릇 진열장', icon: '🍽️', category: '주방', reqTools: 11, matCost: 626000, sellPrice: 1784000, score: 656 },
+      { id: 'cf_33', name: '세면대 수납장', icon: '🚿', category: '욕실', reqTools: 11, matCost: 644000, sellPrice: 1836000, score: 674 },
+      { id: 'cf_34', name: '거울 수납장', icon: '🪞', category: '욕실', reqTools: 11, matCost: 662000, sellPrice: 1888000, score: 692 },
+      { id: 'cf_35', name: '욕실 키큰장', icon: '🗄️', category: '욕실', reqTools: 11, matCost: 680000, sellPrice: 1940000, score: 710 },
+      { id: 'cf_36', name: '타월 선반', icon: '🧺', category: '욕실', reqTools: 12, matCost: 698000, sellPrice: 1992000, score: 728 },
+      { id: 'cf_37', name: '세탁 바구니 수납장', icon: '🧺', category: '욕실', reqTools: 12, matCost: 716000, sellPrice: 2044000, score: 746 },
+      { id: 'cf_38', name: '욕실 벤치', icon: '🪑', category: '욕실', reqTools: 12, matCost: 734000, sellPrice: 2096000, score: 764 },
+      { id: 'cf_39', name: '벽걸이 선반', icon: '🪟', category: '욕실', reqTools: 12, matCost: 752000, sellPrice: 2148000, score: 782 },
+      { id: 'cf_40', name: '세탁기 수납 선반', icon: '🗄️', category: '욕실', reqTools: 13, matCost: 770000, sellPrice: 2200000, score: 800 },
+      { id: 'cf_41', name: '원목 컴퓨터 책상', icon: '🖥️', category: '서재', reqTools: 13, matCost: 788000, sellPrice: 2252000, score: 818 },
+      { id: 'cf_42', name: '전동 높이조절 책상', icon: '🖥️', category: '서재', reqTools: 13, matCost: 806000, sellPrice: 2304000, score: 836 },
+      { id: 'cf_43', name: '게이밍 책상', icon: '🖥️', category: '서재', reqTools: 13, matCost: 824000, sellPrice: 2356000, score: 854 },
+      { id: 'cf_44', name: '인체공학 사무용 의자', icon: '🪑', category: '서재', reqTools: 14, matCost: 842000, sellPrice: 2408000, score: 872 },
+      { id: 'cf_45', name: '회전형 책장', icon: '📚', category: '서재', reqTools: 14, matCost: 860000, sellPrice: 2460000, score: 890 },
+      { id: 'cf_46', name: '5단 책장', icon: '📚', category: '서재', reqTools: 14, matCost: 878000, sellPrice: 2512000, score: 908 },
+      { id: 'cf_47', name: '낮은 책장', icon: '📚', category: '서재', reqTools: 14, matCost: 896000, sellPrice: 2564000, score: 926 },
+      { id: 'cf_48', name: '서랍형 파일 캐비닛', icon: '🗄️', category: '서재', reqTools: 15, matCost: 914000, sellPrice: 2616000, score: 944 },
+      { id: 'cf_49', name: '프린터 수납장', icon: '🗄️', category: '서재', reqTools: 15, matCost: 932000, sellPrice: 2668000, score: 962 },
+      { id: 'cf_50', name: '책상 보조 서랍', icon: '🗄️', category: '서재', reqTools: 15, matCost: 950000, sellPrice: 2720000, score: 980 },
+      { id: 'cf_51', name: '플로어 스탠드', icon: '💡', category: '인테리어', reqTools: 15, matCost: 968000, sellPrice: 2772000, score: 998 },
+      { id: 'cf_52', name: '원목 협탁', icon: '🪑', category: '인테리어', reqTools: 16, matCost: 986000, sellPrice: 2824000, score: 1016 },
+      { id: 'cf_53', name: '수납형 벤치', icon: '🪑', category: '인테리어', reqTools: 16, matCost: 1004000, sellPrice: 2876000, score: 1034 },
+      { id: 'cf_54', name: '현관 신발장', icon: '👟', category: '인테리어', reqTools: 16, matCost: 1022000, sellPrice: 2928000, score: 1052 },
+      { id: 'cf_55', name: '벽걸이 액자 선반', icon: '🖼️', category: '인테리어', reqTools: 16, matCost: 1040000, sellPrice: 2980000, score: 1070 },
+      { id: 'cf_56', name: '화분 받침대', icon: '🪴', category: '인테리어', reqTools: 17, matCost: 1058000, sellPrice: 3032000, score: 1088 },
+      { id: 'cf_57', name: '장식장', icon: '🗄️', category: '인테리어', reqTools: 17, matCost: 1076000, sellPrice: 3084000, score: 1106 },
+      { id: 'cf_58', name: '파티션 스크린', icon: '🪟', category: '인테리어', reqTools: 17, matCost: 1094000, sellPrice: 3136000, score: 1124 },
+      { id: 'cf_59', name: '원형 전신 거울', icon: '🪞', category: '인테리어', reqTools: 17, matCost: 1112000, sellPrice: 3188000, score: 1142 },
+      { id: 'cf_60', name: '커튼 레일', icon: '🪟', category: '인테리어', reqTools: 18, matCost: 1130000, sellPrice: 3240000, score: 1160 },
+      { id: 'cf_61', name: '벽 선반 세트', icon: '🪟', category: '인테리어', reqTools: 18, matCost: 1148000, sellPrice: 3292000, score: 1178 },
+      { id: 'cf_62', name: '수납 바구니장', icon: '🧺', category: '인테리어', reqTools: 18, matCost: 1166000, sellPrice: 3344000, score: 1196 },
+      { id: 'cf_63', name: '야외 원목 테이블', icon: '🪵', category: '야외', reqTools: 18, matCost: 1184000, sellPrice: 3396000, score: 1214 },
+      { id: 'cf_64', name: '접이식 정원 의자', icon: '🪑', category: '야외', reqTools: 18, matCost: 1202000, sellPrice: 3448000, score: 1232 },
+      { id: 'cf_65', name: '2인용 벤치', icon: '🪑', category: '야외', reqTools: 18, matCost: 1220000, sellPrice: 3500000, score: 1250 },
+      { id: 'cf_66', name: '파라솔 테이블 세트', icon: '⛱️', category: '야외', reqTools: 18, matCost: 1238000, sellPrice: 3552000, score: 1268 },
+      { id: 'cf_67', name: '발코니 수납장', icon: '🗄️', category: '야외', reqTools: 18, matCost: 1256000, sellPrice: 3604000, score: 1286 },
+      { id: 'cf_68', name: '야외 화분 선반', icon: '🪴', category: '야외', reqTools: 18, matCost: 1274000, sellPrice: 3656000, score: 1304 },
+      { id: 'cf_69', name: '라탄 라운지 체어', icon: '🪑', category: '야외', reqTools: 18, matCost: 1292000, sellPrice: 3708000, score: 1322 },
+      { id: 'cf_70', name: '정원 데크 벤치', icon: '🪑', category: '야외', reqTools: 18, matCost: 1310000, sellPrice: 3760000, score: 1340 },
+      { id: 'cf_71', name: '2문 여닫이 옷장', icon: '🚪', category: '옷장', reqTools: 18, matCost: 1328000, sellPrice: 3812000, score: 1358 },
+      { id: 'cf_72', name: '3문 슬라이딩 옷장', icon: '🚪', category: '옷장', reqTools: 18, matCost: 1346000, sellPrice: 3864000, score: 1376 },
+      { id: 'cf_73', name: '대형 붙박이장', icon: '🚪', category: '옷장', reqTools: 18, matCost: 1364000, sellPrice: 3916000, score: 1394 },
+      { id: 'cf_74', name: '오픈형 드레스룸', icon: '👗', category: '옷장', reqTools: 18, matCost: 1382000, sellPrice: 3968000, score: 1412 },
+      { id: 'cf_75', name: '코너형 옷장', icon: '🚪', category: '옷장', reqTools: 18, matCost: 1400000, sellPrice: 4020000, score: 1430 },
+      { id: 'cf_76', name: '모듈형 옷장', icon: '🚪', category: '옷장', reqTools: 18, matCost: 1418000, sellPrice: 4072000, score: 1448 },
+      { id: 'cf_77', name: '원목 행거', icon: '🧥', category: '옷장', reqTools: 18, matCost: 1436000, sellPrice: 4124000, score: 1466 },
+      { id: 'cf_78', name: '이동식 행거', icon: '🧥', category: '옷장', reqTools: 18, matCost: 1454000, sellPrice: 4176000, score: 1484 },
+      { id: 'cf_79', name: '옷장 내부 서랍 유닛', icon: '🗄️', category: '옷장', reqTools: 18, matCost: 1472000, sellPrice: 4228000, score: 1502 },
+      { id: 'cf_80', name: '바지걸이 수납장', icon: '👖', category: '옷장', reqTools: 18, matCost: 1490000, sellPrice: 4280000, score: 1520 },
+      { id: 'cf_81', name: '신발 수납장', icon: '👟', category: '옷장', reqTools: 18, matCost: 1508000, sellPrice: 4332000, score: 1538 }
     ];
 
-    let furnitureSubTab = 'craft';
+    const FURNITURE_CATEGORIES = [{"name":"거실","icon":"🛋️"},{"name":"침실","icon":"🛏️"},{"name":"주방","icon":"🍽️"},{"name":"욕실","icon":"🛁"},{"name":"서재","icon":"📚"},{"name":"인테리어","icon":"💡"},{"name":"야외","icon":"🌿"},{"name":"옷장","icon":"🚪"}];
+    let furnitureSubTab = '거실';
+    let furnitureCategory = '거실';
     let toolSearchQuery = '';
 
     function renderFurnitureCraftingView() {
@@ -3886,18 +3964,21 @@
               <p class="text-xs text-slate-500">240종의 목공·제작 도구를 수집해 수제 명품 가구를 제작하고, 나의 집에 배치하거나 가게에 판매하세요!</p>
             </div>
             <div class="flex gap-1.5">
-              <button onclick="setFurnitureSubTab('craft')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${furnitureSubTab === 'craft' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">
-                🪑 가구 제작 (${u.home.craftedFurniture.length})
-              </button>
-              <button onclick="setFurnitureSubTab('tools')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${furnitureSubTab === 'tools' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">
-                🧰 제작 도구함 (${ownedToolIds.length}/${CRAFTING_TOOLS_CATALOG.length})
-              </button>
+              <button onclick="setFurnitureSubTab('craft')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${furnitureSubTab === 'craft' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">🪑 가구 제작</button>
+              <button onclick="setFurnitureSubTab('tools')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${furnitureSubTab === 'tools' ? 'btn-gradient' : 'bg-white border border-sky-200 text-sky-700'}">🧰 제작 도구함 (${ownedToolIds.length}/${CRAFTING_TOOLS_CATALOG.length})</button>
             </div>
           </div>
 
           ${furnitureSubTab === 'craft' ? `
+            <div class="glass-card rounded-2xl p-3">
+              <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                ${FURNITURE_CATEGORIES.map(cat => `
+                  <button onclick="setFurnitureCategory('${cat.name}')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap ${furnitureCategory === cat.name ? 'btn-gradient shadow' : 'bg-white border border-sky-200 text-sky-700'}">${cat.icon} ${cat.name}</button>
+                `).join('')}
+              </div>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${CRAFTABLE_FURNITURE_CATALOG.map(cf => {
+              ${CRAFTABLE_FURNITURE_CATALOG.filter(cf => cf.category === furnitureCategory).map(cf => {
                 const canCraft = ownedToolIds.length >= cf.reqTools;
                 return `
                   <div class="glass-card rounded-3xl p-5 flex flex-col justify-between gap-3 border ${canCraft ? 'border-emerald-200' : 'border-slate-200'}">
@@ -3976,6 +4057,7 @@
     }
 
     function setFurnitureSubTab(t) { furnitureSubTab = t; renderFurnitureCraftingView(); }
+    function setFurnitureCategory(t) { if (FURNITURE_CATEGORIES.some(c => c.name === t)) furnitureCategory = t; furnitureSubTab = 'craft'; renderFurnitureCraftingView(); }
     function onToolSearch(q) { toolSearchQuery = q.trim(); renderFurnitureCraftingView(); }
 
     function buyCraftingTool(toolId) {
@@ -3999,7 +4081,7 @@
         id: 'crafted_' + Date.now(),
         name: cf.name,
         icon: cf.icon,
-        category: '수제가구',
+        category: cf.category || '인테리어',
         sellPrice: cf.sellPrice,
         score: cf.score
       });
