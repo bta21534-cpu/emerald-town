@@ -6575,7 +6575,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       const panel=document.createElement('div');panel.id='road-cockpit-screen';
       panel.style.cssText='position:fixed;inset:0;z-index:10000;background:#080f18;color:white;overflow:hidden;isolation:isolate;touch-action:manipulation';
       panel.innerHTML=`
-        <div style="position:absolute;inset:0;background:#111;overflow:hidden"><canvas id="road-cockpit-canvas" style="width:100%;height:100%;display:block;touch-action:none"></canvas><canvas id="road-exam-markings" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas><canvas id="road-direction-guidance" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none"></canvas><div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.22),transparent 12%,transparent 88%,rgba(0,0,0,.22)),linear-gradient(180deg,rgba(0,0,0,.16),transparent 18%,transparent 66%,rgba(0,0,0,.55) 100%)"></div></div>
+        <div style="position:absolute;inset:0;background:#111;overflow:hidden"><canvas id="road-cockpit-canvas" style="width:100%;height:100%;display:block;touch-action:none"></canvas><canvas id="road-exam-markings" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none"></canvas><canvas id="road-direction-guidance" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none"></canvas><div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.22),transparent 12%,transparent 88%,rgba(0,0,0,.22)),linear-gradient(180deg,rgba(0,0,0,.16),transparent 18%,transparent 66%,rgba(0,0,0,.55) 100%)"></div></div>
         <header style="position:absolute;top:env(safe-area-inset-top,8px);left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;z-index:3;gap:6px"><div style="background:rgba(7,18,30,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:7px 11px;max-width:52%;font-size:11px;font-weight:800;pointer-events:none"><span style="color:#7dd3fc">● OPEN WORLD</span><div style="font-size:12px;margin-top:2px">${title}</div></div><div style="display:flex;gap:6px"><span style="background:rgba(3,105,161,.94);border:1px solid #7dd3fc;border-radius:12px;padding:9px 11px;font-size:11px;font-weight:900;color:white">🚘 드래그로 시점 회전</span><button onclick="closeRoadCockpit()" style="background:rgba(153,27,27,.9);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:9px 11px;font-size:11px;font-weight:900;color:white">종료 ✕</button></div></header>
         
         ${practicalState.examClass ? `<div id="exam-instruction" style="position:absolute;top:42%;left:12px;transform:translateY(-50%);z-index:7;width:max-content;max-width:42vw;min-width:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left;font-size:clamp(11px,2.5vw,14px);font-weight:950;color:#fff;line-height:1.5;text-shadow:0 2px 5px #000,1px 0 3px #000;pointer-events:none">① 좌회전을 하고 좌회전 구역 칸에 정지하세요.<div style="font-size:11px;color:#fde68a;font-weight:750;margin-top:4px">목표 위치: 좌측 노란색 좌회전 칸</div></div><div id="exam-navigation" style="position:absolute;top:42%;right:12px;transform:translateY(-50%);z-index:7;width:min(32vw,190px);min-width:112px;padding:10px;border:1px solid #7dd3fc;border-radius:14px;background:rgba(3,20,36,.94);box-shadow:0 5px 20px #0009;color:#fff;font-size:11px;pointer-events:none"><div style="font-weight:950;color:#7dd3fc;margin-bottom:7px">🧭 시험 네비게이션</div><div id="exam-nav-stage" style="font-weight:900;line-height:1.4">목표: 좌회전 구역</div><div style="height:5px;background:#334155;border-radius:8px;margin:7px 0;overflow:hidden"><div id="exam-nav-progress" style="height:100%;width:0%;background:#38bdf8"></div></div><div id="exam-nav-location" style="color:#fde68a;font-weight:800;line-height:1.4">위치: 출발 지점</div><div id="exam-nav-distance" style="color:#cbd5e1;margin-top:4px">진행 0%</div></div>` : ''}
@@ -6749,28 +6749,39 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
       const rect=canvas.getBoundingClientRect(),w=Math.max(320,Math.floor(rect.width||360)),h=Math.max(240,Math.floor(rect.height||420));
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
       const c=canvas.getContext('2d');if(!c)return;c.clearRect(0,0,w,h);
-      // 면허 실기시험에서만 노란색 정지 구역을 직접 가리키는 시각 안내를 표시한다.
       if(!st||!st.examClass)return;
-      const sx=w*.49,sy=h*.84,tx=w*.74,ty=h*.625;
+      const stage=st.examParkingDone?4:!st.examTurnLeft?1:!st.examTurnRight?2:!st.examStopped?3:4;
+      const targets=[null,{x:w*.26,y:h*.33,label:'좌회전 칸'},{x:w*.74,y:h*.42,label:'우회전 칸'},{x:w*.74,y:h*.55,label:'노란 정지칸'},{x:w*.74,y:h*.68,label:'주차 구역'}];
+      const base={x:w*.5,y:h*.83},target=targets[stage];
+      if(!target)return;
+      // 월드 차량 진행 방향과 카메라 회전을 반영해 화살표의 화면 방향을 갱신한다.
+      let rotation=(Number(st.heading)||0)-(Number(st.cameraYaw)||0);
+      if(st.reverse)rotation+=Math.PI;
+      const dx=target.x-base.x,dy=target.y-base.y,cos=Math.cos(-rotation),sin=Math.sin(-rotation);
+      const tx=base.x+dx*cos-dy*sin,ty=base.y+dx*sin+dy*cos;
+      const angle=Math.atan2(ty-base.y,tx-base.x);
       c.save();c.lineCap='round';c.lineJoin='round';
-      c.strokeStyle='rgba(0,0,0,.78)';c.lineWidth=13;c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=10;
-      c.beginPath();c.moveTo(sx,sy);c.quadraticCurveTo(w*.60,h*.76,tx,ty);c.stroke();
-      c.strokeStyle='#ffe600';c.lineWidth=8;c.shadowBlur=0;
-      c.beginPath();c.moveTo(sx,sy);c.quadraticCurveTo(w*.60,h*.76,tx,ty);c.stroke();
-      const angle=Math.atan2(ty-h*.76,tx-w*.60);
-      c.translate(tx,ty);c.rotate(angle);
-      c.fillStyle='#ffe600';c.strokeStyle='#fff';c.lineWidth=3;
-      c.beginPath();c.moveTo(0,-19);c.lineTo(17,13);c.lineTo(0,6);c.lineTo(-17,13);c.closePath();c.fill();c.stroke();
-      c.restore();
-      c.save();c.font='900 14px system-ui';c.textAlign='center';c.textBaseline='middle';
-      const label='노란 정지칸으로 이동';
-      const lx=w*.57,ly=h*.72,tw=c.measureText(label).width+24;
-      c.fillStyle='rgba(2,6,23,.92)';c.strokeStyle='#ffe600';c.lineWidth=2;
-      c.beginPath();c.roundRect(lx-tw/2,ly-16,tw,32,10);c.fill();c.stroke();
-      c.fillStyle='#fff';c.fillText(label,lx,ly);
-      c.restore();
+      c.strokeStyle='rgba(0,0,0,.88)';c.lineWidth=15;c.shadowColor='#000';c.shadowBlur=9;
+      c.beginPath();c.moveTo(base.x,base.y);c.lineTo(tx,ty);c.stroke();
+      c.strokeStyle='#ffe600';c.lineWidth=9;c.shadowBlur=0;c.beginPath();c.moveTo(base.x,base.y);c.lineTo(tx,ty);c.stroke();
+      c.translate(tx,ty);c.rotate(angle);c.fillStyle='#ffe600';c.strokeStyle='#111827';c.lineWidth=2.5;
+      c.beginPath();c.moveTo(0,-21);c.lineTo(16,14);c.lineTo(0,7);c.lineTo(-16,14);c.closePath();c.fill();c.stroke();c.restore();
+      c.save();c.font='900 13px system-ui';c.textAlign='center';c.textBaseline='middle';
+      const label=target.label+' 방향',lx=Math.max(92,Math.min(w-92,tx)),ly=Math.max(32,Math.min(h-38,ty-28)),tw=c.measureText(label).width+22;
+      c.fillStyle='rgba(2,6,23,.94)';c.strokeStyle='#ffe600';c.lineWidth=2;c.beginPath();c.roundRect(lx-tw/2,ly-15,tw,30,9);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(label,lx,ly);c.restore();
     }
-    function drawRoadExamMarkings(st){const canvas=document.getElementById('road-exam-markings');if(!canvas)return;const r=canvas.getBoundingClientRect(),w=Math.max(320,Math.floor(r.width||360)),h=Math.max(240,Math.floor(r.height||420));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const c=canvas.getContext('2d');if(!c)return;c.clearRect(0,0,w,h);const zone=(x,y,ww,hh,label,done,arrow)=>{c.fillStyle=done?'rgba(16,185,129,.30)':'rgba(250,204,21,.18)';c.strokeStyle=done?'#34d399':'#facc15';c.lineWidth=3;c.setLineDash([8,5]);c.fillRect(x,y,ww,hh);c.strokeRect(x,y,ww,hh);c.setLineDash([]);c.fillStyle='rgba(2,6,23,.90)';c.fillRect(x,y-25,ww,23);c.fillStyle=done?'#6ee7b7':'#fff';c.font='bold 12px system-ui';c.textAlign='center';c.fillText((done?'✓ ':'')+label,x+ww/2,y-9);c.font='bold 22px system-ui';c.fillText(arrow,x+ww/2,y+hh*.72);};zone(w*.12,h*.27,w*.28,h*.12,'좌회전 후 정지',st.examTurnLeft,'↰');zone(w*.60,h*.36,w*.28,h*.12,'우회전 후 정지',st.examTurnRight,'↱');c.save();c.setLineDash([]);c.fillStyle=st.examStopped?'rgba(16,185,129,.34)':'rgba(250,204,21,.34)';c.strokeStyle=st.examStopped?'#34d399':'#ffe000';c.lineWidth=5;c.shadowColor='#000';c.shadowBlur=8;c.fillRect(w*.57,h*.485,w*.34,h*.125);c.strokeRect(w*.57,h*.485,w*.34,h*.125);c.shadowBlur=0;c.fillStyle=st.examStopped?'#6ee7b7':'#fff200';c.font='900 15px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(st.examStopped?'✓ 정차 완료':'정지 구역 · STOP',w*.74,h*.545);c.restore();zone(w*.60,h*.63,w*.28,h*.10,'주차 구역',st.examParkingDone,'P');}
+    function drawRoadExamMarkings(st){
+      const canvas=document.getElementById('road-exam-markings');if(!canvas)return;
+      const r=canvas.getBoundingClientRect(),w=Math.max(320,Math.floor(r.width||360)),h=Math.max(240,Math.floor(r.height||420));
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+      const c=canvas.getContext('2d');if(!c)return;c.clearRect(0,0,w,h);
+      if(!st||!st.examClass)return;
+      const zone=(x,y,ww,hh,label,done,arrow)=>{c.save();c.fillStyle=done?'rgba(16,185,129,.42)':'rgba(250,204,21,.48)';c.strokeStyle=done?'#34d399':'#fff000';c.lineWidth=4;c.setLineDash([9,5]);c.fillRect(x,y,ww,hh);c.strokeRect(x,y,ww,hh);c.setLineDash([]);c.fillStyle='rgba(2,6,23,.96)';c.fillRect(x,y-26,ww,24);c.fillStyle=done?'#6ee7b7':'#fff';c.font='900 12px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText((done?'✓ ':'')+label,x+ww/2,y-14);c.font='900 22px system-ui';c.fillText(arrow,x+ww/2,y+hh*.70);c.restore();};
+      zone(w*.12,h*.27,w*.28,h*.12,'좌회전 후 정지',!!st.examTurnLeft,'↰');
+      zone(w*.60,h*.36,w*.28,h*.12,'우회전 후 정지',!!st.examTurnRight,'↱');
+      c.save();c.fillStyle=st.examStopped?'rgba(16,185,129,.58)':'rgba(255,214,0,.72)';c.strokeStyle=st.examStopped?'#34d399':'#fff000';c.lineWidth=6;c.shadowColor='#000';c.shadowBlur=10;c.fillRect(w*.57,h*.485,w*.34,h*.125);c.strokeRect(w*.57,h*.485,w*.34,h*.125);c.shadowBlur=0;c.fillStyle='#111827';c.font='1000 15px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(st.examStopped?'✓ 정차 완료':'정지 구역 · STOP',w*.74,h*.547);c.restore();
+      zone(w*.60,h*.63,w*.28,h*.10,'주차 구역',!!st.examParkingDone,'P');
+    }
     function startRoadPracticalTest(licenseClass='1종 보통') {
       if(practicalState.active)return;if(currentUser?.hospital?.hospitalized){showToast('입원 중에는 운전할 수 없습니다.','rose');return;}if(!consumeStamina(2,'운전 실기시험'))return;clearActiveTimers();
       const examVehicle=currentUser.equippedCar||currentUser.cars?.[0]||{};const vehicleProfile=getDrivingVehicleProfile(examVehicle);
