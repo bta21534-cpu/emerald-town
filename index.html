@@ -2599,6 +2599,10 @@
       { id: 'pot_boil', tool: '냄비', action: '끓이기', icon: '🍲', color: 'orange' },
       { id: 'pot_steam', tool: '냄비', action: '찌기', icon: '♨️', color: 'teal' },
       { id: 'pot_simmer', tool: '냄비', action: '삶기', icon: '🥘', color: 'violet' },
+      { id: 'pot_fry', tool: '냄비', action: '튀기기', icon: '🍤', color: 'amber' },
+      { id: 'bowl_mix', tool: '볼', action: '섞기', icon: '🥣', color: 'sky' },
+      { id: 'bowl_rub', tool: '볼', action: '비비기', icon: '🥢', color: 'orange' },
+      { id: 'bowl_season', tool: '볼', action: '무치기', icon: '🥗', color: 'emerald' },
       { id: 'oven_bake', tool: '오븐', action: '굽기', icon: '♨️', color: 'amber' }
     ];
     const COOKING_TOOL_GROUPS = [
@@ -2606,7 +2610,8 @@
       { id: 'board', name: '도마', icon: '🔪', tools: ['board_cut'] },
       { id: 'sushi', name: '초밥', icon: '🍣', tools: ['board_sushi'] },
       { id: 'blender', name: '믹서기', icon: '🥤', tools: ['blender_grind'] },
-      { id: 'pot', name: '냄비', icon: '🍲', tools: ['pot_boil','pot_steam','pot_simmer'] },
+      { id: 'pot', name: '냄비', icon: '🍲', tools: ['pot_boil','pot_steam','pot_simmer','pot_fry'] },
+      { id: 'bowl', name: '볼', icon: '🥣', tools: ['bowl_mix','bowl_rub','bowl_season'] },
       { id: 'oven', name: '오븐', icon: '♨️', tools: ['oven_bake'] }
     ];
 
@@ -8728,7 +8733,7 @@ const STUDENT_QUIZ_BANK=[
     const UNIVERSITY_PART_TIME_JOBS=[
       {id:'table_flip',title:'상 엎기 챌린지',icon:'🍽️',base:110000,stamina:12,game:'flip'},
       {id:'tablecloth',title:'식탁보 빼기',icon:'🍷',base:125000,stamina:12,game:'cloth'},
-      {id:'ramen_toss',title:'라면 던지기',icon:'🍜',base:140000,stamina:14,game:'ramen'}
+      
     ];
     let activeCampusJob=null;
     function doUniversityPartTime(id,levelId='easy'){
