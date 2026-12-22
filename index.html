@@ -67,8 +67,14 @@
     .casino-reel.spinning{animation:casinoReelGlow .32s ease-in-out infinite;background:linear-gradient(180deg,#dbeafe,#fff,#d1fae5)}
     .casino-machine{background:linear-gradient(145deg,#064e3b,#0f766e 48%,#082f49);border:5px solid #fbbf24;border-radius:28px;padding:clamp(12px,4vw,22px);box-shadow:0 12px 30px #0f172a35}
     .casino-lever{display:inline-block;transform-origin:50% 90%}.casino-lever.pull{animation:casinoLeverPull .45s ease-in-out}
-    @keyframes starfall{0%{transform:translate(0,-35px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate(75px,150px) rotate(240deg);opacity:.15}}
-    .rooftop-star{display:inline-block;animation:starfall 2.8s ease-in infinite;filter:drop-shadow(0 0 9px #fde68a)}
+    .rooftop-sky{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,#263b75 0%,transparent 58%)}
+    .rooftop-sky:before,.rooftop-sky:after{content:"";position:absolute;inset:0;background-image:radial-gradient(1px 1px at 12% 22%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 76% 18%,#fff 99%,transparent),radial-gradient(1px 1px at 43% 38%,#c7d2fe 99%,transparent),radial-gradient(1px 1px at 88% 55%,#fff 99%,transparent),radial-gradient(1px 1px at 24% 68%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 60% 76%,#fff 99%,transparent);background-size:100% 100%;opacity:.85}
+    .rooftop-meteor{position:absolute;width:clamp(90px,22vw,180px);height:2px;border-radius:999px;background:linear-gradient(90deg,transparent,rgba(191,219,254,.25) 35%,#fff 82%,#fff);filter:drop-shadow(0 0 5px #bfdbfe) drop-shadow(0 0 12px #818cf8);opacity:0;transform:rotate(32deg);animation:realMeteor 4.8s linear infinite}
+    .rooftop-meteor:after{content:"";position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px #dbeafe,0 0 18px 6px #818cf8}
+    .rooftop-meteor.m1{top:13%;left:8%;animation-delay:.2s;animation-duration:4.4s}.rooftop-meteor.m2{top:28%;left:48%;animation-delay:1.7s;animation-duration:5.3s;transform:rotate(38deg);width:clamp(70px,17vw,140px)}.rooftop-meteor.m3{top:5%;left:72%;animation-delay:3.1s;animation-duration:6s;width:clamp(100px,25vw,200px)}.rooftop-meteor.m4{top:46%;left:22%;animation-delay:2.5s;animation-duration:5.7s;width:clamp(65px,15vw,125px)}
+    @keyframes realMeteor{0%{translate:0 0;opacity:0}5%{opacity:0}12%{opacity:1}70%{opacity:.85}100%{translate:clamp(120px,35vw,260px) clamp(85px,24vw,180px);opacity:0}}
+    .rooftop-star{display:inline-block;animation:twinkle 2.2s ease-in-out infinite;filter:drop-shadow(0 0 9px #fde68a)}
+    @keyframes twinkle{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1.12)}}
     .hwatu-card{min-width:48px;min-height:72px;border:2px solid #d6b66c;border-radius:10px;background:linear-gradient(145deg,#fffdf5,#fef3c7);box-shadow:0 3px 8px #0f172a22;color:#1e293b;font-weight:900}
     .hwatu-card:disabled{opacity:.45;filter:grayscale(.5)}
 
@@ -714,8 +720,8 @@
             <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">프로필</span>
           </button>
           <button onclick="switchMainTab('home')" data-tab="home" class="nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition">
-            <i class="fa-solid fa-house-chimney text-sm sm:text-base mb-0.5"></i>
-            <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">에메랄드 타운 1차 아파트</span>
+            <i class="fa-solid fa-building text-sm sm:text-base mb-0.5"></i>
+            <span class="text-[10px] sm:text-xs font-bold whitespace-nowrap">나의 집</span>
           </button>
           <button onclick="switchMainTab('cooking')" data-tab="cooking" class="nav-btn flex-1 min-w-[50px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 hover:bg-sky-50 transition">
             <i class="fa-solid fa-utensils text-sm sm:text-base mb-0.5"></i>
@@ -9385,7 +9391,7 @@ const STUDENT_QUIZ_BANK=[
         const alreadyCollected = currentUser.rooftopStarDate === todayKey;
         box.innerHTML = `
           <div class="glass-card rounded-3xl p-6 space-y-4 border border-indigo-300 text-center max-w-xl mx-auto bg-gradient-to-b from-slate-950 via-indigo-950 to-sky-950 text-white overflow-hidden relative">
-            <div class="absolute inset-x-0 top-3 flex justify-around text-2xl opacity-80 pointer-events-none"><span class="rooftop-star">🌠</span><span class="rooftop-star" style="animation-delay:.8s">✨</span><span class="rooftop-star" style="animation-delay:1.6s">🌟</span></div>
+            <div class="rooftop-sky" aria-hidden="true"><i class="rooftop-meteor m1"></i><i class="rooftop-meteor m2"></i><i class="rooftop-meteor m3"></i><i class="rooftop-meteor m4"></i><div class="absolute inset-x-0 top-3 flex justify-around text-xl opacity-80"><span class="rooftop-star">✦</span><span class="rooftop-star" style="animation-delay:.8s">✧</span><span class="rooftop-star" style="animation-delay:1.6s">✦</span></div></div>
             <div class="text-5xl relative">🌃</div><h3 class="text-xl font-black relative">옥상 · 에메랄드 별빛 전망대</h3>
             <p class="text-xs text-indigo-100">매일 밤 11시(23:00, 한국 시간)에 별똥별이 떨어집니다. 밤 11시부터 자정 전까지 옥상에서 별빛 조각을 주울 수 있어요.</p>
             <div class="rounded-2xl bg-white/10 border border-white/15 p-3 text-sm font-bold">${isStarfallTime ? (alreadyCollected ? '🌟 오늘의 별빛 조각을 이미 주웠습니다.' : '🌠 별똥별이 떨어지고 있어요!') : '🕰️ 다음 별똥별까지 매일 밤 23:00을 기다려 주세요.'}</div>
