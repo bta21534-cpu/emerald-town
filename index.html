@@ -5116,18 +5116,18 @@
       },15000);
     }
     startNpcStoreShopping();
-    function addStoreListing({kind,itemId,itemName,icon,price,payload=null}){
+    function addStoreListing({kind,itemId,itemName,icon,price,payload=null,quantity=1}){
       if(!ensureStoreIsOpen())return false;
       const store=currentUser.store;
       if(!Array.isArray(store.listedItems))store.listedItems=[];
       const safePrice=Math.floor(Number(price));
       if(!Number.isSafeInteger(safePrice)||safePrice<1){showToast('판매 가격을 올바르게 입력해 주세요.','amber');return false;}
-      if(kind==='catalog') store.listedItems=store.listedItems.filter(x=>x.kind!=='catalog');
+      const addQty=Math.max(1,Math.min(999,Math.floor(Number(quantity)||1)));
       const existing=store.listedItems.find(x=>x.kind===kind&&x.itemId===itemId&&x.itemName===itemName&&x.price===safePrice);
-      if(existing)existing.quantity=(Number(existing.quantity)||0)+1;
-      else store.listedItems.push({id:'listing_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind,itemId:itemId||'',itemName:String(itemName),icon:icon||'📦',price:safePrice,quantity:1,payload:payload?JSON.parse(JSON.stringify(payload)):null,listedAt:Date.now()});
+      if(existing)existing.quantity=(Number(existing.quantity)||0)+addQty;
+      else store.listedItems.push({id:'listing_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind,itemId:itemId||'',itemName:String(itemName),icon:icon||'📦',price:safePrice,quantity:addQty,payload:payload?JSON.parse(JSON.stringify(payload)):null,listedAt:Date.now()});
       saveCurrentUser();
-      showToast('📦 '+itemName+' 1개를 진열대에 올렸습니다. 손님이 주문하면 판매됩니다.','emerald');
+      showToast('📦 '+itemName+' '+addQty+'개를 한 항목으로 진열했습니다.','emerald');
       renderStoreView();
       return true;
     }
@@ -5246,13 +5246,12 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
       if(!container||!currentUser)return;
       if(storePageMode==='decorate'){
         const d=ensureStoreDecor();
-        const decorGroups=['furniture','lighting'];
-        const renderOwned=(type)=>STORE_DECOR_ITEMS[type].map(item=>{
+          const renderOwned=(type)=>STORE_DECOR_ITEMS[type].map(item=>{
           const owned=(type==='furniture'?d.furniture:d.lighting).includes(item.id);
           const selected=selectedStoreDecorItem?.id===item.id&&selectedStoreDecorItem?.type===type;
           return '<button onclick="buyStoreDecoration(\''+type+'\',\''+item.id+'\')" class="rounded-xl border p-2 text-left '+(selected?'border-violet-500 bg-violet-50':'border-slate-200 bg-white')+'"><span class="text-xl">'+item.icon+'</span><b class="block text-xs">'+item.name+'</b><span class="text-[10px] text-slate-500">'+(owned?'보유 · 선택':'구매 '+formatKRW(item.price))+'</span></button>';
         }).join('');
-        container.innerHTML='<div class="space-y-4"><div class="flex items-center justify-between gap-2"><div><h2 class="text-xl font-black text-violet-950">🎨 가게 꾸미기</h2><p class="text-xs text-slate-500">인테리어와 배치만 관리합니다. 영업 기능은 이 화면에 없습니다.</p></div><button onclick="setStorePageMode(\'operate\')" class="rounded-xl bg-amber-100 text-amber-950 px-4 py-2 text-xs font-black">🏪 영업 화면으로</button></div>'+renderStoreDecoratorEditor(currentUser)+'<section class="rounded-2xl border bg-white p-3 space-y-2"><h3 class="font-black text-violet-950">🪑 가구 구매 및 선택</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+renderOwned('furniture')+'</div></section><section class="rounded-2xl border bg-white p-3 space-y-2"><h3 class="font-black text-violet-950">💡 조명 구매 및 선택</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+renderOwned('lighting')+'</div></section><section class="rounded-2xl border bg-white p-3 space-y-2"><h3 class="font-black text-violet-950">🏢 외관 꾸미기</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+STORE_DECOR_ITEMS.exterior.map(item=>'<button onclick="buyStoreDecoration(\'exterior\',\''+item.id+'\')" class="rounded-xl border p-2 text-left"><span class="text-xl">'+item.icon+'</span><b class="block text-xs">'+item.name+'</b><span class="text-[10px] text-slate-500">'+(d.exterior===item.id?'적용 중':formatKRW(item.price))+'</span></button>').join('')+'</div></section></div>';
+        container.innerHTML='<div class="space-y-4"><div class="flex items-center justify-between gap-2"><div><h2 class="text-xl font-black text-violet-950">🎨 가게 꾸미기</h2><p class="text-xs text-slate-500">매장 내부 모습과 가구를 확인하고 배치하는 공간입니다.</p></div><div class="flex gap-1"><button onclick="setStorePageMode(\'decorate\')" class="rounded-xl bg-violet-600 text-white px-3 py-2 text-xs font-black">꾸미기</button><button onclick="setStorePageMode(\'operate\')" class="rounded-xl bg-amber-100 text-amber-950 px-3 py-2 text-xs font-black">영업</button></div></div>'+renderStoreDecoratorEditor(currentUser)+'<section class="rounded-2xl border bg-white p-3 space-y-2"><h3 class="font-black text-violet-950">🪑 가구 구매 및 선택</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+renderOwned('furniture')+'</div></section><section class="rounded-2xl border bg-white p-3 space-y-2"><h3 class="font-black text-violet-950">💡 조명 구매 및 선택</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+renderOwned('lighting')+'</div></section><section class="rounded-2xl border bg-white p-3 space-y-2"><h3 class="font-black text-violet-950">🏢 외관 꾸미기</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+STORE_DECOR_ITEMS.exterior.map(item=>'<button onclick="buyStoreDecoration(\'exterior\',\''+item.id+'\')" class="rounded-xl border p-2 text-left"><span class="text-xl">'+item.icon+'</span><b class="block text-xs">'+item.name+'</b><span class="text-[10px] text-slate-500">'+(d.exterior===item.id?'적용 중':formatKRW(item.price))+'</span></button>').join('')+'</div></section></div>';
         return;
       }
       renderStoreViewLegacy();
@@ -5264,8 +5263,9 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
       if(header){
         const btn=document.createElement('button');
         btn.type='button';btn.className='rounded-xl bg-violet-100 border border-violet-200 px-3 py-2 text-xs font-black text-violet-950';
-        btn.textContent='🎨 가게 꾸미기';btn.onclick=()=>setStorePageMode('decorate');
-        header.querySelector('.flex.flex-col')?.appendChild(btn);
+        const tabs=document.createElement('div');tabs.className='flex gap-1 mt-2';
+        tabs.innerHTML='<button type="button" class="rounded-xl bg-violet-100 border border-violet-200 px-3 py-2 text-xs font-black text-violet-950" onclick="setStorePageMode(\'decorate\')">🎨 꾸미기</button><button type="button" class="rounded-xl bg-amber-100 border border-amber-200 px-3 py-2 text-xs font-black text-amber-950" onclick="setStorePageMode(\'operate\')">🛍️ 영업</button>';
+        header.querySelector('.flex.flex-col')?.appendChild(tabs);
       }
     }
     function renderStoreViewLegacy() {
@@ -5279,7 +5279,6 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
 
       container.innerHTML = `
         <div class="space-y-5">
-          <div class="grid grid-cols-2 gap-2"><a href="#store-decor-section" class="rounded-xl bg-violet-100 border border-violet-200 px-3 py-3 text-center text-sm font-black text-violet-950">가게 꾸리기</a><a href="#store-operate-section" class="rounded-xl bg-amber-100 border border-amber-200 px-3 py-3 text-center text-sm font-black text-amber-950">가게 오픈 · 영업하기</a></div>
           <!-- Store Header -->
           <div class="glass-card rounded-3xl p-5 bg-gradient-to-r from-sky-600 to-emerald-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
             <div>
@@ -5301,11 +5300,12 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
             <h3 class="font-black text-violet-950">🏬 가게 성장 · ${u.store.level||1}단계</h3>
             <div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-violet-50 p-3"><b>${u.store.level||1}/3</b><div class="text-[10px]">단계</div></div><div class="rounded-xl bg-sky-50 p-3"><b>${formatKRW(u.store.sales||0)}</b><div class="text-[10px]">누적 매출</div></div><div class="rounded-xl bg-emerald-50 p-3"><b>${u.store.servedCustomers||0}명</b><div class="text-[10px]">응대한 손님</div></div></div>
             <p class="text-xs">2단계: 매출 500,000원 + 손님 25명 → 2층 매장 · 3단계: 매출 5,000,000원 + 손님 150명 → 건물 전체 사용</p>
-            <div id="store-decor-section">${renderStoreDecoratorEditor(u)}</div>
             <div class="rounded-xl bg-amber-50 p-3"><b>🏬 분점</b><p class="text-xs">2단계부터 개설 가능 · 1개당 250,000원 · 최대 3개</p><button onclick="openStoreBranch()" ${(u.store.level||1)<2||(u.store.branches||[]).length>=3?'disabled':''} class="mt-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-black disabled:opacity-40">분점 개설하기</button><div class="text-xs mt-2">${(u.store.branches||[]).map(b=>'🏪 '+escapeProfileText(b.name)).join(' · ')||'개설된 분점 없음'}</div></div>
           </section>
+          </div>
+          <section class="glass-card rounded-3xl p-4 border-2 border-amber-200 space-y-3"><div class="flex items-center justify-between"><h3 class="font-black text-amber-950">🚪 가게 오픈 · 마감</h3><span class="text-xs font-black ${isStoreOpen?'text-emerald-700':'text-slate-500'}">${isStoreOpen?'영업 중':'마감 상태'}</span></div>
           ${!isStoreOpen ? `
-                <div class="rounded-2xl bg-white/15 border border-white/30 p-3 space-y-2"><label class="block text-xs font-black">📍 가게 위치 · 유동인구 선택</label><select id="store-traffic-level" class="w-full rounded-xl px-3 py-2 text-sm font-bold text-slate-900" onchange="currentUser.store.trafficLevel=this.value;saveCurrentUser()"><option value="high" ${(u.store.trafficLevel||'medium')==='high'?'selected':''}>🚶‍♀️🚶‍♂️ 유동인구 많음 · 손님 방문 빈도 높음</option><option value="medium" ${(u.store.trafficLevel||'medium')==='medium'?'selected':''}>🚶 유동인구 보통 · 균형형</option><option value="low" ${(u.store.trafficLevel||'medium')==='low'?'selected':''}>🌿 유동인구 적음 · 한적한 상권</option></select><p class="text-[10px] text-sky-100">선택한 상권에 따라 NPC의 자동 방문 및 구매 빈도가 달라집니다.</p></div>
+                <div class="rounded-2xl bg-amber-50 p-3 space-y-2"><label class="block text-xs font-black">📍 가게 위치 · 유동인구 선택</label><select id="store-traffic-level" class="w-full rounded-xl px-3 py-2 text-sm font-bold text-slate-900" onchange="currentUser.store.trafficLevel=this.value;saveCurrentUser()"><option value="high" ${(u.store.trafficLevel||'medium')==='high'?'selected':''}>🚶‍♀️🚶‍♂️ 유동인구 많음 · 손님 방문 빈도 높음</option><option value="medium" ${(u.store.trafficLevel||'medium')==='medium'?'selected':''}>🚶 유동인구 보통 · 균형형</option><option value="low" ${(u.store.trafficLevel||'medium')==='low'?'selected':''}>🌿 유동인구 적음 · 한적한 상권</option></select><p class="text-[10px] text-sky-100">선택한 상권에 따라 NPC의 자동 방문 및 구매 빈도가 달라집니다.</p></div>
                 <button onclick="prepareAndOpenStore()" class="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow-lg">
                   🧹 가게 오픈 준비하기 (⚡ 체력 50 소모)
                 </button>
@@ -5314,8 +5314,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
                   🚪 영업 마감하기
                 </button>
               `}
-            </div>
-          </div>
+          </section>
 
           ${!isStoreOpen ? `
             <div class="glass-card rounded-3xl p-5 border-2 border-amber-300 bg-amber-50/80 flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -5345,10 +5344,10 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
           ` : ''}
 
 
-          ${isStoreOpen ? `<section class="glass-card rounded-3xl p-5 border-2 border-violet-200 space-y-3"><h3 class="font-black text-violet-950">⭐ NPC 구매 후기</h3><p class="text-xs text-slate-500">실제 구매가 발생하면 손님이 별점과 후기를 남깁니다.</p>${(u.store.reviews||[]).length?(u.store.reviews||[]).slice(0,8).map(r=>'<article class="rounded-xl border bg-white p-3"><div class="flex items-center justify-between gap-2"><b class="text-xs">'+escapeProfileText(r.customer)+' · '+(r.icon||'📦')+' '+escapeProfileText(r.itemName)+'</b><span class="text-amber-500 text-xs font-black">'+'★'.repeat(Math.max(1,Math.min(5,Number(r.rating)||1)))+'</span></div><p class="mt-1 text-xs text-slate-700">'+escapeProfileText(r.comment)+'</p><div class="mt-1 text-[10px] text-slate-400">'+new Date(r.createdAt||Date.now()).toLocaleString('ko-KR')+' · '+formatKRW(r.price)+'</div></article>').join(''):'<div class="rounded-xl bg-slate-50 p-3 text-xs text-slate-500">아직 구매 후기가 없습니다. NPC가 상품을 구매하면 후기가 등록됩니다.</div>'}</section>` : ''}
+          ${isStoreOpen ? `<section class="rounded-2xl border border-violet-200 bg-violet-50/70 p-3 space-y-2"><div class="flex items-center justify-between"><h3 class="text-sm font-black text-violet-950">⭐ 구매 후기</h3><span class="text-xs font-black text-amber-600">${u.store.reviewCount?((u.store.totalRating||0)/u.store.reviewCount).toFixed(1):'—'} ★ · ${(u.store.reviewCount||0)}건</span></div>${(u.store.reviews||[]).length?'<div class="space-y-1">'+(u.store.reviews||[]).slice(0,2).map(r=>'<div class="rounded-lg bg-white px-2.5 py-2 flex items-center justify-between gap-2"><span class="text-[10px] text-slate-600 truncate">'+escapeProfileText(r.comment||'구매 감사합니다')+'</span><b class="text-[10px] text-amber-500 whitespace-nowrap">'+'★'.repeat(Math.max(1,Math.min(5,Number(r.rating)||1)))+'</b></div>').join('')+'</div>':'<p class="text-[10px] text-slate-500">구매 후기가 아직 없습니다.</p>'}</section>` : ''}
           <section id="store-operate-section" class="glass-card rounded-3xl p-5 border-2 border-amber-200 space-y-3">
             <div class="flex items-center justify-between gap-2"><div><h3 class="font-black text-amber-950">🛍️ 가게 영업 · 손님용 상품 진열대</h3><p class="text-xs text-slate-600">상품을 진열하면 NPC가 영업 중 자유롭게 방문해 구매합니다. 구매 시 재고가 자동 차감됩니다.</p></div><span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-black">${(u.store.listedItems||[]).reduce((n,x)=>n+(Number(x.quantity)||0),0)}개 진열</span></div>
-            ${(u.store.listedItems||[]).length?'<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+(u.store.listedItems||[]).map(x=>'<div class="p-3 rounded-xl bg-white border flex items-center justify-between gap-2"><div><b class="text-xs">'+(x.icon||'📦')+' '+escapeProfileText(x.itemName)+'</b><div class="text-[10px] text-slate-500">가격 '+formatKRW(x.price)+' · 재고 '+x.quantity+'개</div></div><span class="text-[10px] font-bold text-emerald-700">진열 중</span></div>').join('')+'</div>':'<p class="text-xs text-slate-500 rounded-xl bg-slate-50 p-3">아직 진열한 상품이 없습니다. 판매 버튼으로 상품을 올려 주세요.</p>'}
+            ${(u.store.listedItems||[]).length?'<div class="space-y-1.5">'+(u.store.listedItems||[]).map(x=>'<div class="px-3 py-2 rounded-xl bg-white border flex items-center justify-between gap-2"><b class="text-xs min-w-0 truncate">'+(x.icon||'📦')+' '+escapeProfileText(x.itemName)+'</b><span class="text-[10px] text-slate-600 whitespace-nowrap">'+formatKRW(x.price)+' · <strong class="text-emerald-700">'+(Number(x.quantity)||0)+'개</strong></span></div>').join('')+'</div>':'<p class="text-xs text-slate-500 rounded-xl bg-slate-50 p-3">아직 진열한 상품이 없습니다. 판매 버튼으로 상품을 올려 주세요.</p>'}
           </section>
           <section class="glass-card rounded-3xl p-5 border border-teal-200 space-y-3">
             <div><h3 class="font-black text-teal-950">🥬 보유 재료 진열</h3><p class="text-xs text-slate-600">요리 재료도 1개씩 진열할 수 있으며, 손님이 주문하면 재고가 차감됩니다.</p></div>
@@ -5357,7 +5356,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
                 ...ALL_INGREDIENTS.filter(x=>(u.ingredients?.[x.name]||0)>0).map(x=>({key:'ingredients',name:x.name,icon:x.icon,qty:u.ingredients[x.name],price:Math.max(100,x.price||100)})),
                 ...SPECIAL_FOOD_INGREDIENTS.filter(x=>(u.specialFoodStock?.[x.name]||0)>0).map(x=>({key:'specialFoodStock',name:x.name,icon:x.icon,qty:u.specialFoodStock[x.name],price:Math.max(100,x.price||100)})),
                 ...COCKTAIL_INGREDIENTS.filter(x=>(u.cocktailStock?.[x.name]||0)>0).map(x=>({key:'cocktailStock',name:x.name,icon:x.icon,qty:u.cocktailStock[x.name],price:Math.max(100,x.price||100)}))
-              ].map(x=>'<div class="p-3 rounded-xl border bg-white flex items-center justify-between gap-2"><div><b class="text-xs">'+x.icon+' '+escapeProfileText(x.name)+'</b><div class="text-[10px] text-slate-500">보유 '+x.qty+'개 · 제안가 '+formatKRW(x.price)+'</div></div><button onclick="sellStoreIngredient(\''+x.key+'\',decodeURIComponent(\''+encodeURIComponent(x.name)+'\'),\''+x.icon+'\','+x.price+')" class="px-3 py-2 rounded-lg bg-teal-700 text-white text-[10px] font-bold">1개 진열</button></div>').join('')||'<p class="text-xs text-slate-500">진열할 수 있는 재료가 없습니다.</p>'}
+              ].map(x=>'<div class="p-3 rounded-xl border bg-white flex items-center justify-between gap-2"><div class="min-w-0"><b class="text-xs">'+x.icon+' '+escapeProfileText(x.name)+'</b><div class="text-[10px] text-slate-500">보유 '+x.qty+'개 · '+formatKRW(x.price)+'</div></div><div class="flex items-center gap-1"><input id="ingredient-qty-'+encodeURIComponent(x.key+'_'+x.name)+'" type="number" min="1" max="'+x.qty+'" value="1" class="w-14 px-1 py-1.5 rounded border text-xs"><button onclick="sellStoreIngredient(\''+x.key+'\',decodeURIComponent(\''+encodeURIComponent(x.name)+'\'),\''+x.icon+'\','+x.price+',document.getElementById(\'ingredient-qty-'+encodeURIComponent(x.key+'_'+x.name)+'\').value)" class="px-2.5 py-2 rounded-lg bg-teal-700 text-white text-[10px] font-bold">진열</button></div></div>').join('')||'<p class="text-xs text-slate-500">진열할 수 있는 재료가 없습니다.</p>'}
             </div>
           </section>
           <!-- Store Category Selector -->
@@ -5405,9 +5404,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
                           onchange="updateStoreItemPrice('${item.id}', this.value)"
                           class="w-full px-3 py-1.5 rounded-xl border border-sky-200 text-xs font-black text-sky-900 focus:outline-none focus:border-emerald-500" />
                       </div>
-                      <button onclick="sellStoreItem('${item.id}')" class="btn-gradient px-4 py-2.5 rounded-xl text-xs font-extrabold whitespace-nowrap self-end shadow">
-                        📦 1개 진열
-                      </button>
+                      <div class="flex flex-col gap-1 self-end"><label class="text-[10px] font-bold text-slate-500">수량</label><input id="catalog-qty-${item.id}" type="number" min="1" max="999" value="1" class="w-20 px-2 py-1.5 rounded-lg border text-xs font-black"><button onclick="sellStoreItem('${item.id}',document.getElementById('catalog-qty-${item.id}').value)" class="btn-gradient px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap">📦 진열</button></div>
                     </div>
                   </div>
                 `;
@@ -5542,7 +5539,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
       showToast(`판매 가격이 ${formatKRW(price)}(으)로 설정되었습니다.`, 'sky');
     }
 
-    function sellStoreItem(itemId) {
+    function sellStoreItem(itemId, quantity=1) {
       if(!ensureStoreIsOpen())return;
       const cat=currentUser.store.category||'카페';
       const item=(STORE_CATEGORIES[cat]||STORE_CATEGORIES['카페']).items.find(x=>x.id===itemId);
@@ -5550,7 +5547,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
       const input=document.getElementById('price-input-'+itemId);
       const price=Math.max(100,Math.floor(Number(input?.value??currentUser.store.customPrices[itemId]??item.defaultPrice)));
       currentUser.store.customPrices[itemId]=price;
-      addStoreListing({kind:'catalog',itemId,itemName:item.name,icon:item.icon,price});
+      addStoreListing({kind:'catalog',itemId,itemName:item.name,icon:item.icon,price,quantity});
     }
     function sellAllStoreItemsOnce(){
       if(!ensureStoreIsOpen())return;
@@ -5601,13 +5598,14 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
       currentUser.home.craftedFurniture.splice(idx,1);
       addStoreListing({kind:'furniture',itemId:cf.id||cf.name,itemName:cf.name,icon:cf.icon,price,payload:cf});
     }
-    function sellStoreIngredient(stockKey,name,icon,basePrice){
+    function sellStoreIngredient(stockKey,name,icon,basePrice,quantity=1){
       if(!ensureStoreIsOpen())return;
       const stock=currentUser[stockKey];
-      if(!stock||Number(stock[name])<1){showToast('판매할 재료가 없습니다.','amber');return;}
+      const qty=Math.max(1,Math.min(999,Math.floor(Number(quantity)||1)));
+      if(!stock||Number(stock[name])<qty){showToast('판매할 재료 수량이 부족합니다.','amber');return;}
       const price=Math.max(100,Math.floor(Number(basePrice)||100));
-      stock[name]=Number(stock[name])-1;
-      addStoreListing({kind:'ingredient',itemId:stockKey+'_'+name,itemName:name,icon,price,payload:{stockKey,name}});
+      stock[name]=Number(stock[name])-qty;
+      addStoreListing({kind:'ingredient',itemId:stockKey+'_'+name,itemName:name,icon,price,payload:{stockKey,name},quantity:qty});
     }
 
     /*************************************************************************
