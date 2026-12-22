@@ -8067,7 +8067,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
                 <div id="slot-1" class="casino-reel">🍒</div><div id="slot-2" class="casino-reel">🔔</div><div id="slot-3" class="casino-reel">💎</div>
               </div><p id="slot-msg" class="text-sm font-black text-amber-200">릴이 순서대로 멈추며 당첨 그림을 결정합니다.</p>
               <button id="slot-play-button" onclick="playSlotMachine()" class="btn-gradient px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg"><span id="slot-lever" class="casino-lever">🕹️</span> 레버 당기기 · ${formatKRW(casinoBet)} · ⚡-10</button>
-            </div><p class="text-xs text-slate-600">7️⃣7️⃣7️⃣ 잭팟: 20배 · 같은 그림 3개: 5배 · 같은 그림 2개: 1.5배</p>
+            </div>${renderCasinoBetControls()}<p class="text-xs text-slate-600">7️⃣7️⃣7️⃣ 잭팟: 20배 · 같은 그림 3개: 5배 · 같은 그림 2개: 1.5배</p>
           </div>`;
       } else if (activeCasinoGame === 'horse') {
         const horses = ['1번 에메랄드킹', '2번 블루썬더', '3번 화이트스톰', '4번 그린애로우', '5번 스카이윈드'];
@@ -8128,6 +8128,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               <button onclick="bjHit()" class="px-4 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold">카드 받기 (Hit)</button>
               <button onclick="bjStand()" class="px-4 py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold">멈추기 (Stand)</button>
             </div>
+            ${renderCasinoBetControls()}
           </div>
         `;
       } else if (activeCasinoGame === 'baccarat') {
@@ -8152,6 +8153,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               <button onclick="playBaccarat('tie')" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs">타이 무승부 (8배)</button>
               <button onclick="playBaccarat('banker')" class="py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs">뱅커 (2배)</button>
             </div>
+            ${renderCasinoBetControls()}
           </div>
         `;
       } else if (activeCasinoGame === 'roulette') {
@@ -8182,7 +8184,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         `;
       } else if (activeCasinoGame === 'poker') {
         const payoutRows=[['로열 스트레이트 플러시','100배'],['스트레이트 플러시','50배'],['포카드','25배'],['풀하우스','10배'],['플러시','7배'],['스트레이트','5배'],['트리플','3배'],['투페어','2배'],['원페어','1.2배'],['하이카드','당첨 없음']];
-        stage.innerHTML = `<div class="max-w-2xl mx-auto space-y-4"><div class="text-center"><h3 class="text-lg font-black text-sky-950">🂡 에메랄드 5장 포커 · 족보 맞히기</h3><p class="text-xs text-slate-500 mt-1">카드 5장을 뽑아 가장 높은 족보에 해당하면 게임 머니를 획득합니다.</p></div><div id="poker-hand" class="flex flex-wrap justify-center gap-2 p-5 rounded-3xl bg-emerald-900 text-4xl min-h-28 items-center"><span class="text-white text-sm">카드를 뽑아보세요.</span></div><div id="poker-result" class="text-center text-sm font-black text-emerald-800">베팅 후 카드 5장을 공개합니다.</div><button onclick="playPokerHand()" class="btn-gradient w-full py-3 rounded-2xl text-sm font-black">🃏 포커 시작 (${formatKRW(casinoBet)} · ⚡-10)</button><div class="rounded-2xl border border-amber-200 bg-amber-50 p-4"><b class="text-sm text-amber-950">🏆 포커 족보 및 당첨 배당표</b><div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">${payoutRows.map(([name,mult])=>`<div class="rounded-xl bg-white p-2 flex justify-between gap-2 text-xs"><span class="font-bold">${name}</span><b class="text-emerald-700">${mult}</b></div>`).join('')}</div><p class="text-[10px] text-slate-500 mt-2">당첨금은 게임 내 골드로만 지급되며 현금 환전은 제공하지 않습니다.</p></div></div>`;
+        stage.innerHTML = `<div class="max-w-2xl mx-auto space-y-4"><div class="text-center"><h3 class="text-lg font-black text-sky-950">🂡 에메랄드 5장 포커 · 족보 맞히기</h3><p class="text-xs text-slate-500 mt-1">카드 5장을 뽑아 가장 높은 족보에 해당하면 게임 머니를 획득합니다.</p></div><div id="poker-hand" class="flex flex-wrap justify-center gap-2 p-5 rounded-3xl bg-emerald-900 text-4xl min-h-28 items-center"><span class="text-white text-sm">카드를 뽑아보세요.</span></div><div id="poker-result" class="text-center text-sm font-black text-emerald-800">베팅 후 카드 5장을 공개합니다.</div><button onclick="playPokerHand()" class="btn-gradient w-full py-3 rounded-2xl text-sm font-black">🃏 포커 시작 (${formatKRW(casinoBet)} · ⚡-10)</button>${renderCasinoBetControls()}<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4"><b class="text-sm text-amber-950">🏆 포커 족보 및 당첨 배당표</b><div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">${payoutRows.map(([name,mult])=>`<div class="rounded-xl bg-white p-2 flex justify-between gap-2 text-xs"><span class="font-bold">${name}</span><b class="text-emerald-700">${mult}</b></div>`).join('')}</div><p class="text-[10px] text-slate-500 mt-2">당첨금은 게임 내 골드로만 지급되며 현금 환전은 제공하지 않습니다.</p></div></div>`;
       } else if (activeCasinoGame === 'highlow') {
         stage.innerHTML = `
           <div class="text-center space-y-4 max-w-md mx-auto">
@@ -8196,6 +8198,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               <button onclick="playHighLow('high')" class="btn-gradient py-3 rounded-2xl font-black text-xs">▲ HIGH</button>
               <button onclick="playHighLow('low')" class="bg-sky-700 hover:bg-sky-800 text-white py-3 rounded-2xl font-black text-xs">▼ LOW</button>
             </div>
+            ${renderCasinoBetControls()}
           </div>
         `;
       } else if (activeCasinoGame === 'dice') {
@@ -8211,6 +8214,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
               <button onclick="playDiceGame('even')" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs">짝수 (2배)</button>
               <button onclick="playDiceGame('double')" class="py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs">같은 눈 더블 (5배)</button>
             </div>
+            ${renderCasinoBetControls()}
           </div>
         `;
       } else if (activeCasinoGame === 'bank') {
@@ -8725,7 +8729,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     function matgoValue(c){return c.type==='bright'?5:c.type==='animal'?3:c.type==='ribbon'?2:1;}
     function matgoScore(cards){const n=t=>cards.filter(c=>c.type===t).length;const b=n('bright'),a=n('animal'),r=n('ribbon'),j=n('junk');return (b>=3?3+(b-3)*2:0)+(a>=5?1+Math.floor((a-5)/2):0)+(r>=5?1+Math.floor((r-5)/2):0)+(j>=10?1+Math.floor((j-10)/5):0);}
     function matgoCardButton(c,i,disabled){return '<button '+(disabled?'disabled':'')+' onclick="matgoPlay('+i+')" class="hwatu-card flex flex-col items-center justify-center gap-1 px-1 py-1"><span class="text-[9px]">'+MATGO_MONTHS[c.month]+'</span><span class="text-2xl">'+c.icon+'</span><span class="text-[9px]">'+c.label+'</span></button>';}
-    function renderMatgoStage(stage){if(!stage)return;const g=matgoState;if(!g){stage.innerHTML='<div class="max-w-xl mx-auto text-center space-y-4"><div class="text-5xl">🌸</div><h3 class="text-xl font-black text-sky-950">에메랄드 맞고 · AI 1대1</h3><p class="text-sm text-slate-600">48장의 화투로 AI와 겨루는 간편 맞고입니다. 같은 달 카드를 모아 광·열끗·띠·피 점수를 올리세요. 먼저 7점에 도달하거나 패가 끝났을 때 높은 점수가 승리합니다.</p><p class="text-xs text-slate-500">판돈 '+formatKRW(casinoBet)+' · 시작 시 체력 10 소모</p><button onclick="startMatgo()" class="btn-gradient px-7 py-3 rounded-xl text-sm font-black">대국 시작</button></div>';return;}
+    function renderMatgoStage(stage){if(!stage)return;const g=matgoState;if(!g){stage.innerHTML='<div class="max-w-xl mx-auto text-center space-y-4"><div class="text-5xl">🌸</div><h3 class="text-xl font-black text-sky-950">에메랄드 맞고 · AI 1대1</h3><p class="text-sm text-slate-600">48장의 화투로 AI와 겨루는 간편 맞고입니다. 같은 달 카드를 모아 광·열끗·띠·피 점수를 올리세요. 먼저 7점에 도달하거나 패가 끝났을 때 높은 점수가 승리합니다.</p><p class="text-xs text-slate-500">판돈 '+formatKRW(casinoBet)+' · 시작 시 체력 10 소모</p>'+renderCasinoBetControls()+'<button onclick="startMatgo()" class="btn-gradient px-7 py-3 rounded-xl text-sm font-black">대국 시작</button></div>';return;}
       const p=matgoScore(g.playerTaken),a=matgoScore(g.aiTaken);
       stage.innerHTML='<div class="max-w-2xl mx-auto space-y-4"><div class="flex items-center justify-between"><h3 class="text-lg font-black text-sky-950">🌸 AI 맞고 대국</h3><span class="text-xs font-bold text-slate-500">남은 패 '+g.deck.length+'장</span></div><div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-sky-50 p-3 text-center"><b>🤖 AI</b><div class="text-xl font-black">'+a+'점</div><small>획득 '+g.aiTaken.length+'장</small></div><div class="rounded-xl bg-emerald-50 p-3 text-center"><b>🙂 나</b><div class="text-xl font-black">'+p+'점</div><small>획득 '+g.playerTaken.length+'장</small></div></div><div class="rounded-2xl bg-emerald-900 p-3"><div class="text-xs text-white mb-2">바닥 패 ('+g.table.length+'장)</div><div class="flex flex-wrap justify-center gap-2">'+g.table.map(c=>'<div class="hwatu-card flex flex-col items-center justify-center px-1 py-1"><small>'+MATGO_MONTHS[c.month]+'</small><span class="text-2xl">'+c.icon+'</span><small>'+c.label+'</small></div>').join('')+'</div></div><div class="rounded-2xl bg-amber-50 p-3"><div class="text-xs font-black mb-2">내 손패 · 카드 선택</div><div class="flex flex-wrap justify-center gap-2">'+g.hand.map((c,i)=>matgoCardButton(c,i,g.over||g.turn!=='player')).join('')+'</div></div><p class="text-center text-xs font-bold text-slate-600">'+g.log+'</p>'+(g.over?'<button onclick="startMatgo()" class="btn-gradient w-full py-3 rounded-xl text-sm font-black">다시 대국하기</button>':'<p class="text-center text-[10px] text-slate-400">같은 달 카드가 있으면 가져오고, 없으면 바닥에 놓습니다. AI도 점수 가치가 높은 패를 우선 선택합니다.</p>')+'</div>';}
     function matgoTake(card,owner){const g=matgoState,m=g.table.filter(c=>c.month===card.month),taken=owner==='player'?g.playerTaken:g.aiTaken;if(m.length){const chosen=m.length===1?m[0]:m.slice().sort((x,y)=>matgoValue(y)-matgoValue(x))[0];g.table=g.table.filter(c=>c.id!==chosen.id);taken.push(card,chosen);}else g.table.push(card);}
