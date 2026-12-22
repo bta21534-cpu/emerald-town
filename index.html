@@ -10018,6 +10018,19 @@ const STUDENT_QUIZ_BANK=[
       sajuReadingHtml='<p class="text-sm leading-7 text-slate-800">'+advice+'</p><p class="text-sm leading-7 text-slate-700">이번 '+topic[0]+'에서는 '+topic[1]+'이 중요합니다. 서두르기보다 현재 조건을 차분히 살피고, 작은 실천을 통해 자신에게 맞는 방향을 확인해 보세요.</p><div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-white p-3"><div class="text-[10px] font-black text-amber-700">살펴볼 점</div><p class="text-xs leading-5 text-slate-700">감정과 실제 상황을 구분하고 중요한 약속이나 조건을 확인하세요.</p></div><div class="rounded-xl bg-white p-3"><div class="text-[10px] font-black text-amber-700">실천 조언</div><p class="text-xs leading-5 text-slate-700">할 일을 작게 나누고 주변의 조언도 균형 있게 참고하세요.</p></div></div><p class="text-[10px] text-slate-500">입력한 생년월일'+(time?'과 태어난 시간':'')+'을 참고한 간단한 오락용 해석입니다.</p>';
       renderSajuView();
     }
+    function renderTownFeedMessage(ev) {
+      const raw = String(ev?.message ?? '');
+      if (ev?.type !== 'gold_grant') return raw;
+      // Public-facing activity must not expose internal IDs or diagnostic codes.
+      const clean = raw
+        .replace(/gold_grant_[a-z0-9_-]+/gi, '')
+        .replace(/\b(?:ADMIN_[A-Z0-9_]+|GRANT_FAILED|FIREBASE_NOT_READY|TARGET_MISSING|INVALID_AMOUNT|AMOUNT_INPUT_MISSING|PERMISSION_DENIED)\b/gi, '')
+        .replace(/\b(?:trace|stack|error|code)\s*[:=]\s*[^<\n]*/gi, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+      return clean || '관리자 골드 지급이 처리되었습니다.';
+    }
+
     function renderRankingView() {
       const container = document.getElementById('view-ranking');
       const u = currentUser;
@@ -10092,7 +10105,7 @@ const STUDENT_QUIZ_BANK=[
                 <div class="p-3 rounded-2xl bg-white border border-sky-100 flex items-center justify-between gap-3 text-xs">
                   <div class="flex items-center gap-2.5">
                     <span class="text-xl">${ev.icon || '✨'}</span>
-                    <span class="text-slate-700 leading-relaxed">${ev.message}</span>
+                    <span class="text-slate-700 leading-relaxed">${renderTownFeedMessage(ev)}</span>
                   </div>
                   <span class="text-[10px] font-bold text-slate-400 whitespace-nowrap">${ev.time || ''}</span>
                 </div>
