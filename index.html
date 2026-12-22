@@ -4694,7 +4694,7 @@
         (u.discoveredRecipeEntries || []).forEach(r => learnedMap.set(r.id,r));
         const learned = [...learnedMap.values()];
         box.innerHTML='<div class="glass-card rounded-3xl p-4 space-y-3"><div><h3 class="font-black text-sky-950">📖 발견한 레시피</h3><p class="text-xs text-slate-500">직접 만들어 완성한 요리가 모두 저장됩니다. 창작 초밥과 스무디도 포함됩니다.</p></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+
-          (learned.length?learned.map(r=>'<div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-2"><div class="flex items-center gap-2"><span class="text-2xl">'+r.icon+'</span><div><b class="text-xs">'+r.name+'</b><div class="text-[10px] text-slate-500">'+(r.cuisine||'나의 발견 레시피')+'</div></div></div><p class="text-[10px] text-slate-500">재료: '+r.ingredients.join(' · ')+'</p><div class="flex justify-between items-center gap-2"><span class="text-[10px] font-bold text-emerald-700">판매 기준가 '+formatKRW(r.sellPrice)+'</span><button onclick="deleteDiscoveredRecipe(\''+r.id+'\')" class="rounded-lg bg-rose-100 text-rose-700 px-2 py-2 text-[10px] font-bold">삭제</button><button onclick="selectCookingTool(\''+(r.toolId||'pan_grill')+'\');setCookingSubTab(\''+(r.toolId==='board_sushi'?'sushi':r.toolId==='blender_grind'?'blender':'cook')+'\')" class="rounded-lg btn-gradient px-3 py-2 text-[10px] font-bold">이 요리 만들기</button></div></div>').join(''):'<div class="col-span-full rounded-2xl bg-slate-50 p-6 text-center text-xs text-slate-400">아직 발견한 레시피가 없습니다. 요리하기에서 재료를 조합해 보세요.</div>')+
+          (learned.length?learned.map(r=>'<div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-2"><div class="flex items-center gap-2"><span class="text-2xl">'+r.icon+'</span><div><b class="text-xs">'+r.name+'</b><div class="text-[10px] text-slate-500">'+(r.cuisine||'나의 발견 레시피')+'</div></div></div><p class="text-[10px] text-slate-500">재료: '+r.ingredients.join(' · ')+'</p><div class="flex justify-between items-center gap-2"><span class="text-[10px] font-bold text-emerald-700">판매 기준가 '+formatKRW(r.sellPrice)+'</span><button onclick="deleteDiscoveredRecipe(\''+r.id+'\')" class="rounded-lg bg-rose-100 text-rose-700 px-2 py-2 text-[10px] font-bold">삭제</button><button onclick="quickCookDiscoveredRecipe(\''+r.id+'\')" class="rounded-lg btn-gradient px-3 py-2 text-[10px] font-bold">🛒 재료 구매 후 바로 요리</button></div></div>').join(''):'<div class="col-span-full rounded-2xl bg-slate-50 p-6 text-center text-xs text-slate-400">아직 발견한 레시피가 없습니다. 요리하기에서 재료를 조합해 보세요.</div>')+
           '</div></div>';
       } else if (cookingSubTab === 'ingredients') {
         const drinkInventory = [...BARISTA_INGREDIENTS,...COCKTAIL_INGREDIENTS].map(item=>({...item,category:'커피·칵테일'}));
@@ -4807,6 +4807,41 @@
       renderCookingViewPreservingScroll();
     }
 
+    function quickCookDiscoveredRecipe(recipeId){
+      if(!currentUser)return;
+      const rec=RECIPES.find(r=>r.id===recipeId)||(currentUser.discoveredRecipeEntries||[]).find(r=>r.id===recipeId);
+      if(!rec){showToast('발견한 레시피 정보를 찾을 수 없습니다.','rose');return;}
+      const ingredients=Array.isArray(rec.ingredients)?rec.ingredients:Object.entries(rec.ingredients||{}).flatMap(([n,q])=>Array(Math.max(1,Number(q)||1)).fill(n));
+      if(!ingredients.length){showToast('레시피 재료 정보가 없습니다.','rose');return;}
+      currentUser.ingredients=currentUser.ingredients||{};
+      const missing={};ingredients.forEach(n=>{const have=Number(currentUser.ingredients[n])||0;const used=Object.values(missing).reduce((a,b)=>a+b,0);});
+      const required=ingredients.reduce((a,n)=>(a[n]=(a[n]||0)+1,a),{});
+      let total=0;
+      for(const [name,qty] of Object.entries(required)){
+        const shortage=Math.max(0,qty-(Number(currentUser.ingredients[name])||0));
+        if(shortage){
+          const item=ALL_INGREDIENTS.find(x=>x.name===name)||BARISTA_INGREDIENTS.find(x=>x.name===name)||COCKTAIL_INGREDIENTS.find(x=>x.name===name)||SPECIAL_FOOD_INGREDIENTS.find(x=>x.name===name);
+          if(!item){showToast('구매할 수 없는 재료가 포함되어 있습니다: '+name,'rose');return;}
+          total+=Math.max(0,Number(item.price)||0)*shortage;
+        }
+      }
+      if(total>0&&!spendGold(total,'발견 레시피 재료 자동 구매: '+rec.name))return;
+      for(const [name,qty] of Object.entries(required)){
+        const shortage=Math.max(0,qty-(Number(currentUser.ingredients[name])||0));
+        if(shortage){
+          currentUser.ingredients[name]=(Number(currentUser.ingredients[name])||0)+shortage;
+          if(SPECIAL_FOOD_INGREDIENTS.some(x=>x.name===name)){currentUser.specialFoodStock=currentUser.specialFoodStock||{};currentUser.specialFoodStock[name]=(Number(currentUser.specialFoodStock[name])||0)+shortage;}
+          if(BARISTA_INGREDIENTS.some(x=>x.name===name)){currentUser.baristaStock=currentUser.baristaStock||{};currentUser.baristaStock[name]=(Number(currentUser.baristaStock[name])||0)+shortage;}
+          if(COCKTAIL_INGREDIENTS.some(x=>x.name===name)){currentUser.cocktailStock=currentUser.cocktailStock||{};currentUser.cocktailStock[name]=(Number(currentUser.cocktailStock[name])||0)+shortage;}
+        }
+      }
+      if(RECIPES.some(r=>r.id===recipeId)){cookRecipe(recipeId);return;}
+      Object.entries(required).forEach(([name,qty])=>currentUser.ingredients[name]=Math.max(0,(Number(currentUser.ingredients[name])||0)-qty));
+      const level=addCookingExperience(),perfect=level>=5;
+      const dish={id:rec.id,name:perfect&&!String(rec.name).startsWith('셰프의 ')?'셰프의 '+rec.name:rec.name,icon:rec.icon||'🍳',sellPrice:Number(rec.sellPrice)||30000,quality:perfect?'perfect':'normal',qualityLabel:perfect?'완벽':'일반',cookedAt:new Date().toLocaleTimeString('ko-KR')};
+      currentUser.cookedDishes=currentUser.cookedDishes||[];currentUser.cookedDishes.push(dish);
+      saveCurrentUser();townAudio.sound('cook');showToast('🍳 '+dish.name+' 완성!','emerald');renderCookingView();showCookedDishPreview(dish);
+    }
     function buyRecipeIngredients(recipeId) {
       const rec = RECIPES.find(r => r.id === recipeId);
       if (!rec) return;
@@ -5201,7 +5236,39 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
 '<div class="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px] font-bold text-slate-700 bg-white/75 rounded-full px-2 py-0.5">벽 3면 · 고정 가구</div></div></div>'+
 '<div class="grid grid-cols-1 gap-3">'+options('wallpaper',STORE_DECOR_ITEMS.wallpaper,wall.id)+options('flooring',STORE_DECOR_ITEMS.flooring,floor.id)+'</div></section>';
 }
-    function renderStoreView() {
+    let storePageMode='operate';
+    function setStorePageMode(mode){
+      storePageMode=mode==='decorate'?'decorate':'operate';
+      renderStoreView();
+    }
+    function renderStoreView(){
+      const container=document.getElementById('view-store');
+      if(!container||!currentUser)return;
+      if(storePageMode==='decorate'){
+        const d=ensureStoreDecor();
+        const decorGroups=['furniture','lighting'];
+        const renderOwned=(type)=>STORE_DECOR_ITEMS[type].map(item=>{
+          const owned=(type==='furniture'?d.furniture:d.lighting).includes(item.id);
+          const selected=selectedStoreDecorItem?.id===item.id&&selectedStoreDecorItem?.type===type;
+          return '<button onclick="buyStoreDecoration(\''+type+'\',\''+item.id+'\')" class="rounded-xl border p-2 text-left '+(selected?'border-violet-500 bg-violet-50':'border-slate-200 bg-white')+'"><span class="text-xl">'+item.icon+'</span><b class="block text-xs">'+item.name+'</b><span class="text-[10px] text-slate-500">'+(owned?'보유 · 선택':'구매 '+formatKRW(item.price))+'</span></button>';
+        }).join('');
+        container.innerHTML='<div class="space-y-4"><div class="flex items-center justify-between gap-2"><div><h2 class="text-xl font-black text-violet-950">🎨 가게 꾸미기</h2><p class="text-xs text-slate-500">인테리어와 배치만 관리합니다. 영업 기능은 이 화면에 없습니다.</p></div><button onclick="setStorePageMode(\'operate\')" class="rounded-xl bg-amber-100 text-amber-950 px-4 py-2 text-xs font-black">🏪 영업 화면으로</button></div>'+renderStoreDecoratorEditor(currentUser)+'<section class="rounded-2xl border bg-white p-3 space-y-2"><h3 class="font-black text-violet-950">🪑 가구 구매 및 선택</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+renderOwned('furniture')+'</div></section><section class="rounded-2xl border bg-white p-3 space-y-2"><h3 class="font-black text-violet-950">💡 조명 구매 및 선택</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+renderOwned('lighting')+'</div></section><section class="rounded-2xl border bg-white p-3 space-y-2"><h3 class="font-black text-violet-950">🏢 외관 꾸미기</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'+STORE_DECOR_ITEMS.exterior.map(item=>'<button onclick="buyStoreDecoration(\'exterior\',\''+item.id+'\')" class="rounded-xl border p-2 text-left"><span class="text-xl">'+item.icon+'</span><b class="block text-xs">'+item.name+'</b><span class="text-[10px] text-slate-500">'+(d.exterior===item.id?'적용 중':formatKRW(item.price))+'</span></button>').join('')+'</div></section></div>';
+        return;
+      }
+      renderStoreViewLegacy();
+      const decor=document.getElementById('store-decor-section');
+      if(decor)decor.remove();
+      const jumpLinks=container.querySelector('.grid.grid-cols-2.gap-2');
+      if(jumpLinks)jumpLinks.remove();
+      const header=container.querySelector('.bg-gradient-to-r.from-sky-600');
+      if(header){
+        const btn=document.createElement('button');
+        btn.type='button';btn.className='rounded-xl bg-violet-100 border border-violet-200 px-3 py-2 text-xs font-black text-violet-950';
+        btn.textContent='🎨 가게 꾸미기';btn.onclick=()=>setStorePageMode('decorate');
+        header.querySelector('.flex.flex-col')?.appendChild(btn);
+      }
+    }
+    function renderStoreViewLegacy() {
       const container = document.getElementById('view-store');
       const u = currentUser;
       const currentCat = u.store.category || '카페';
