@@ -9175,7 +9175,7 @@ const STUDENT_QUIZ_BANK=[
     ];
     const PET_CATEGORIES=[{id:'mammal',label:'포유류'},{id:'bird',label:'조류'},{id:'reptile',label:'파충류'},{id:'amphibian',label:'양서류'},{id:'fish',label:'어류'}];
     const PET_FURNITURE=[
-      {id:'bed',name:'포근한 반려동물 침대',cat:'집',icon:'🛏️',price:65000},{id:'kennel',name:'실내 펫 하우스',cat:'집',icon:'🏠',price:125000},{id:'cage',name:'소동물 안전 케이지',cat:'집',icon:'🏡',price:98000},{id:'cat_tree',name:'다층 캣타워',cat:'가구',icon:'🌳',price:145000},{id:'litter',name:'고양이 화장실',cat:'화장실',icon:'🚽',price:42000},{id:'tray',name:'소동물 배변 트레이',cat:'화장실',icon:'🧻',price:18000},{id:'bowl',name:'스테인리스 사료 그릇',cat:'사료',icon:'🥣',price:12000},{id:'water',name:'순환식 급수기',cat:'물',icon:'💧',price:28000},{id:'food',name:'프리미엄 건식 사료',cat:'사료',icon:'🦴',price:22000},{id:'hay',name:'티모시 건초',cat:'사료',icon:'🌾',price:16000},{id:'treat',name:'건강 간식 세트',cat:'간식',icon:'🍪',price:14000},{id:'ball',name:'굴리는 놀이 공',cat:'장난감',icon:'⚽',price:9000},{id:'feather',name:'깃털 낚싯대',cat:'장난감',icon:'🪶',price:11000},{id:'tunnel',name:'숨숨 터널',cat:'장난감',icon:'🌀',price:24000},{id:'scratch',name:'스크래처',cat:'장난감',icon:'📦',price:19000}
+      {id:'bed',name:'포근한 반려동물 침대',cat:'집',icon:'🛏️',price:65000},{id:'kennel',name:'실내 펫 하우스',cat:'집',icon:'🏠',price:125000},{id:'cage',name:'소동물 안전 케이지',cat:'집',icon:'🏡',price:98000},{id:'cat_tree',name:'다층 캣타워',cat:'가구',icon:'🌳',price:145000},{id:'litter',name:'고양이 화장실',cat:'화장실',icon:'🚽',price:42000},{id:'tray',name:'소동물 배변 트레이',cat:'화장실',icon:'🧻',price:18000},{id:'bowl',name:'스테인리스 사료 그릇',cat:'사료',icon:'🥣',price:12000},{id:'water',name:'순환식 급수기',cat:'물',icon:'💧',price:28000},{id:'food',name:'프리미엄 건식 사료',cat:'사료',icon:'🦴',price:22000},{id:'hay',name:'티모시 건초',cat:'사료',icon:'🌾',price:16000},{id:'treat',name:'건강 간식 세트',cat:'간식',icon:'🍪',price:14000},{id:'ball',name:'굴리는 놀이 공',cat:'장난감',icon:'⚽',price:9000},{id:'feather',name:'깃털 낚싯대',cat:'장난감',icon:'🪶',price:11000},{id:'tunnel',name:'숨숨 터널',cat:'장난감',icon:'🌀',price:24000},{id:'scratch',name:'스크래처',cat:'장난감',icon:'📦',price:19000},{id:'rope',name:'매듭 로프 당기기 장난감',cat:'장난감',icon:'🪢',price:13000},{id:'frisbee',name:'부드러운 원반 던지기',cat:'장난감',icon:'🥏',price:15000},{id:'mouse',name:'움직이는 깃털 쥐돌이',cat:'장난감',icon:'🐭',price:17000},{id:'bell',name:'딸랑 방울 공',cat:'장난감',icon:'🔔',price:10000},{id:'puzzle',name:'간식 찾기 퍼즐 토이',cat:'장난감',icon:'🧩',price:22000},{id:'wand',name:'고양이 낚싯대 리본',cat:'장난감',icon:'🎀',price:12000},{id:'wheel',name:'햄스터 운동 휠',cat:'장난감',icon:'🎡',price:26000},{id:'tunnelToy',name:'접이식 놀이 터널',cat:'장난감',icon:'🏕️',price:21000}
     ];
     let petActiveTab='care',petCategoryFilter='mammal',petFurnitureFilter='전체';
     const petBehaviorTimers=new Map();
@@ -9566,6 +9566,20 @@ const STUDENT_QUIZ_BANK=[
       pet3DRenderers.clear();
       document.querySelectorAll(".pet-3d-canvas").forEach(c=>{if(pet3DObserver){pet3DObserver.unobserve(c);delete c.dataset.observed;}delete c.dataset.waiting;});
     }
+    function buildPetToy3D(T,pet){
+      const id=pet?.activeToyId||"ball",group=new T.Group();
+      const soft=new T.MeshStandardMaterial({color:id==="feather"||id==="wand"?"#d879e8":id==="rope"?"#c99a62":id==="mouse"?"#9ca3af":"#f59e0b",roughness:.82});
+      const dark=new T.MeshStandardMaterial({color:"#475569",roughness:.7});
+      const sphere=(x,y,z,r,material=soft)=>{const m=new T.Mesh(new T.SphereGeometry(r,16,12),material);m.position.set(x,y,z);group.add(m);return m;};
+      if(id==="feather"||id==="wand"){const stem=new T.Mesh(new T.CylinderGeometry(.012,.018,.72,8),dark);stem.rotation.z=.9;stem.position.set(-.12,.34,0);group.add(stem);for(let i=0;i<5;i++){const f=sphere(.15+i*.035,.62-i*.09,0,.07);f.scale.set(.45,1.7,.35);}}
+      else if(id==="rope"){for(let i=0;i<3;i++){const knot=sphere((i-1)*.19,0,0,.12);knot.scale.set(1.5,.7,.7);}}
+      else if(id==="tunnelToy"){const ring=new T.Mesh(new T.TorusGeometry(.30,.08,10,24),soft);ring.rotation.y=Math.PI/2;group.add(ring);}
+      else if(id==="mouse"){sphere(0,0,0,.18);sphere(.17,.06,.01,.09);for(const side of [-1,1])sphere(.13,.16,side*.07,.055);}
+      else if(id==="puzzle"){group.add(new T.Mesh(new T.BoxGeometry(.38,.16,.28),soft));sphere(0,.15,0,.06);}
+      else if(id==="wheel"){const wheel=new T.Mesh(new T.TorusGeometry(.28,.055,10,24),soft);wheel.rotation.y=Math.PI/2;group.add(wheel);}
+      else{sphere(0,0,0,.22);if(id==="bell"){const bell=new T.Mesh(new T.SphereGeometry(.10,14,10),dark);bell.position.set(.13,.15,.02);group.add(bell);}}
+      group.position.set(.72,.20,.40);group.scale.setScalar(.72);group.visible=false;return group;
+    }
     function mountPet3D(canvas,p){
       if(!window.THREE||!canvas||pet3DRenderers.has(canvas))return;
       let renderer=null;
@@ -9573,11 +9587,11 @@ const STUDENT_QUIZ_BANK=[
         const T=window.THREE;
         const mobile=window.matchMedia("(max-width: 760px), (pointer: coarse)").matches;
         const lowPower=mobile||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
-        const gl=canvas.getContext("webgl2",{alpha:true,antialias:!lowPower,powerPreference:"low-power",failIfMajorPerformanceCaveat:false})
-          ||canvas.getContext("webgl",{alpha:true,antialias:!lowPower,powerPreference:"low-power",failIfMajorPerformanceCaveat:false})
-          ||canvas.getContext("experimental-webgl",{alpha:true,antialias:false,powerPreference:"low-power"});
-        if(!gl)throw new Error("WebGL context unavailable");
-        renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:!lowPower,powerPreference:"low-power",failIfMajorPerformanceCaveat:false,preserveDrawingBuffer:false});
+        // Three.js r160 requires WebGL2. Avoid locking the canvas to WebGL1 first.
+        const gl=canvas.getContext("webgl2",{alpha:true,antialias:!lowPower,powerPreference:"default",failIfMajorPerformanceCaveat:false,depth:true,stencil:false});
+        if(!gl)throw new Error("이 기기는 WebGL2를 지원하지 않습니다. 2D 동물 표현을 표시합니다.");
+        renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:!lowPower,powerPreference:"default",failIfMajorPerformanceCaveat:false,preserveDrawingBuffer:false,depth:true});
+        renderer.setClearColor(0x000000,0);
         canvas.hidden=false;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower ? 0.85 : 1.2));
         if("outputColorSpace" in renderer&&T.SRGBColorSpace)renderer.outputColorSpace=T.SRGBColorSpace;
@@ -9588,11 +9602,13 @@ const STUDENT_QUIZ_BANK=[
         scene.add(new T.HemisphereLight(0xffffff,0x8aa69a,2));
         const light=new T.DirectionalLight(0xffffff,1.7);light.position.set(-3,5,4);scene.add(light);
         const model=buildPet3DModel(p);if(!model)throw new Error("Pet model creation failed");scene.add(model);
+        const toy=buildPetToy3D(T,p);scene.add(toy);
         const floor=new T.Mesh(new T.CircleGeometry(1.05,24),new T.MeshBasicMaterial({color:0x94a3b8,transparent:true,opacity:.13}));
         floor.rotation.x=-Math.PI/2;floor.position.y=.025;floor.scale.set(1.2,.55,1);scene.add(floor);
         const parts=model.userData.parts;
         function resize(){
-          const rect=canvas.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
+          const rect=canvas.getBoundingClientRect(),parent=canvas.parentElement?.getBoundingClientRect();
+          const w=Math.max(1,Math.round(rect.width||parent?.width||320)),h=Math.max(1,Math.round(rect.height||parent?.height||190));
           renderer.setSize(w,h,false);
           const viewHeight=2.65,viewWidth=viewHeight*(w/h);
           camera.left=-viewWidth/2;camera.right=viewWidth/2;camera.top=viewHeight/2;camera.bottom=-viewHeight/2;
@@ -9601,18 +9617,20 @@ const STUDENT_QUIZ_BANK=[
         resize();
         const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(resize):null;
         observer?.observe(canvas);
-        const entry={renderer,observer,scene,model,camera};
+        const entry={renderer,observer,scene,model,camera,toy};
         pet3DRenderers.set(canvas,entry);
         canvas.hidden=false;canvas.dataset.ready="1";canvas.dataset.rendered="1";
         const fallback=canvas.parentElement?.querySelector(".pet-animal");
         if(fallback){fallback.hidden=false;fallback.style.opacity="1";}
         renderer.setAnimationLoop(now=>{
           if(document.hidden)return;
-          const t=now*.001,activity=p.activity||"idle",moving=activity==="walk"||activity==="play";
+          const livePet=petDataForCanvas(canvas)||p,activity=livePet.activity||"idle",t=now*.001,moving=activity==="walk"||activity==="play";
           model.rotation.set(0,0,0);
           model.position.y=.025+(moving?Math.abs(Math.sin(t*10))*.055:Math.sin(t*2)*.012);
-          model.position.z=moving?Math.sin(t*2.2)*.035:0;
-          const gaitPhase=t*(activity==="play"?9.2:6.8);
+          model.position.z=moving?Math.sin(t*2.2)*.055:0;
+          model.position.x=activity==="play"?Math.sin(t*2)*.22:activity==="walk"?Math.sin(t*1.25)*.12:0;
+          if(moving)model.rotation.y=Math.cos(t*(activity==="play"?2:1.25))>=0?-.10:.10;
+          const gaitPhase=t*(activity==="play"?11.2:7.6);
           const stride=moving?Math.sin(gaitPhase):0;
           ["legFL","legBR"].forEach(k=>{
             if(parts[k])parts[k].rotation.x=moving?stride*.34:0;
@@ -9625,9 +9643,13 @@ const STUDENT_QUIZ_BANK=[
           if(parts.body)parts.body.rotation.x=moving?Math.sin(gaitPhase*2)*.025:Math.sin(t*1.8)*.008;
           if(activity==="sit"){if(parts.legFL)parts.legFL.rotation.x=-.7;if(parts.legFR)parts.legFR.rotation.x=-.7;if(parts.legBL)parts.legBL.rotation.x=.45;if(parts.legBR)parts.legBR.rotation.x=.45;model.rotation.x=-.08;}
           if(activity==="lie"){model.rotation.z=.24;["legFL","legFR"].forEach(k=>{if(parts[k])parts[k].rotation.x=-.95;});["legBL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=.65;});model.position.y=.015+Math.sin(t*2)*.009;}
-          if(["drink","eat","sniff"].includes(activity))parts.head.rotation.x=.22+Math.sin(t*7)*.07;
-          else if(activity==="explore")parts.head.rotation.x=Math.sin(t*2.1)*.08;
+          if(["drink","eat","sniff"].includes(activity)){
+            parts.head.rotation.x=.30+Math.sin(t*7)*.075;
+            if(parts.lowerJaw)parts.lowerJaw.rotation.x=.10+Math.abs(Math.sin(t*8))*.16;
+            if(parts.chin)parts.chin.rotation.x=.08+Math.abs(Math.sin(t*8))*.10;
+          }else if(activity==="explore")parts.head.rotation.x=Math.sin(t*2.1)*.08;
           else parts.head.rotation.x=activity==="sit"?-.06:0;
+          if(!["drink","eat","sniff"].includes(activity)){if(parts.lowerJaw)parts.lowerJaw.rotation.x=0;if(parts.chin)parts.chin.rotation.x=0;}
           parts.head.rotation.y=activity==="explore"?Math.sin(t*1.5)*.22:0;
           parts.head.rotation.z=activity==="groom"?Math.sin(t*4.5)*.16:0;
           if(p.kind==="토끼"&&(activity==="play"||activity==="walk")){model.rotation.x=Math.sin(t*11)*.09;["legBL","legBR"].forEach(k=>{if(parts[k])parts[k].rotation.x=Math.sin(t*11)*.85;});["legFL","legFR"].forEach(k=>{if(parts[k])parts[k].rotation.x=-Math.sin(t*11)*.38;});}
@@ -9639,6 +9661,8 @@ const STUDENT_QUIZ_BANK=[
           if(p.category==="bird"&&activity==="peck")parts.head.rotation.x=.25+Math.abs(Math.sin(t*8))*.2;
           if(p.category==="reptile"||p.category==="amphibian"){model.position.x=Math.sin(t*1.2)*.018;if(parts.tail)parts.tail.rotation.y=Math.sin(t*2.2)*.12;}
           if(parts.tail){const wag=activity==="tail"||activity==="play"||activity==="idle"&&p.kind==="강아지";parts.tail.rotation.y=wag?Math.sin(t*(activity==="idle"?3.2:13))*.48:Math.sin(t*1.4)*.08;parts.tail.rotation.x=activity==="tail"?Math.sin(t*13)*.28:0;}
+          toy.visible=activity==="play"||activity==="walk";
+          if(toy.visible){toy.position.x=.68+Math.sin(t*(activity==="play"?4.8:2.2))*.30;toy.position.y=.18+Math.abs(Math.sin(t*(activity==="play"?7:3)))*.20;toy.rotation.y=t*2.8;toy.rotation.z=Math.sin(t*4)*.18;}
           if(p.kind==="토끼")[-1,1].forEach(side=>{const ear=parts[side<0?"rabbitEarL":"rabbitEarR"];if(ear)ear.rotation.z=-side*.12+Math.sin(t*2.4+side)*.045+((activity==="play"||activity==="walk")?Math.sin(t*10)*.08:0);});
           if(p.kind==="고양이"||p.kind==="강아지"){const floppy=p.kind==="강아지";["earL","earR"].forEach((k,i)=>{const ear=parts[k];if(ear)ear.rotation.z=(i===0?-.28:.28)+(floppy?Math.sin(t*(activity==="play"?12:2.2)+i)*.12:Math.sin(t*1.7+i)*.018);});}
           if(activity==="flutter"||p.category==="bird"){const flap=activity==="flutter"?Math.sin(t*17)*.58:Math.sin(t*2.2)*.07;if(parts.wingL)parts.wingL.rotation.z=flap;if(parts.wingR)parts.wingR.rotation.z=-flap;}
@@ -9757,7 +9781,7 @@ const STUDENT_QUIZ_BANK=[
       else showToast("🐾 "+p.name+"이(가) 기분 좋게 쓰다듬기를 받았어요!","emerald");
       playPetSound("happy");saveCurrentUser();schedulePetIdle(p,4200);renderPetsView();
     }
-    function interactPet(i,a){ensurePetHome();const p=currentUser.pets[i];if(!p)return;const stock=currentUser.petHome.inventory;const takeMeal=(cat)=>{const at=stock.findIndex(id=>{const f=PET_FURNITURE.find(x=>x.id===id);return f&&f.cat===cat;});if(at<0){showToast('식사 탭에서 골드로 필요한 먹이·물·간식을 구매해 주세요.','amber');return false;}stock.splice(at,1);return true;};if(a==='sniff'){p.activity='sniff';playPetSound('sniff');p.affection=Math.min(100,(p.affection||0)+2);}else if(a==='feed'){if(!takeMeal('사료'))return;p.hunger=Math.min(100,(p.hunger||0)+28);p.activity='eat';}else if(a==='water'){if(!takeMeal('물'))return;p.water=Math.min(100,(p.water||0)+35);p.activity='drink';playPetSound('water');}else if(a==='treat'){if(!takeMeal('간식'))return;p.affection=Math.min(100,(p.affection||0)+8);p.hunger=Math.min(100,(p.hunger||0)+8);p.activity='eat';}else if(a==='play'||a==='toy'){p.affection=Math.min(100,(p.affection||0)+12);p.energy=Math.max(10,(p.energy||80)-8);p.hunger=Math.max(10,(p.hunger||80)-6);p.activity='play';}else if(a==='walk'){p.affection=Math.min(100,(p.affection||0)+15);p.energy=Math.max(10,(p.energy||80)-14);p.hunger=Math.max(10,(p.hunger||80)-12);p.water=Math.max(10,(p.water||80)-8);p.lastWalkAt=Date.now();p.walkCount=(p.walkCount||0)+1;p.activity='walk';addGold(5000,'🌳 '+p.name+' 산책 완료');}if(p.affection>=100){p.level=(p.level||1)+1;p.affection=65;}saveCurrentUser();if(!['sit','lie'].includes(p.activity))schedulePetIdle(p,a==='walk'?6500:4600);if(activeTab==='home')renderHomeView();}
+    function interactPet(i,a){ensurePetHome();const p=currentUser.pets[i];if(!p)return;const stock=currentUser.petHome.inventory;const takeMeal=(cat)=>{const at=stock.findIndex(id=>{const f=PET_FURNITURE.find(x=>x.id===id);return f&&f.cat===cat;});if(at<0){showToast('식사 탭에서 골드로 필요한 먹이·물·간식을 구매해 주세요.','amber');return false;}stock.splice(at,1);return true;};if(a==='sniff'){p.activity='sniff';playPetSound('sniff');p.affection=Math.min(100,(p.affection||0)+2);}else if(a==='feed'){if(!takeMeal('사료'))return;p.hunger=Math.min(100,(p.hunger||0)+28);p.activity='eat';}else if(a==='water'){if(!takeMeal('물'))return;p.water=Math.min(100,(p.water||0)+35);p.activity='drink';playPetSound('water');}else if(a==='treat'){if(!takeMeal('간식'))return;p.affection=Math.min(100,(p.affection||0)+8);p.hunger=Math.min(100,(p.hunger||0)+8);p.activity='eat';}else if(a==='play'||a==='toy'){let toyId=p.activeToyId||'ball';if(a==='toy'){const at=stock.findIndex(id=>{const f=PET_FURNITURE.find(x=>x.id===id);return f&&f.cat==='장난감';});if(at<0){showToast('가구 상점에서 장난감을 골드로 구매해 주세요.','amber');return;}toyId=stock.splice(at,1)[0];}else{const owned=stock.find(id=>PET_FURNITURE.some(f=>f.id===id&&f.cat==='장난감'));if(owned)toyId=owned;}p.activeToyId=toyId;p.affection=Math.min(100,(p.affection||0)+12);p.energy=Math.max(10,(p.energy||80)-8);p.hunger=Math.max(10,(p.hunger||80)-6);p.activity='play';}else if(a==='walk'){p.affection=Math.min(100,(p.affection||0)+15);p.energy=Math.max(10,(p.energy||80)-14);p.hunger=Math.max(10,(p.hunger||80)-12);p.water=Math.max(10,(p.water||80)-8);p.lastWalkAt=Date.now();p.walkCount=(p.walkCount||0)+1;p.activity='walk';addGold(5000,'🌳 '+p.name+' 산책 완료');}if(p.affection>=100){p.level=(p.level||1)+1;p.affection=65;}saveCurrentUser();if(!['sit','lie'].includes(p.activity))schedulePetIdle(p,a==='walk'?6500:4600);if(activeTab==='home')renderHomeView();}
 
     function useLobbyFacility(type, cost, heal) {
       if (!spendGold(cost, '☕ 로비 1층 카페 이용')) return;
