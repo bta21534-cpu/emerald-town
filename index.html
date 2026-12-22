@@ -5139,7 +5139,10 @@
           if(item.payload)prior.payload=item.payload;
         }else merged.set(key,{...item,quantity:qty});
       });
-      store.listedItems=Array.from(merged.values());
+      const normalized=Array.from(merged.values());
+      const changed=normalized.length!==store.listedItems.length;
+      store.listedItems=normalized;
+      if(changed)saveCurrentUser();
     }
     function updateStoreListingQuantity(listingId,rawValue){
       const store=currentUser?.store;if(!store)return;
@@ -5391,7 +5394,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
           ${isStoreOpen ? `<section class="rounded-2xl border border-violet-200 bg-violet-50/70 p-3 space-y-2"><div class="flex items-center justify-between"><h3 class="text-sm font-black text-violet-950">⭐ 구매 후기</h3><span class="text-xs font-black text-amber-600">${u.store.reviewCount?((u.store.totalRating||0)/u.store.reviewCount).toFixed(1):'—'} ★ · ${(u.store.reviewCount||0)}건</span></div>${(u.store.reviews||[]).length?'<div class="space-y-1">'+(u.store.reviews||[]).slice(0,2).map(r=>'<div class="rounded-lg bg-white px-2.5 py-2 flex items-center justify-between gap-2"><span class="text-[10px] text-slate-600 truncate">'+escapeProfileText(r.comment||'구매 감사합니다')+'</span><b class="text-[10px] text-amber-500 whitespace-nowrap">'+'★'.repeat(Math.max(1,Math.min(5,Number(r.rating)||1)))+'</b></div>').join('')+'</div>':'<p class="text-[10px] text-slate-500">구매 후기가 아직 없습니다.</p>'}</section>` : ''}
           <section id="store-operate-section" class="glass-card rounded-3xl p-5 border-2 border-amber-200 space-y-3">
             <div class="flex items-center justify-between gap-2"><div><h3 class="font-black text-amber-950">🛍️ 가게 영업 · 손님용 상품 진열대</h3><p class="text-xs text-slate-600">상품을 진열하면 NPC가 영업 중 자유롭게 방문해 구매합니다. 구매 시 재고가 자동 차감됩니다.</p></div><span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-black">${(u.store.listedItems||[]).reduce((n,x)=>n+(Number(x.quantity)||0),0)}개 진열</span></div>
-            \${(u.store.listedItems||[]).length?'<div class="space-y-1.5">'+(u.store.listedItems||[]).map(x=>'<div class="px-3 py-2 rounded-xl bg-white border flex items-center gap-2"><b class="text-xs min-w-0 flex-1 truncate">'+(x.icon||'📦')+' '+escapeProfileText(x.itemName)+'</b><span class="text-[10px] text-slate-500 whitespace-nowrap">'+formatKRW(x.price)+'</span><div class="flex items-center gap-1"><button type="button" onclick="adjustStoreListingQuantity(\''+x.id+'\',-1)" class="w-7 h-7 rounded-lg bg-slate-100 font-black">−</button><input aria-label="수량" type="number" min="0" max="9999" value="'+(Number(x.quantity)||0)+'" onchange="updateStoreListingQuantity(\''+x.id+'\',this.value)" class="w-14 px-1 py-1 rounded-lg border text-center text-xs font-black"><button type="button" onclick="adjustStoreListingQuantity(\''+x.id+'\',1)" class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-black">＋</button></div></div>').join('')+'</div>':'<p class="text-xs text-slate-500 rounded-xl bg-slate-50 p-3">아직 진열한 상품이 없습니다. 판매 버튼으로 상품을 올려 주세요.</p>'}
+            ${(u.store.listedItems||[]).length?'<div class="space-y-1.5">'+(u.store.listedItems||[]).map(x=>'<div class="px-3 py-2 rounded-xl bg-white border flex items-center gap-2"><b class="text-xs min-w-0 flex-1 truncate">'+(x.icon||'📦')+' '+escapeProfileText(x.itemName)+'</b><span class="text-[10px] text-slate-500 whitespace-nowrap">'+formatKRW(x.price)+'</span><div class="flex items-center gap-1"><button type="button" onclick="adjustStoreListingQuantity(\''+x.id+'\',-1)" class="w-7 h-7 rounded-lg bg-slate-100 font-black">−</button><input aria-label="수량" type="number" min="0" max="9999" value="'+(Number(x.quantity)||0)+'" onchange="updateStoreListingQuantity(\''+x.id+'\',this.value)" class="w-14 px-1 py-1 rounded-lg border text-center text-xs font-black"><button type="button" onclick="adjustStoreListingQuantity(\''+x.id+'\',1)" class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-black">＋</button></div></div>').join('')+'</div>':'<p class="text-xs text-slate-500 rounded-xl bg-slate-50 p-3">아직 진열한 상품이 없습니다. 판매 버튼으로 상품을 올려 주세요.</p>'}
           </section>
           <section class="glass-card rounded-3xl p-5 border border-teal-200 space-y-3">
             <div><h3 class="font-black text-teal-950">🥬 보유 재료 진열</h3><p class="text-xs text-slate-600">요리 재료도 1개씩 진열할 수 있으며, 손님이 주문하면 재고가 차감됩니다.</p></div>
@@ -5602,8 +5605,11 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
         const input=document.getElementById('price-input-'+item.id);
         const price=Math.max(100,Math.floor(Number(input?.value??currentUser.store.customPrices[item.id]??item.defaultPrice)));
         currentUser.store.customPrices[item.id]=price;
-        addStoreListing({kind:'catalog',itemId:item.id,itemName:item.name,icon:item.icon,price,quantity:1});
-      });;
+        const candidate={kind:'catalog',itemId:item.id,itemName:item.name};
+        const existing=currentUser.store.listedItems.find(x=>getStoreListingIdentity(x)===getStoreListingIdentity(candidate));
+        if(existing){existing.quantity=(Number(existing.quantity)||0)+1;existing.price=price;}
+        else currentUser.store.listedItems.push({id:'listing_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind:'catalog',itemId:item.id,itemName:item.name,icon:item.icon,price,quantity:1,listedAt:Date.now()});
+      });;;
       saveCurrentUser();showToast('전 품목을 진열대에 1개씩 올렸습니다. 손님 주문을 기다려 주세요.','emerald');renderStoreView();
     }
     function sellCustomCookedDishInStore(idx){
