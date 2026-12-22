@@ -2862,7 +2862,7 @@
               <div class="flex items-center justify-between pt-0.5 text-[11px]">
                 <span class="text-slate-400 font-bold">시험 현황</span>
                 <span class="font-bold text-slate-600">
-                  실기 <strong class="${isIssued ? 'text-emerald-600' : 'text-rose-500'}">${isIssued ? '합격' : '미응시'}</strong> · ${licenseClassLabel}
+                  필기 <strong class="${isIssued ? 'text-emerald-600' : 'text-rose-500'}">${isIssued ? '합격' : '미응시'}</strong> · ${licenseClassLabel}
                 </span>
               </div>
             </div>
@@ -6128,7 +6128,6 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
       } else if (garageSubTab === 'license1' || garageSubTab === 'license' || garageSubTab === 'license2' || garageSubTab === 'licensespecial') {
         const licenseKind = garageSubTab === 'license2' ? '2종 보통' : garageSubTab === 'licensespecial' ? '특수 면허' : '1종 보통';
         const licensePassed = licenseKind === '2종 보통' ? Boolean(u.license.secondClassPracticalPassed) : licenseKind === '특수 면허' ? Boolean(u.license.specialPracticalPassed) : Boolean(u.license.practicalPassed);
-        const writtenDone = licenseKind === '특수 면허' ? Boolean(u.license.specialWrittenPassed) : Boolean(u.license.writtenPassed);
         box.innerHTML = `
           <section class="glass-card rounded-3xl p-5 space-y-4 border-2 border-sky-200">
             <div class="flex items-center justify-between gap-2 flex-wrap">
