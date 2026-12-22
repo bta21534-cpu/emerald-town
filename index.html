@@ -6369,7 +6369,7 @@ function drawDrivingCanvas3D(canvas,st){
   const w=canvas.clientWidth||320,h=canvas.clientHeight||240;if(o.w!==w||o.h!==h){o.resize();o.w=w;o.h=h;}
   const wx=Number(st.worldX)||0,wz=Number(st.worldY)||0,cx=Math.floor(wx/100),cz=Math.floor(wz/100);let idx=0;
   for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const tx=cx+dx,tz=cz+dz,g=o.tiles[idx++];if(g.userData.tx!==tx||g.userData.tz!==tz)buildTownTileRefresh(g,tx,tz,o);g.position.set(tx*100-wx,0,tz*100-wz);}
-  o.car.visible=!st.onFoot;o.pedestrian.visible=!!st.onFoot;o.car.position.set(0,0,0);o.car.rotation.y=Math.PI-(st.heading||0);o.pedestrian.position.set(0,0,0);o.pedestrian.rotation.y=st.heading||0;const hd=st.heading||0,orbitYaw=-hd+(st.cameraYaw||0),orbitPitch=st.cameraPitch==null?.16:st.cameraPitch,camDistance=15,camHeight=3.2+orbitPitch*10,targetX=-Math.sin(hd)*5,targetZ=-Math.cos(hd)*8;const desiredX=Math.sin(orbitYaw)*camDistance,desiredZ=Math.cos(orbitYaw)*camDistance;o.C.position.x+=(desiredX-o.C.position.x)*.2;o.C.position.y+=(camHeight-o.C.position.y)*.2;o.C.position.z+=(desiredZ-o.C.position.z)*.2;o.C.lookAt(targetX,1.1,targetZ);
+  o.car.visible=!st.onFoot;o.pedestrian.visible=!!st.onFoot;o.car.position.set(0,0,0);o.car.rotation.y=-(st.heading||0);o.pedestrian.position.set(0,0,0);o.pedestrian.rotation.y=st.heading||0;const hd=st.heading||0,orbitYaw=-hd+(st.cameraYaw||0),orbitPitch=st.cameraPitch==null?.16:st.cameraPitch,camDistance=15,camHeight=3.2+orbitPitch*10,targetX=-Math.sin(hd)*5,targetZ=-Math.cos(hd)*8;const desiredX=Math.sin(orbitYaw)*camDistance,desiredZ=Math.cos(orbitYaw)*camDistance;o.C.position.x+=(desiredX-o.C.position.x)*.2;o.C.position.y+=(camHeight-o.C.position.y)*.2;o.C.position.z+=(desiredZ-o.C.position.z)*.2;o.C.lookAt(targetX,1.1,targetZ);
   const now=performance.now();if(now-o.lastRenderAt>=33){o.lastRenderAt=now;o.R.render(o.S,o.C);}
 }
 
@@ -7917,7 +7917,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         stage.innerHTML = `
           <div class="text-center space-y-4 max-w-md mx-auto">
             <h3 class="text-lg font-black text-sky-950">🂡 하이로우 카드 예측 (적중 시 2배!)</h3>
-            <p class="text-xs text-slate-500">기준 숫자 <strong>7</strong>보다 다음 카드가 높을지(HIGH) 낮을지(LOW) 맞혀보세요!</p>
+            <p class="text-xs text-slate-500">현재 카드보다 다음 카드가 높으면 HIGH, 낮으면 LOW를 선택하세요.</p>
             <div class="p-6 rounded-3xl bg-sky-50 border-2 border-sky-200 space-y-2">
               <div id="hl-card" class="text-5xl font-black text-sky-950">7</div>
               <div id="hl-msg" class="text-xs font-bold text-emerald-700">HIGH (8~13) 또는 LOW (1~6) 선택!</div>
@@ -8424,15 +8424,20 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     function playHighLow(pick) {
       if (!consumeStamina(10, '🂡 하이로우')) return;
       if (!spendGold(casinoBet, '🂡 하이로우 베팅')) return;
-      const card = Math.floor(Math.random() * 13) + 1;
-      document.getElementById('hl-card').textContent = card;
+      const cardEl = document.getElementById('hl-card');
       const msg = document.getElementById('hl-msg');
-      if ((pick === 'high' && card >= 8) || (pick === 'low' && card <= 6)) {
+      const current = Math.max(1, Math.min(13, Number(cardEl?.textContent) || 7));
+      const next = Math.floor(Math.random() * 13) + 1;
+      const won = (pick === 'high' && next > current) || (pick === 'low' && next < current);
+      if (cardEl) cardEl.textContent = next;
+      if (next === current) {
+        msg.textContent = '무승부! 같은 숫자입니다. 새 카드가 다음 기준이 됩니다.';
+      } else if (won) {
         const win = casinoBet * 2;
-        msg.textContent = `🎉 카드 [${card}] 적중! ${formatKRW(win)} 획득!`;
+        msg.textContent = '🎉 ' + current + ' → ' + next + ' · ' + (pick === 'high' ? 'HIGH' : 'LOW') + ' 적중! ' + formatKRW(win) + ' 획득!';
         addGold(win, '🂡 하이로우 승리 상금');
       } else {
-        msg.textContent = card === 7 ? '💥 기준 숫자 7이 나와 하우스 승리!' : `아쉽습니다! 나온 카드는 [${card}] 입니다.`;
+        msg.textContent = '아쉽습니다! ' + current + ' → ' + next + ' · 예측 실패. 새 카드가 다음 기준이 됩니다.';
       }
     }
 
@@ -10147,15 +10152,15 @@ const STUDENT_QUIZ_BANK=[
             <!-- Member Directory -->
             <div class="glass-card rounded-3xl p-5 space-y-3 border border-emerald-200">
               <div class="flex items-center justify-between gap-2">
-                <h3 class="text-base font-black text-emerald-950">👥 회원 목록</h3>
-                <span class="text-[11px] font-bold text-emerald-700">총 ${allMembers.length}명 · 🟢 온라인 ${sortedMembers.filter(isMemberOnline).length}명</span>
+                <div class="flex items-center gap-2 min-w-0"><h3 class="text-base font-black text-emerald-950">👥 회원 목록</h3><span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-emerald-800 whitespace-nowrap">🟢 온라인 ${sortedMembers.filter(isMemberOnline).length}명</span></div>
+                <span class="text-[11px] font-bold text-slate-500">총 ${allMembers.length}명</span>
               </div>
               <p class="text-[11px] text-slate-500">회원 프로필을 열어 가게를 방문하거나 직접 만든 요리를 선물할 수 있습니다.</p>
               <div class="space-y-2 max-h-[560px] overflow-y-auto">
                 ${sortedMembers.map(m=>{
                   const self=m.nickname===u.nickname;
                   return `<article class="p-3 rounded-2xl border ${self?'bg-emerald-50 border-emerald-300':'bg-white border-slate-100'} flex items-center justify-between gap-2">
-                    <div class="min-w-0"><div class="flex items-center gap-2 text-xs font-black text-slate-900 truncate"><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full ${isMemberOnline(m)?'bg-green-500':'bg-red-500'}"></span><span class="truncate">👤 ${escapeProfileText(m.displayName||m.nickname)}</span><span class="shrink-0 text-[9px] font-bold ${isMemberOnline(m)?'text-green-700':'text-red-600'}">${isMemberOnline(m)?'온라인':'오프라인'}</span></div><div class="text-[10px] text-slate-500">${escapeProfileText(m.job?.title||'50F 입주민')} · ${escapeProfileText(m.store?.name||m.nickname+'의 가게')}</div></div>
+                    <div class="min-w-0"><div class="flex items-center gap-2 text-xs font-black text-slate-900 truncate"><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full ${isMemberOnline(m)?'bg-green-500':'bg-red-500'}"></span><span class="truncate">👤 ${escapeProfileText(m.displayName||m.nickname)}</span></div><div class="text-[10px] text-slate-500">${escapeProfileText(m.job?.title||'50F 입주민')} · ${escapeProfileText(m.store?.name||m.nickname+'의 가게')}</div></div>
                     <div class="flex flex-col sm:flex-row gap-1 shrink-0">
                       <button onclick="openMemberStore('${encodeURIComponent(m.nickname)}')" class="rounded-xl px-2.5 py-2 text-[10px] font-black bg-emerald-600 text-white">🏪 가게 방문</button>
                       ${self?'':`<button onclick="openMainMemberDishGiftModal('${encodeURIComponent(m.nickname)}')" ${u.cookedDishes.length?'':'disabled'} class="rounded-xl px-2.5 py-2 text-[10px] font-black bg-amber-500 text-white disabled:opacity-40">🍱 요리 선물</button>`}
