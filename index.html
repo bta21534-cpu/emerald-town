@@ -7943,11 +7943,11 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
             <p class="text-xs text-slate-500">현재 카드보다 다음 카드가 높으면 HIGH, 낮으면 LOW를 선택하세요.</p>
             <div class="p-6 rounded-3xl bg-sky-50 border-2 border-sky-200 space-y-2">
               <div id="hl-card" class="text-5xl font-black text-sky-950">7</div>
-              <div id="hl-msg" class="text-xs font-bold text-emerald-700">HIGH (8~13) 또는 LOW (1~6) 선택!</div>
+              <div id="hl-msg" class="text-xs font-bold text-emerald-700">표시된 숫자보다 높을 것 같으면 HIGH, 낮을 것 같으면 LOW를 선택하세요.</div>
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <button onclick="playHighLow('high')" class="btn-gradient py-3 rounded-2xl font-black text-xs">▲ HIGH (8 ~ 13)</button>
-              <button onclick="playHighLow('low')" class="bg-sky-700 hover:bg-sky-800 text-white py-3 rounded-2xl font-black text-xs">▼ LOW (1 ~ 6)</button>
+              <button onclick="playHighLow('high')" class="btn-gradient py-3 rounded-2xl font-black text-xs">▲ HIGH</button>
+              <button onclick="playHighLow('low')" class="bg-sky-700 hover:bg-sky-800 text-white py-3 rounded-2xl font-black text-xs">▼ LOW</button>
             </div>
           </div>
         `;
