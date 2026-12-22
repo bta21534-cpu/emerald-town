@@ -5995,7 +5995,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
                 <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">◀ 좌회전</button>
                 <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3.5 rounded-2xl bg-emerald-600 active:bg-emerald-800 text-white font-black text-xs shadow">▲ 가속</button>
                 <button onclick="practicalReverse()" class="py-3.5 rounded-2xl bg-indigo-600 active:bg-indigo-800 text-white font-black text-xs shadow">↔ 전·후진</button>
-                <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3.5 rounded-2xl bg-amber-500 active:bg-amber-700 text-white font-black text-xs shadow">■ 브레이크</button>
+                <button onpointerdown="practicalBrake()" onpointerup="releaseBrake()" onpointercancel="releaseBrake()" class="py-3.5 rounded-2xl bg-amber-500 active:bg-amber-700 text-white font-black text-xs shadow">■ 브레이크</button>
                 <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3.5 rounded-2xl bg-sky-600 active:bg-sky-800 text-white font-black text-xs shadow">우회전 ▶</button>
               </div>
             </div>
@@ -6152,7 +6152,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
                   <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">◀ 핸들 좌</button>
                   <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">▲ 가속</button>
                   <button onclick="startPracticalTest()" class="btn-gradient py-3 rounded-xl font-extrabold text-xs">🚦 실기 시작</button>
-                  <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3 rounded-xl bg-amber-500 text-white font-extrabold text-xs">■ 브레이크</button>
+                  <button onpointerdown="practicalBrake()" onpointerup="releaseBrake()" onpointercancel="releaseBrake()" class="py-3 rounded-xl bg-amber-500 text-white font-extrabold text-xs">■ 브레이크</button>
                   <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">핸들 우 ▶</button>
                 </div>
               </div>
@@ -6173,7 +6173,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
               <button onpointerdown="practicalMoveLeft()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">◀ 핸들 좌</button>
               <button onpointerdown="practicalAccelerate()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">▲ 가속</button>
               <button onclick="startSecondClassPracticalTest()" ${secondPassed ? 'disabled' : ''} class="btn-gradient py-3 rounded-xl font-extrabold text-xs disabled:opacity-50">${secondPassed ? '면허 발급 완료' : '🚦 실기 시작'}</button>
-              <button onpointerdown="practicalBrake()" onpointerup="releaseDrivePedals()" onpointercancel="releaseDrivePedals()" class="py-3 rounded-xl bg-amber-500 text-white font-extrabold text-xs">■ 브레이크</button>
+              <button onpointerdown="practicalBrake()" onpointerup="releaseBrake()" onpointercancel="releaseBrake()" class="py-3 rounded-xl bg-amber-500 text-white font-extrabold text-xs">■ 브레이크</button>
               <button onpointerdown="practicalMoveRight()" onpointerup="practicalCenterSteering()" onpointercancel="practicalCenterSteering()" class="py-3 rounded-xl bg-sky-600 text-white font-extrabold text-xs">핸들 우 ▶</button>
             </div>
           </section>
