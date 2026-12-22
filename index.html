@@ -5087,6 +5087,7 @@
     function purchaseNpcStoreItem(){
       const store=currentUser?.store;
       if(!store?.isOpen||!Array.isArray(store.listedItems))return false;
+      normalizeStoreListingStacks();
       const available=store.listedItems.filter(x=>x&&Number(x.quantity)>0&&Number(x.price)>0);
       if(!available.length)return false;
       const traffic=store.trafficLevel||'medium';
@@ -5116,18 +5117,60 @@
       },15000);
     }
     startNpcStoreShopping();
+    function getStoreListingIdentity(item){
+      const kind=String(item?.kind||'catalog');
+      if(kind==='catalog'||kind==='ingredient')return kind+'::'+String(item?.itemId||item?.itemName||'').trim();
+      return kind+'::'+String(item?.itemName||item?.itemId||'').trim().toLocaleLowerCase();
+    }
+    function normalizeStoreListingStacks(){
+      const store=currentUser?.store;if(!store)return;
+      if(!Array.isArray(store.listedItems))store.listedItems=[];
+      const merged=new Map();
+      store.listedItems.forEach(item=>{
+        if(!item)return;
+        const key=getStoreListingIdentity(item);
+        const qty=Math.max(0,Math.floor(Number(item.quantity)||0));
+        if(!qty)return;
+        const prior=merged.get(key);
+        if(prior){
+          prior.quantity+=qty;
+          prior.price=Math.max(1,Math.floor(Number(item.price)||prior.price||1));
+          if(item.icon)prior.icon=item.icon;
+          if(item.payload)prior.payload=item.payload;
+        }else merged.set(key,{...item,quantity:qty});
+      });
+      store.listedItems=Array.from(merged.values());
+    }
+    function updateStoreListingQuantity(listingId,rawValue){
+      const store=currentUser?.store;if(!store)return;
+      normalizeStoreListingStacks();
+      const item=store.listedItems.find(x=>x.id===listingId);if(!item)return;
+      const qty=Math.max(0,Math.min(9999,Math.floor(Number(rawValue)||0)));
+      if(qty===0)store.listedItems=store.listedItems.filter(x=>x.id!==listingId);
+      else item.quantity=qty;
+      saveCurrentUser();renderStoreView();
+    }
+    function adjustStoreListingQuantity(listingId,delta){
+      const item=currentUser?.store?.listedItems?.find(x=>x.id===listingId);if(!item)return;
+      updateStoreListingQuantity(listingId,Math.max(0,Number(item.quantity||0)+Number(delta||0)));
+    }
     function addStoreListing({kind,itemId,itemName,icon,price,payload=null,quantity=1}){
       if(!ensureStoreIsOpen())return false;
       const store=currentUser.store;
-      if(!Array.isArray(store.listedItems))store.listedItems=[];
+      normalizeStoreListingStacks();
       const safePrice=Math.floor(Number(price));
       if(!Number.isSafeInteger(safePrice)||safePrice<1){showToast('판매 가격을 올바르게 입력해 주세요.','amber');return false;}
-      const addQty=Math.max(1,Math.min(999,Math.floor(Number(quantity)||1)));
-      const existing=store.listedItems.find(x=>x.kind===kind&&x.itemId===itemId&&x.itemName===itemName&&x.price===safePrice);
-      if(existing)existing.quantity=(Number(existing.quantity)||0)+addQty;
-      else store.listedItems.push({id:'listing_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind,itemId:itemId||'',itemName:String(itemName),icon:icon||'📦',price:safePrice,quantity:addQty,payload:payload?JSON.parse(JSON.stringify(payload)):null,listedAt:Date.now()});
+      const addQty=Math.max(1,Math.min(9999,Math.floor(Number(quantity)||1)));
+      const candidate={kind,itemId:itemId||'',itemName:String(itemName),icon:icon||'📦'};
+      const existing=store.listedItems.find(x=>getStoreListingIdentity(x)===getStoreListingIdentity(candidate));
+      if(existing){
+        existing.quantity=(Number(existing.quantity)||0)+addQty;
+        existing.price=safePrice;
+        existing.icon=icon||existing.icon||'📦';
+        if(payload)existing.payload=JSON.parse(JSON.stringify(payload));
+      }else store.listedItems.push({id:'listing_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind,itemId:itemId||'',itemName:String(itemName),icon:icon||'📦',price:safePrice,quantity:addQty,payload:payload?JSON.parse(JSON.stringify(payload)):null,listedAt:Date.now()});
       saveCurrentUser();
-      showToast('📦 '+itemName+' '+addQty+'개를 한 항목으로 진열했습니다.','emerald');
+      showToast('📦 '+itemName+' '+addQty+'개를 기존 상품 수량에 합쳐 진열했습니다.','emerald');
       renderStoreView();
       return true;
     }
@@ -5276,6 +5319,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
       const catInfo = STORE_CATEGORIES[currentCat] || STORE_CATEGORIES['카페'];
       const isFoodStore = currentCat === '카페' || currentCat === '식당' || currentCat === '햄버거 가게';
       const isStoreOpen = Boolean(u.store.isOpen);
+      normalizeStoreListingStacks();
 
       container.innerHTML = `
         <div class="space-y-5">
@@ -5347,7 +5391,7 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
           ${isStoreOpen ? `<section class="rounded-2xl border border-violet-200 bg-violet-50/70 p-3 space-y-2"><div class="flex items-center justify-between"><h3 class="text-sm font-black text-violet-950">⭐ 구매 후기</h3><span class="text-xs font-black text-amber-600">${u.store.reviewCount?((u.store.totalRating||0)/u.store.reviewCount).toFixed(1):'—'} ★ · ${(u.store.reviewCount||0)}건</span></div>${(u.store.reviews||[]).length?'<div class="space-y-1">'+(u.store.reviews||[]).slice(0,2).map(r=>'<div class="rounded-lg bg-white px-2.5 py-2 flex items-center justify-between gap-2"><span class="text-[10px] text-slate-600 truncate">'+escapeProfileText(r.comment||'구매 감사합니다')+'</span><b class="text-[10px] text-amber-500 whitespace-nowrap">'+'★'.repeat(Math.max(1,Math.min(5,Number(r.rating)||1)))+'</b></div>').join('')+'</div>':'<p class="text-[10px] text-slate-500">구매 후기가 아직 없습니다.</p>'}</section>` : ''}
           <section id="store-operate-section" class="glass-card rounded-3xl p-5 border-2 border-amber-200 space-y-3">
             <div class="flex items-center justify-between gap-2"><div><h3 class="font-black text-amber-950">🛍️ 가게 영업 · 손님용 상품 진열대</h3><p class="text-xs text-slate-600">상품을 진열하면 NPC가 영업 중 자유롭게 방문해 구매합니다. 구매 시 재고가 자동 차감됩니다.</p></div><span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-black">${(u.store.listedItems||[]).reduce((n,x)=>n+(Number(x.quantity)||0),0)}개 진열</span></div>
-            ${(u.store.listedItems||[]).length?'<div class="space-y-1.5">'+(u.store.listedItems||[]).map(x=>'<div class="px-3 py-2 rounded-xl bg-white border flex items-center justify-between gap-2"><b class="text-xs min-w-0 truncate">'+(x.icon||'📦')+' '+escapeProfileText(x.itemName)+'</b><span class="text-[10px] text-slate-600 whitespace-nowrap">'+formatKRW(x.price)+' · <strong class="text-emerald-700">'+(Number(x.quantity)||0)+'개</strong></span></div>').join('')+'</div>':'<p class="text-xs text-slate-500 rounded-xl bg-slate-50 p-3">아직 진열한 상품이 없습니다. 판매 버튼으로 상품을 올려 주세요.</p>'}
+            \${(u.store.listedItems||[]).length?'<div class="space-y-1.5">'+(u.store.listedItems||[]).map(x=>'<div class="px-3 py-2 rounded-xl bg-white border flex items-center gap-2"><b class="text-xs min-w-0 flex-1 truncate">'+(x.icon||'📦')+' '+escapeProfileText(x.itemName)+'</b><span class="text-[10px] text-slate-500 whitespace-nowrap">'+formatKRW(x.price)+'</span><div class="flex items-center gap-1"><button type="button" onclick="adjustStoreListingQuantity(\''+x.id+'\',-1)" class="w-7 h-7 rounded-lg bg-slate-100 font-black">−</button><input aria-label="수량" type="number" min="0" max="9999" value="'+(Number(x.quantity)||0)+'" onchange="updateStoreListingQuantity(\''+x.id+'\',this.value)" class="w-14 px-1 py-1 rounded-lg border text-center text-xs font-black"><button type="button" onclick="adjustStoreListingQuantity(\''+x.id+'\',1)" class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-black">＋</button></div></div>').join('')+'</div>':'<p class="text-xs text-slate-500 rounded-xl bg-slate-50 p-3">아직 진열한 상품이 없습니다. 판매 버튼으로 상품을 올려 주세요.</p>'}
           </section>
           <section class="glass-card rounded-3xl p-5 border border-teal-200 space-y-3">
             <div><h3 class="font-black text-teal-950">🥬 보유 재료 진열</h3><p class="text-xs text-slate-600">요리 재료도 1개씩 진열할 수 있으며, 손님이 주문하면 재고가 차감됩니다.</p></div>
@@ -5558,10 +5602,8 @@ return '<section class="rounded-2xl border-2 border-violet-200 bg-white p-3 sm:p
         const input=document.getElementById('price-input-'+item.id);
         const price=Math.max(100,Math.floor(Number(input?.value??currentUser.store.customPrices[item.id]??item.defaultPrice)));
         currentUser.store.customPrices[item.id]=price;
-        const old=currentUser.store.listedItems.find(x=>x.kind==='catalog'&&x.itemId===item.id&&x.price===price);
-        if(old)old.quantity=(Number(old.quantity)||0)+1;
-        else currentUser.store.listedItems.push({id:'listing_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind:'catalog',itemId:item.id,itemName:item.name,icon:item.icon,price,quantity:1,listedAt:Date.now()});
-      });
+        addStoreListing({kind:'catalog',itemId:item.id,itemName:item.name,icon:item.icon,price,quantity:1});
+      });;
       saveCurrentUser();showToast('전 품목을 진열대에 1개씩 올렸습니다. 손님 주문을 기다려 주세요.','emerald');renderStoreView();
     }
     function sellCustomCookedDishInStore(idx){
