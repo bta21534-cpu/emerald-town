@@ -6841,6 +6841,8 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         { id: 'whack', name: '두더지 잡기', icon: '🔨', cost: 15 },
         { id: 'memory', name: '카드 짝 맞추기', icon: '🃏', cost: 15 },
         { id: 'reaction', name: '순발력 테스트', icon: '⚡', cost: 10 },
+        { id: 'rhythm', name: '리듬게임', icon: '🎵', cost: 15 },
+        { id: 'mystery', name: '살인사건 추리', icon: '🕵️', cost: 10 },
 
       ];
 
@@ -6913,7 +6915,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       currentUser.stats.lastGamePlayedAt = Date.now();
       currentUser.stats.lastGameId = id;
       saveCurrentUser();
-      const gameNames = { watermelon:'수박 게임', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구', snake:'스네이크', whack:'두더지 잡기', memory:'카드 짝 맞추기', reaction:'순발력 테스트' };
+      const gameNames = { watermelon:'수박 게임', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구', snake:'스네이크', whack:'두더지 잡기', memory:'카드 짝 맞추기', reaction:'순발력 테스트', rhythm:'리듬게임', mystery:'살인사건 추리' };
       pushTownActivity('gameplay', '🎮', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(gameNames[id] || id)}</strong> 게임에 참여했습니다.`);
       renderMinigamesView();
     }
@@ -7010,6 +7012,24 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     function snowmanEditEnd(){snowmanPartDrag=null;}
     function snowmanEditDrop(e){snowmanBuildPartEnd(e);snowmanEditEnd();const board=document.getElementById('snowman-edit-board');if(board){board.innerHTML=snowmanDraft.parts.map((p,i)=>'<div class="snowman-part" data-part-index="'+i+'" style="left:'+p.x+'%;top:'+p.y+'%;font-size:'+p.size+'px" onpointerdown="snowmanEditStart(event,'+i+')">'+(p.kind==='decor'?snowmanMaterialMarkup(p):'')+'</div>').join('');}}
     function saveSnowmanEdit(id){const item=(currentUser.home.snowmen||[]).find(x=>x.id===id);if(!item)return;item.design={parts:JSON.parse(JSON.stringify(snowmanDraft.parts))};saveCurrentUser();showToast('눈사람의 직접 배치와 꾸미기를 저장했어요.','emerald');renderSnowmanEditor(id);}
+
+    let luckyWheelBusy=false;
+    function renderLuckyWheelStage(stage){stage.innerHTML=`<div class="mx-auto max-w-lg space-y-4 text-center"><div class="text-5xl">🍀🎡</div><h3 class="text-2xl font-black">행운의 룰렛</h3><p>룰렛을 돌려 랜덤 골드 보상을 받아보세요.</p><div id="lucky-wheel-face" class="mx-auto grid h-52 w-52 place-items-center rounded-full border-[12px] border-amber-300 bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)] text-5xl shadow-xl">⭐</div><button id="lucky-wheel-spin" onclick="spinLuckyWheel()" class="btn-gradient rounded-xl px-7 py-3 font-black">룰렛 돌리기 · ⚡5</button><p id="lucky-wheel-result" aria-live="polite">시작 버튼을 눌러주세요.</p></div>`;}
+    function spinLuckyWheel(){if(luckyWheelBusy)return;if(!consumeStamina(5,'행운의 룰렛'))return;luckyWheelBusy=true;const b=document.getElementById('lucky-wheel-spin'),f=document.getElementById('lucky-wheel-face'),o=document.getElementById('lucky-wheel-result');if(b)b.disabled=true;const prizes=[0,2000,5000,10000,15000,30000,50000,0],p=prizes[Math.floor(Math.random()*prizes.length)];if(f){f.style.transition='transform 3s cubic-bezier(.12,.72,.12,1)';f.style.transform='rotate('+(1440+Math.floor(Math.random()*360))+'deg)';}setTimeout(()=>{if(p)addGold(p,'행운의 룰렛 보상');if(o)o.textContent=p?'축하합니다! '+formatKRW(p)+' 획득!':'아쉽네요. 다음 기회에!';if(b)b.disabled=false;luckyWheelBusy=false;},3050);}
+    let rhythmSequence=[],rhythmIndex=0,rhythmHits=0;
+    function initEmeraldRhythm(stage){rhythmSequence=[];rhythmIndex=0;rhythmHits=0;stage.innerHTML=`<div class="mx-auto max-w-md space-y-4 text-center"><h3 class="text-2xl font-black">🎵 리듬게임</h3><p class="text-sm">화면에 나온 방향 순서를 기억하고 박자에 맞춰 입력하세요.</p><div class="rounded-2xl bg-slate-900 p-5 text-white"><div id="rhythm-progress" class="text-2xl font-black">0 / 12</div><div id="rhythm-note" class="my-4 text-4xl">준비!</div><p id="rhythm-status">새 리듬 시작을 눌러주세요.</p></div><div class="grid grid-cols-4 gap-2">${['←','↑','↓','→'].map(x=>`<button onclick="rhythmTap('${x}')" class="rounded-xl bg-sky-100 p-4 text-2xl">${x}</button>`).join('')}</div><button onclick="startEmeraldRhythm()" class="btn-gradient rounded-xl px-6 py-3 font-black">새 리듬 시작 · ⚡15</button></div>`;}
+    function startEmeraldRhythm(){if(!consumeStamina(15,'리듬게임'))return;rhythmSequence=Array.from({length:12},()=>['←','↑','↓','→'][Math.floor(Math.random()*4)]);rhythmIndex=0;rhythmHits=0;document.getElementById('rhythm-note').textContent=rhythmSequence.join(' ');document.getElementById('rhythm-status').textContent='순서대로 입력하세요!';document.getElementById('rhythm-progress').textContent='0 / 12';}
+    function rhythmTap(k){if(!rhythmSequence.length||rhythmIndex>=12)return;if(k===rhythmSequence[rhythmIndex])rhythmHits++;rhythmIndex++;document.getElementById('rhythm-progress').textContent=rhythmIndex+' / 12';document.getElementById('rhythm-status').textContent=k===rhythmSequence[rhythmIndex-1]?'정확해요!':'엇박자!';if(rhythmIndex===12){const score=Math.round(rhythmHits/12*100);document.getElementById('rhythm-status').textContent='정확도 '+score+'%';if(score>=75){addGold(score*100,'리듬게임 보상');recordGameVictory(score,'리듬게임');}}}
+    const MYSTERY_CASES=[
+      {title:'비 내리는 저택',place:'서재',victim:'강도윤',clues:['서재 창문 잠금장치는 안쪽에서 잠겨 있었다.','찻잔에서 평소와 다른 허브 향이 검출됐다.','복도 시계는 9시에 멈춰 있었다.'],suspects:[['비서 윤서','상속 제외 위기','주방에서 차를 준비했다고 진술','허브차를 준비한 사실을 먼저 언급'],['조카 민재','빚을 갚을 유산이 필요','정원에 있었다고 진술','창문이 잠겨 있었다고 단정'],['주치의 서진','의료 과실 폭로 우려','약 보관실에 있었다고 진술','피해자의 차 향을 알고 있음']],answer:0,why:'차를 준비한 사실과 허브 향 단서가 비서의 진술과 직접 연결됩니다.'},
+      {title:'마지막 열차',place:'3호 객실',victim:'박현우',clues:['정전 중 복도 카메라 기록이 끊겼다.','창가 좌석 아래 승무원 출입 태그가 발견됐다.','분실 태그 신고가 뒤늦게 접수됐다.'],suspects:[['동행자 지아','여행 경비 다툼','화장실에 있었다고 진술','중간역에서 피해자가 내렸다고 주장'],['승무원 태성','절도 사실 폭로 우려','객실 점검을 했다고 진술','태그 분실 여부를 번복'],['동료 민석','사업 정산 갈등','식당칸에 있었다고 진술','정전 시간을 정확히 알고 있음']],answer:1,why:'출입 태그와 진술 번복은 객실에 접근할 수 있던 승무원을 가리킵니다.'},
+      {title:'온실의 새벽',place:'식물원 온실',victim:'한유리',clues:['출입문 기록에 새벽 출입이 남아 있다.','희귀 식물 흙이 출입문 근처에 떨어져 있다.','연구 노트 마지막 장이 사라졌다.'],suspects:[['연구원 도하','연구 성과 도용 의심','실험실에서 기록했다고 진술','희귀 화분 이동을 알고 있음'],['관리인 순자','관리 계약 종료 예정','경비실에 있었다고 진술','출입 기록을 직접 봤다고 말함'],['후원자 재욱','연구 결과 독점 욕심','호텔에 있었다고 진술','사라진 노트의 내용을 알고 있음']],answer:0,why:'희귀 화분 이동을 알고 있던 연구원이 현장 단서와 동기에 가장 밀접합니다.'}
+    ];
+    let currentMystery=null;
+    function initMysteryCase(stage){currentMystery=null;stage.innerHTML=`<div class="mx-auto max-w-2xl space-y-4"><h3 class="text-center text-2xl font-black">🕵️ 살인사건 추리 파일</h3><p class="text-center text-sm text-slate-600">매번 다른 사건이 배정됩니다. 현장 자료와 용의자 문답을 비교해 범인을 추리하세요.</p><div id="mystery-file" class="rounded-2xl bg-slate-900 p-5 text-center text-white"><p>미제 사건 파일이 봉인되어 있습니다.</p><button onclick="startMysteryCase()" class="mt-4 rounded-xl bg-emerald-400 px-6 py-3 font-black text-slate-950">사건 시작 · ⚡10</button></div></div>`;}
+    function startMysteryCase(){if(!consumeStamina(10,'살인사건 추리'))return;const choices=MYSTERY_CASES.filter(x=>x!==currentMystery);currentMystery=choices[Math.floor(Math.random()*choices.length)]||MYSTERY_CASES[0];renderMysteryFile();}
+    function renderMysteryFile(){const c=currentMystery,e=document.getElementById('mystery-file');if(!c||!e)return;e.innerHTML=`<div class="space-y-3 text-left text-slate-900"><div class="rounded-xl bg-white p-4"><h4 class="text-lg font-black">${c.title}</h4><p>장소: ${c.place} · 피해자: ${c.victim}</p><b class="mt-3 block">현장 자료</b><ul class="list-disc pl-5 text-sm">${c.clues.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="rounded-xl bg-sky-50 p-4"><b>용의자 진술</b>${c.suspects.map((s,i)=>`<div class="mt-2 rounded-lg bg-white p-3 text-sm"><b>${String.fromCharCode(65+i)}. ${s[0]}</b><p>동기: ${s[1]}</p><p>알리바이: ${s[2]}</p><p>진술의 특징: ${s[3]}</p></div>`).join('')}</div><div class="rounded-xl border border-emerald-200 bg-white p-4"><b>최종 문답: 자료와 진술을 종합했을 때 범인은 누구인가요?</b><div class="mt-2 grid gap-2">${c.suspects.map((s,i)=>`<button onclick="answerMystery(${i})" class="rounded-lg border p-3 text-left">${s[0]}</button>`).join('')}</div><p id="mystery-verdict" class="mt-3 text-sm font-bold"></p></div><button onclick="startMysteryCase()" class="rounded-xl bg-slate-800 px-4 py-2 text-white">다른 사건 시작</button></div>`;}
+    function answerMystery(i){const c=currentMystery,e=document.getElementById('mystery-verdict');if(!c||!e)return;if(i===c.answer){e.innerHTML='정답! 범인은 <b>'+c.suspects[i][0]+'</b>입니다.<p class="mt-2 font-normal">'+c.why+'</p>';addGold(25000,'추리게임 정답 보상');recordGameVictory(100,'살인사건 추리');}else e.textContent='아직 아닙니다. 현장 자료와 각자의 진술을 다시 대조해 보세요.';}
     function renderActiveMiniGame() {
       const stage = document.getElementById('minigame-stage');
       if (!stage) return;
@@ -7024,6 +7044,8 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       else if (activeMiniGame === 'whack') initWhackMole(stage);
       else if (activeMiniGame === 'memory') initArcadeMemory(stage);
       else if (activeMiniGame === 'reaction') initReactionTest(stage);
+      else if (activeMiniGame === 'rhythm') initEmeraldRhythm(stage);
+      else if (activeMiniGame === 'mystery') initMysteryCase(stage);
       else if (activeMiniGame === 'snowman') initSnowmanMaker(stage);
     }
 
@@ -7722,6 +7744,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
         { id: 'blackjack', name: '블랙잭', icon: '🃏' },
         { id: 'baccarat', name: '바카라', icon: '🎴' },
         { id: 'roulette', name: '룰렛', icon: '🎡' },
+        { id: 'luckywheel', name: '행운의 룰렛', icon: '🍀' },
         { id: 'poker', name: '포커 족보', icon: '🂡' },
         { id: 'matgo', name: '맞고', icon: '🌸' },
         { id: 'highlow', name: '하이로우', icon: '🂡' },
@@ -7778,6 +7801,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const stage = document.getElementById('casino-stage');
       if (!stage) return;
 
+      if (activeCasinoGame === 'luckywheel') { renderLuckyWheelStage(stage); return; }
       if (activeCasinoGame === 'matgo') {
         renderMatgoStage(stage);
       } else if (activeCasinoGame === 'sea') {
