@@ -7314,7 +7314,11 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     }
     function initTownTetrisPage(stage){
       townTetrisState=null;
-      stage.innerHTML=`
+      document.getElementById('town-tetris-portal')?.remove();
+      const portal=document.createElement('div');
+      portal.id='town-tetris-portal';
+      portal.className='fixed inset-0 z-[250]';
+      portal.innerHTML=`
         <div id="town-tetris-page" class="fixed inset-0 z-[250] overflow-y-auto bg-slate-950 text-white" style="padding: max(12px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom));">
           <div class="mx-auto max-w-4xl space-y-3">
             <div class="flex items-center justify-between gap-2"><button onclick="exitTownTetris()" class="rounded-xl bg-white/15 px-4 py-2 font-bold">← 미니게임 존</button><div class="text-right"><b class="text-lg">🧩 테트리스 대결</b><p class="text-xs text-slate-300">NPC와 동시에 플레이하세요</p></div></div>
@@ -7325,6 +7329,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
             <div class="rounded-2xl bg-slate-800 p-3 text-center"><p id="tt-status" class="font-bold">게임 시작을 눌러 대결을 시작하세요.</p><div class="mt-3 flex flex-wrap justify-center gap-2"><button onclick="townTetrisMove(-1)" class="rounded-xl bg-slate-600 px-5 py-3 text-xl">◀</button><button onclick="townTetrisRotate()" class="rounded-xl bg-sky-600 px-5 py-3 font-black">회전 ↻</button><button onclick="townTetrisMove(1)" class="rounded-xl bg-slate-600 px-5 py-3 text-xl">▶</button><button onclick="townTetrisDrop()" class="rounded-xl bg-emerald-600 px-5 py-3 font-black">빠른 낙하 ▼</button></div><div class="mt-3"><button id="tt-start" onclick="startTownTetris()" class="rounded-xl bg-emerald-500 px-8 py-3 font-black text-slate-950">대결 시작</button><button onclick="exitTownTetris()" class="ml-2 rounded-xl border border-white/30 px-5 py-3 font-bold">나가기</button></div><p class="mt-2 text-xs text-slate-400">PC: ← → 이동 · Space 회전 · ↓ 낙하 · 모바일: 내 보드 터치로 회전</p></div>
           </div>
         </div>`;
+      document.body.appendChild(portal);
       townTetrisDrawIdle();
       const playerBoard=document.getElementById('tt-player');
       if(playerBoard){playerBoard.style.touchAction='none';playerBoard.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){e.preventDefault();townTetrisRotate();}});}
@@ -7367,7 +7372,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     function townTetrisMove(dx){const s=townTetrisState;if(!s||s.done)return;if(tetrisFits(s.player,s.piece,dx,0))s.piece.x+=dx;townTetrisRefresh();}
     function townTetrisRotate(){const s=townTetrisState;if(!s||s.done)return;const rotated=s.piece.shape[0].map((_,i)=>s.piece.shape.map(r=>r[i]).reverse());if(tetrisFits(s.player,s.piece,0,0,rotated))s.piece.shape=rotated;townTetrisRefresh();}
     function townTetrisDrop(){const s=townTetrisState;if(!s||s.done)return;while(tetrisFits(s.player,s.piece,0,1))s.piece.y++;townTetrisPlayerTick();}
-    function exitTownTetris(){if(townTetrisState&&townTetrisState.keyHandler)document.removeEventListener('keydown',townTetrisState.keyHandler);townTetrisState=null;clearActiveTimers();activeMiniGame='tetris';renderMinigamesView();}
+    function exitTownTetris(){if(townTetrisState&&townTetrisState.keyHandler)document.removeEventListener('keydown',townTetrisState.keyHandler);townTetrisState=null;clearActiveTimers();document.getElementById('town-tetris-portal')?.remove();activeMiniGame='tetris';renderMinigamesView();}
 
     // 추가 오락실 게임 4종
     let arcadeSnakeState=null, whackState=null, arcadeMemoryState=null, reactionState=null;
