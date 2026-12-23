@@ -7086,10 +7086,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         { id: 'sudoku', name: '스도쿠', icon: '🔢', cost: 20 },
         { id: 'shooting', name: '사격', icon: '🎯', cost: 15 },
         { id: 'soccer', name: '축구', icon: '⚽', cost: 20 },
-        { id: 'snake', name: '스네이크', icon: '🐍', cost: 15 },
-        { id: 'whack', name: '두더지 잡기', icon: '🔨', cost: 15 },
-        { id: 'memory', name: '카드 짝 맞추기', icon: '🃏', cost: 15 },
-        { id: 'reaction', name: '순발력 테스트', icon: '⚡', cost: 10 },
+        { id: 'tetris', name: '테트리스 대결', icon: '🧩', cost: 20 },
         { id: 'mystery', name: '살인사건 추리', icon: '🕵️', cost: 10 },
 
       ];
@@ -7163,7 +7160,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       currentUser.stats.lastGamePlayedAt = Date.now();
       currentUser.stats.lastGameId = id;
       saveCurrentUser();
-      const gameNames = { watermelon:'수박 게임', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구', snake:'스네이크', whack:'두더지 잡기', memory:'카드 짝 맞추기', reaction:'순발력 테스트', mystery:'살인사건 추리' };
+      const gameNames = { watermelon:'수박 게임', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구', tetris:'테트리스 대결', mystery:'살인사건 추리' };
       pushTownActivity('gameplay', '🎮', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(gameNames[id] || id)}</strong> 게임에 참여했습니다.`);
       renderMinigamesView();
     }
@@ -7284,14 +7281,91 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       else if (activeMiniGame === 'sudoku') initSudokuGame(stage);
       else if (activeMiniGame === 'shooting') initShootingGame(stage);
       else if (activeMiniGame === 'soccer') initSoccerGame(stage);
-      else if (activeMiniGame === 'snake') initArcadeSnake(stage);
-      else if (activeMiniGame === 'whack') initWhackMole(stage);
-      else if (activeMiniGame === 'memory') initArcadeMemory(stage);
-      else if (activeMiniGame === 'reaction') initReactionTest(stage);
+      else if (activeMiniGame === 'tetris') initTownTetrisPage(stage);
       else if (activeMiniGame === 'mystery') initMysteryCase(stage);
       else if (activeMiniGame === 'snowman') initSnowmanMaker(stage);
     }
 
+
+
+    // 독립 페이지형 테트리스 NPC 대전
+    let townTetrisState=null;
+    const TETRIS_SHAPES=[
+      [[1,1,1,1]],
+      [[1,1],[1,1]],
+      [[0,1,0],[1,1,1]],
+      [[1,0,0],[1,1,1]],
+      [[0,0,1],[1,1,1]],
+      [[0,1,1],[1,1,0]],
+      [[1,1,0],[0,1,1]]
+    ];
+    function tetrisPiece(){const shape=TETRIS_SHAPES[Math.floor(Math.random()*TETRIS_SHAPES.length)].map(r=>r.slice());return {shape,x:Math.floor((10-shape[0].length)/2),y:0};}
+    function tetrisEmptyBoard(){return Array.from({length:20},()=>Array(10).fill(0));}
+    function tetrisFits(board,piece,dx=0,dy=0,shape=piece.shape){
+      for(let y=0;y<shape.length;y++)for(let x=0;x<shape[y].length;x++)if(shape[y][x]){
+        const nx=piece.x+x+dx,ny=piece.y+y+dy;
+        if(nx<0||nx>=10||ny>=20||(ny>=0&&board[ny][nx]))return false;
+      }return true;
+    }
+    function tetrisLock(board,piece){
+      piece.shape.forEach((row,y)=>row.forEach((v,x)=>{if(v&&piece.y+y>=0&&piece.y+y<20)board[piece.y+y][piece.x+x]=1;}));
+      let cleared=0;for(let y=19;y>=0;y--)if(board[y].every(Boolean)){board.splice(y,1);board.unshift(Array(10).fill(0));cleared++;y++;}
+      return cleared;
+    }
+    function initTownTetrisPage(stage){
+      townTetrisState=null;
+      stage.innerHTML=`
+        <div id="town-tetris-page" class="fixed inset-0 z-[250] overflow-y-auto bg-slate-950 text-white" style="padding: max(12px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom));">
+          <div class="mx-auto max-w-4xl space-y-3">
+            <div class="flex items-center justify-between gap-2"><button onclick="exitTownTetris()" class="rounded-xl bg-white/15 px-4 py-2 font-bold">← 미니게임 존</button><div class="text-right"><b class="text-lg">🧩 테트리스 대결</b><p class="text-xs text-slate-300">NPC와 동시에 플레이하세요</p></div></div>
+            <div class="grid grid-cols-2 gap-3">
+              <section class="min-w-0 rounded-2xl border border-emerald-400/40 bg-slate-900 p-2 text-center"><div class="flex justify-between text-sm font-black"><span>나</span><span id="tt-player-score">0점</span></div><canvas id="tt-player" width="200" height="400" class="mx-auto mt-2 block w-full max-w-[200px] rounded-lg bg-slate-950"></canvas></section>
+              <section class="min-w-0 rounded-2xl border border-sky-400/40 bg-slate-900 p-2 text-center"><div class="flex justify-between text-sm font-black"><span>🤖 NPC</span><span id="tt-npc-score">0점</span></div><canvas id="tt-npc" width="200" height="400" class="mx-auto mt-2 block w-full max-w-[200px] rounded-lg bg-slate-950"></canvas></section>
+            </div>
+            <div class="rounded-2xl bg-slate-800 p-3 text-center"><p id="tt-status" class="font-bold">게임 시작을 눌러 대결을 시작하세요.</p><div class="mt-3 flex flex-wrap justify-center gap-2"><button onclick="townTetrisMove(-1)" class="rounded-xl bg-slate-600 px-5 py-3 text-xl">◀</button><button onclick="townTetrisRotate()" class="rounded-xl bg-sky-600 px-5 py-3 font-black">회전 ↻</button><button onclick="townTetrisMove(1)" class="rounded-xl bg-slate-600 px-5 py-3 text-xl">▶</button><button onclick="townTetrisDrop()" class="rounded-xl bg-emerald-600 px-5 py-3 font-black">빠른 낙하 ▼</button></div><div class="mt-3"><button id="tt-start" onclick="startTownTetris()" class="rounded-xl bg-emerald-500 px-8 py-3 font-black text-slate-950">대결 시작</button><button onclick="exitTownTetris()" class="ml-2 rounded-xl border border-white/30 px-5 py-3 font-bold">나가기</button></div><p class="mt-2 text-xs text-slate-400">PC: ← → 이동 · ↑ 회전 · ↓ 낙하 · Space 즉시 낙하</p></div>
+          </div>
+        </div>`;
+      townTetrisDrawIdle();
+    }
+    function townTetrisDrawBoard(canvasId,board,piece){
+      const cv=document.getElementById(canvasId);if(!cv)return;const ctx=cv.getContext('2d'),cw=20,ch=20;
+      ctx.fillStyle='#020617';ctx.fillRect(0,0,200,400);
+      for(let y=0;y<20;y++)for(let x=0;x<10;x++){if(board[y][x]){ctx.fillStyle='#34d399';ctx.fillRect(x*cw+1,y*ch+1,18,18);}else{ctx.strokeStyle='#1e293b';ctx.strokeRect(x*cw,y*ch,cw,ch);}}
+      if(piece)piece.shape.forEach((row,y)=>row.forEach((v,x)=>{if(v){ctx.fillStyle='#38bdf8';ctx.fillRect((piece.x+x)*cw+1,(piece.y+y)*ch+1,18,18);}}));
+    }
+    function townTetrisDrawIdle(){const b=tetrisEmptyBoard();townTetrisDrawBoard('tt-player',b,null);townTetrisDrawBoard('tt-npc',b,null);}
+    function townTetrisRefresh(){const s=townTetrisState;if(!s)return;townTetrisDrawBoard('tt-player',s.player,s.piece);townTetrisDrawBoard('tt-npc',s.npc,null);const a=document.getElementById('tt-player-score'),b=document.getElementById('tt-npc-score');if(a)a.textContent=s.playerScore+'점';if(b)b.textContent=s.npcScore+'점';}
+    function townTetrisFinish(winner){
+      const s=townTetrisState;if(!s||s.done)return;s.done=true;clearActiveTimers();if(s.keyHandler)document.removeEventListener('keydown',s.keyHandler);
+      const status=document.getElementById('tt-status');if(status)status.textContent=winner==='player'?'🎉 승리! NPC를 이겼습니다.':winner==='npc'?'🤖 패배! NPC가 먼저 버텼습니다.':'무승부!';
+      const start=document.getElementById('tt-start');if(start){start.textContent='다시 대결';start.disabled=false;}
+      if(winner==='player'){addGold(30000,'테트리스 NPC 대결 승리');recordGameVictory(150,'테트리스 대결');}
+    }
+    function townTetrisPlayerTick(){
+      const s=townTetrisState;if(!s||s.done)return;
+      if(tetrisFits(s.player,s.piece,0,1))s.piece.y++;else{const lines=tetrisLock(s.player,s.piece);s.playerScore+=lines*100;if(s.player[0].some(Boolean)){townTetrisFinish('npc');return;}s.piece=tetrisPiece();if(!tetrisFits(s.player,s.piece)){townTetrisFinish('npc');return;}}
+      townTetrisRefresh();
+    }
+    function townTetrisNpcTick(){
+      const s=townTetrisState;if(!s||s.done)return;
+      const p=tetrisPiece();let bestX=p.x,bestScore=-Infinity;
+      for(let x=-1;x<10;x++){p.x=x;if(!tetrisFits(s.npc,p))continue;let y=0;while(tetrisFits(s.npc,p,0,1)){p.y++;y++;}const linesBefore=s.npc.filter(r=>r.every(Boolean)).length;const score=y*2+Math.random()*4-linesBefore*2;if(score>bestScore){bestScore=score;bestX=x;}p.y=0;}
+      p.x=bestX;if(bestScore===-Infinity){townTetrisFinish('player');return;}
+      while(tetrisFits(s.npc,p,0,1))p.y++;const lines=tetrisLock(s.npc,p);s.npcScore+=lines*100;
+      if(s.npc[0].some(Boolean)){townTetrisFinish('player');return;}townTetrisRefresh();
+    }
+    function startTownTetris(){
+      if(townTetrisState&&!townTetrisState.done)return;if(!consumeStamina(20,'테트리스 대결'))return;clearActiveTimers();
+      const s=townTetrisState={player:tetrisEmptyBoard(),npc:tetrisEmptyBoard(),piece:tetrisPiece(),playerScore:0,npcScore:0,done:false,keyHandler:null};
+      const status=document.getElementById('tt-status');if(status)status.textContent='대결 중! 블록을 쌓아 NPC보다 오래 버티세요.';
+      const start=document.getElementById('tt-start');if(start){start.textContent='대결 진행 중';start.disabled=true;}
+      s.keyHandler=e=>{if(!townTetrisState||townTetrisState.done)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft')townTetrisMove(-1);else if(e.key==='ArrowRight')townTetrisMove(1);else if(e.key==='ArrowUp')townTetrisRotate();else if(e.key==='ArrowDown')townTetrisPlayerTick();else if(e.key===' ')townTetrisDrop();};
+      document.addEventListener('keydown',s.keyHandler);activeTimers.push(setInterval(townTetrisPlayerTick,650));activeTimers.push(setInterval(townTetrisNpcTick,1850));townTetrisRefresh();
+    }
+    function townTetrisMove(dx){const s=townTetrisState;if(!s||s.done)return;if(tetrisFits(s.player,s.piece,dx,0))s.piece.x+=dx;townTetrisRefresh();}
+    function townTetrisRotate(){const s=townTetrisState;if(!s||s.done)return;const rotated=s.piece.shape[0].map((_,i)=>s.piece.shape.map(r=>r[i]).reverse());if(tetrisFits(s.player,s.piece,0,0,rotated))s.piece.shape=rotated;townTetrisRefresh();}
+    function townTetrisDrop(){const s=townTetrisState;if(!s||s.done)return;while(tetrisFits(s.player,s.piece,0,1))s.piece.y++;townTetrisPlayerTick();}
+    function exitTownTetris(){if(townTetrisState&&townTetrisState.keyHandler)document.removeEventListener('keydown',townTetrisState.keyHandler);townTetrisState=null;clearActiveTimers();activeMiniGame='tetris';renderMinigamesView();}
 
     // 추가 오락실 게임 4종
     let arcadeSnakeState=null, whackState=null, arcadeMemoryState=null, reactionState=null;
