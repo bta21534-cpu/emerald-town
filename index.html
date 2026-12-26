@@ -11036,13 +11036,21 @@ const STUDENT_QUIZ_BANK=[
           const color=colors[Number(btn.dataset.paint)];
           if(typeof spendGold==='function'&&!spendGold(100000,'자동차 외장 도색'))return;
           const target=getCar();if(!target)return;
+          const previousColor=String(target.paintColor||'#dce4e8').toLowerCase();
           target.paintColor=color.value;
           if(currentUser.equippedCar&&typeof currentUser.equippedCar==='object')currentUser.equippedCar.paintColor=color.value;
           const owned=(currentUser.cars||[]).find(c=>c.id===target.id);if(owned)owned.paintColor=color.value;
           persist();
           const canvas=document.getElementById('road-cockpit-canvas');
           const scene=canvas&&town3DScenes.get(canvas);
-          if(scene?.car)scene.car.traverse?.(node=>{if(node.material&&node.material.color){node.material.color.set(color.value);node.material.needsUpdate=true;}});
+          if(scene?.car)scene.car.traverse?.(node=>{
+            const materials=Array.isArray(node.material)?node.material:(node.material?[node.material]:[]);
+            materials.forEach(material=>{
+              if(material.color&&typeof material.color.getHexString==='function'&&('#'+material.color.getHexString()).toLowerCase()===previousColor){
+                material.color.set(color.value);material.needsUpdate=true;
+              }
+            });
+          });
           notify(color.name+' 색상으로 도색했습니다.','emerald');
           detail('✅ '+color.name+' 도색 완료! 내 차량 정보에 저장했습니다.');
         });
