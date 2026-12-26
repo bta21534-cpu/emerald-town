@@ -6588,14 +6588,14 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
     function practicalMoveLeft() {
       if (!practicalState.active) return;
       if (practicalState.examClass && practicalState.progress>=18 && practicalState.progress<=42) practicalState.examTurnLeft = true;
-      if (practicalState.mode === 'drive') { practicalState.steerTarget = 1; practicalState.steer = 1; }
+      if (practicalState.mode === 'drive') { practicalState.steerTarget = -1; practicalState.steer = -1; }
       else practicalState.lane = Math.max(0, practicalState.lane - 1);
     }
 
     function practicalMoveRight() {
       if (!practicalState.active) return;
       if (practicalState.examClass && practicalState.progress>=45 && practicalState.progress<=70) practicalState.examTurnRight = true;
-      if (practicalState.mode === 'drive') { practicalState.steerTarget = -1; practicalState.steer = -1; }
+      if (practicalState.mode === 'drive') { practicalState.steerTarget = 1; practicalState.steer = 1; }
       else practicalState.lane = Math.min(2, practicalState.lane + 1);
     }
 
