@@ -8920,10 +8920,46 @@ const STUDENT_QUIZ_BANK=[
         job_university:{title:'노트북으로 과제하기',desc:'노트북을 펼쳐 강의 자료를 확인하고 과제를 작성합니다.',icon:'fa-laptop',extra:'fa-keyboard',action:'typing'}
       };
       const scene=u.job&&taskScenes[u.job.id]?taskScenes[u.job.id]:null;
-      const sceneHtml=scene?'<section class="job-task-card rounded-2xl border border-sky-100 bg-gradient-to-br from-white to-sky-50 p-4 space-y-3"><div class="flex items-center justify-between gap-2"><div><div class="text-[11px] font-black tracking-wide text-sky-700">TODAY WORK</div><h3 class="font-black text-base mt-1">'+scene.title+'</h3></div><span class="rounded-full bg-sky-100 px-3 py-1 text-[10px] font-bold text-sky-800">출근 업무</span></div><div class="job-task-scene job-scene-'+scene.action+(scene.action==='pose'?' job-camera-ready':'')+'"><div class="job-task-object"><i class="fa-solid '+scene.icon+'"></i></div>'+(scene.extra?'<div class="job-task-extra"><i class="fa-solid '+scene.extra+'"></i></div>':'')+(scene.action==='sign'&&u.job.id==='job_chairman'?'<div class="job-signature-paper"><span>결 재 서 류</span><b>대표이사 결재</b><svg viewBox="0 0 180 55" aria-label="서명 애니메이션"><path class="job-signature-stroke" d="M8 39 C20 5 28 52 42 25 S59 46 73 20 C82 5 88 48 102 31 S119 17 126 34 C134 48 148 8 158 23 L172 16"/></svg><small>한시화 · 승인</small></div>':'')+(scene.action==='pose'?'<div class="job-camera-flash"></div><div class="job-camera-burst">✦</div><div class="job-camera-caption">찰칵! · FLASH</div>':'')+'</div><p class="text-xs text-slate-600 text-center">'+scene.desc+'</p></section>':'';
+      const sceneHtml=scene?'<section class="job-task-card rounded-2xl border border-sky-100 bg-gradient-to-br from-white to-sky-50 p-4 space-y-3"><div class="flex items-center justify-between gap-2"><div><div class="text-[11px] font-black tracking-wide text-sky-700">TODAY WORK</div><h3 class="font-black text-base mt-1">'+scene.title+'</h3></div><span class="rounded-full bg-sky-100 px-3 py-1 text-[10px] font-bold text-sky-800">출근 업무</span></div><div class="job-task-scene job-scene-'+scene.action+' job-role-'+u.job.id+(scene.action==='pose'?' job-camera-ready':'')+'"><div class="job-task-object"><i class="fa-solid '+scene.icon+'"></i></div>'+(scene.extra?'<div class="job-task-extra"><i class="fa-solid '+scene.extra+'"></i></div>':'')+(scene.action==='sign'?'<div class="job-signature-paper"><span>결 재 서 류</span><b>대표이사 결재</b><svg viewBox="0 0 180 55" aria-label="서명 애니메이션"><path class="job-signature-stroke" d="M8 39 C20 5 28 52 42 25 S59 46 73 20 C82 5 88 48 102 31 S119 17 126 34 C134 48 148 8 158 23 L172 16"/></svg><small>한시화 · 승인</small></div>':'')+(scene.action==='pose'?'<div class="job-camera-flash"></div><div class="job-camera-burst">✦</div><div class="job-camera-caption">찰칵! · FLASH</div>':'')+'</div><p class="text-xs text-slate-600 text-center">'+scene.desc+'</p></section>':'';
       const quiz=student?'<section class="glass-card rounded-3xl p-5 border-2 border-violet-200 bg-violet-50 space-y-3"><div class="flex justify-between gap-2"><div><h3 class="font-black">🎓 대학교 학습 퀴즈</h3><p class="text-xs">정답 장학금 · 오답 보상 없음</p></div><b class="text-xs">오늘 '+p.count+'/30회 · 체력 5/회</b></div>'+(activeStudentQuiz?'<div class="bg-white rounded-2xl p-4 space-y-3"><p class="font-black text-sm">'+escapeProfileText(activeStudentQuiz.q.q)+'</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+activeStudentQuiz.q.a.map((x,i)=>'<button onclick="submitStudentQuiz('+i+')" class="p-3 rounded-xl border bg-violet-50 text-left text-sm font-bold">'+(i+1)+'. '+escapeProfileText(x)+'</button>').join('')+'</div></div>':'<button onclick="startStudentQuiz()" '+(p.count>=30||u.stamina<5?'disabled':'')+' class="w-full bg-violet-700 text-white rounded-xl py-3 font-black disabled:opacity-40">'+(p.count>=30?'오늘 퀴즈 30회 완료':u.stamina<5?'체력이 부족합니다':'퀴즈 시작하기 · 체력 5 사용')+'</button>')+'<p class="text-[11px]">한국 시간 자정에 횟수가 초기화되고 문제가 무작위로 출제됩니다.</p></section>':'';
       el.innerHTML='<style>'+
         '.job-task-scene{height:142px;position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(135deg,#e0f2fe,#f0fdf4);display:flex;align-items:center;justify-content:center}'+
+        '.job-task-scene:before,.job-task-scene:after{content:"";position:absolute;pointer-events:none}'+
+        '.job-task-scene:before{inset:auto 0 0;height:22px;background:linear-gradient(0deg,#ffffff66,transparent);z-index:1}'+
+        '.job-role-job_chairman,.job-role-job_hospital,.job-role-job_nurse{background:linear-gradient(135deg,#dbeafe,#f8fafc)}'+
+        '.job-role-job_office{background:linear-gradient(135deg,#dbeafe,#e0e7ff)}'+
+        '.job-role-job_secretary{background:linear-gradient(135deg,#e2e8f0,#f8fafc)}'+
+        '.job-role-job_port,.job-role-job_importer{background:linear-gradient(180deg,#bae6fd 0 55%,#38bdf8 56%,#0c4a6e 100%)}'+
+        '.job-role-job_studio{background:radial-gradient(circle at 50% 42%,#f5d0fe,#ede9fe 48%,#c4b5fd)}'+
+        '.job-role-job_bar{background:linear-gradient(135deg,#fce7f3,#fef3c7)}'+
+        '.job-role-job_school{background:linear-gradient(135deg,#fef3c7,#fde68a)}'+
+        '.job-role-job_gym{background:linear-gradient(135deg,#cbd5e1,#e2e8f0)}'+
+        '.job-role-job_bookstore{background:linear-gradient(135deg,#fed7aa,#ffedd5)}'+
+        '.job-role-job_university{background:linear-gradient(135deg,#c7d2fe,#e0e7ff)}'+
+        '.job-role-job_office:after{content:"📄";font-size:30px;right:18%;top:18%;animation:jobPaperPass 1.6s ease-in-out infinite}'+
+        '.job-role-job_secretary:after{content:"•••";letter-spacing:4px;font-size:22px;font-weight:900;color:#64748b;left:calc(50% - 15px);top:13%;animation:jobKnockDots 1.15s steps(3,end) infinite}'+
+        '.job-role-job_hospital:after{content:"✚";display:grid;place-items:center;right:13%;top:13%;width:28px;height:28px;border-radius:50%;background:#fee2e2;color:#dc2626;font-size:18px;animation:jobMedicalPulse 1.2s ease-in-out infinite}'+
+        '.job-role-job_nurse:after{content:"♥";right:14%;top:14%;font-size:28px;color:#e11d48;text-shadow:0 0 10px #fb7185;animation:jobHeartBeat .9s ease-in-out infinite}'+
+        '.job-role-job_port:after,.job-role-job_importer:after{content:"▰ ▰ ▰";left:10%;bottom:19px;color:#fef3c7;font-size:19px;letter-spacing:4px;animation:jobCargoMove 2.2s ease-in-out infinite}'+
+        '.job-role-job_bar:after{content:"✦";right:19%;top:18%;font-size:30px;color:#f59e0b;text-shadow:0 0 10px #fbbf24;animation:jobSparkle .8s ease-in-out infinite}'+
+        '.job-role-job_school:after{content:"📚";right:13%;bottom:20px;font-size:28px;animation:jobBookDrop 1.8s ease-in-out infinite}'+
+        '.job-role-job_gym:after{content:"●━━━━●";right:9%;top:16%;font-size:20px;font-weight:900;color:#334155;animation:jobDumbbellLift 1.4s ease-in-out infinite}'+
+        '.job-role-job_bookstore:after{content:"📚";right:12%;top:15%;font-size:30px;animation:jobShelfSlide 1.8s ease-in-out infinite}'+
+        '.job-role-job_university:after{content:"⌨";right:13%;bottom:18px;font-size:28px;color:#3730a3;animation:jobKeys 0.45s steps(2,end) infinite}'+
+        '.job-role-job_chairman .job-signature-paper,.job-role-job_hospital .job-signature-paper,.job-role-job_nurse .job-signature-paper{width:60%;height:118px}'+
+        '.job-role-job_chairman .job-task-object{color:#1d4ed8}'+
+        '.job-role-job_hospital .job-task-object{color:#dc2626}'+
+        '.job-role-job_nurse .job-task-object{color:#e11d48}'+
+        '@keyframes jobPaperPass{0%,100%{transform:translate(-18px,8px) rotate(-12deg);opacity:.5}50%{transform:translate(8px,-8px) rotate(8deg);opacity:1}}'+
+        '@keyframes jobKnockDots{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}'+
+        '@keyframes jobMedicalPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #ef444455}50%{transform:scale(1.15);box-shadow:0 0 0 9px #ef444400}}'+
+        '@keyframes jobHeartBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.3)}30%{transform:scale(1)}45%{transform:scale(1.2)}}'+
+        '@keyframes jobCargoMove{0%,100%{transform:translateX(-8px)}50%{transform:translateX(10px)}}'+
+        '@keyframes jobSparkle{0%,100%{transform:scale(.7) rotate(0);opacity:.5}50%{transform:scale(1.3) rotate(35deg);opacity:1}}'+
+        '@keyframes jobBookDrop{0%,100%{transform:translateY(-9px) rotate(-8deg)}65%{transform:translateY(5px) rotate(4deg)}}'+
+        '@keyframes jobDumbbellLift{0%,100%{transform:translateY(8px) rotate(-12deg)}50%{transform:translateY(-10px) rotate(12deg)}}'+
+        '@keyframes jobShelfSlide{0%,100%{transform:translateX(7px)}50%{transform:translateX(-9px)}}'+
+        '@keyframes jobKeys{0%,100%{transform:translateY(0);opacity:.7}50%{transform:translateY(3px);opacity:1}}'+
         '.job-task-object{width:94px;height:94px;border-radius:24px;background:#fff;box-shadow:0 8px 22px rgba(15,23,42,.10);display:flex;align-items:center;justify-content:center;color:#0f766e;font-size:48px;animation:jobTaskMove 1.8s ease-in-out infinite}'+
         '.job-task-extra{position:absolute;left:calc(50% + 27px);top:calc(50% + 8px);font-size:26px;color:#2563eb;filter:drop-shadow(0 3px 3px rgba(15,23,42,.15));animation:jobTaskExtra 1.5s ease-in-out infinite}'+
         '.job-scene-knock .job-task-object{color:#475569;animation:jobKnock 1.15s ease-in-out infinite}'+
