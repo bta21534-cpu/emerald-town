@@ -8536,7 +8536,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const id=game==='sea'?'sea-jackpot-pool':'slot-jackpot-pool';
       try{
         if(!db||!firebaseModulesReady)throw new Error('Firebase not ready');
-        await migrateCasinoPoolsToSeparateLedgers();
+        if(!await migrateCasinoPoolsToSeparateLedgers())throw new Error('Jackpot split migration unavailable');
         const [seaSnap,slotSnap]=await Promise.all([getDoc(casinoPoolDocRef('sea')),getDoc(casinoPoolDocRef('slots'))]);
         casinoSharedPoolCache.sea=seaSnap.exists()?Math.max(0,Number(seaSnap.data().amount)||0):0;
         casinoSharedPoolCache.slots=slotSnap.exists()?Math.max(0,Number(slotSnap.data().amount)||0):0;
@@ -8558,7 +8558,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       const key=game==='slots'?'slots':'sea';
       const poolRef=casinoPoolDocRef(key);
       try{
-        await migrateCasinoPoolsToSeparateLedgers();
+        if(!await migrateCasinoPoolsToSeparateLedgers())throw new Error('Jackpot split migration unavailable');
         const result=await runTransaction(db,async(tx)=>{
           const snap=await tx.get(poolRef);
           const data=snap.exists()?snap.data():{};
