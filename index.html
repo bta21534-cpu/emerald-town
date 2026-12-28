@@ -9560,14 +9560,14 @@ const STUDENT_QUIZ_BANK=[
         const unassignedResidents = [];
         mergedResidents.forEach(member => {
           const room = String(member.roomNumber || '').trim();
-          const match = room.match(/(\\d+)\\s*호?\\s*$/) || room.match(/(\\d+)/);
+          const match = room.match(/(\d+)\s*호?\s*$/) || room.match(/(\d+)/);
           const roomDigits = match ? Number(match[1]) : 0;
           const floorNo = Math.floor(roomDigits / 100);
           if (!room || !Number.isInteger(floorNo) || floorNo < 1 || floorNo > 50) {
             unassignedResidents.push(member);
             return;
           }
-          const unitKey = room.replace(/\\s+/g, '').toLocaleUpperCase('ko-KR');
+          const unitKey = room.replace(/\s+/g, '').toLocaleUpperCase('ko-KR');
           if (!floorMap.has(floorNo)) floorMap.set(floorNo, new Map());
           const units = floorMap.get(floorNo);
           if (!units.has(unitKey)) units.set(unitKey, { roomNumber: room, members: [] });
@@ -9577,8 +9577,8 @@ const STUDENT_QUIZ_BANK=[
         const apartmentFloors = Array.from({length:50}, (_,i) => {
           const floorNo = i + 1;
           const units = Array.from((floorMap.get(floorNo) || new Map()).values()).sort((a,b) => {
-            const an = Number((a.roomNumber.match(/\\d+/) || [])[0]) || 0;
-            const bn = Number((b.roomNumber.match(/\\d+/) || [])[0]) || 0;
+            const an = Number((a.roomNumber.match(/\d+/) || [])[0]) || 0;
+            const bn = Number((b.roomNumber.match(/\d+/) || [])[0]) || 0;
             return an - bn || a.roomNumber.localeCompare(b.roomNumber, 'ko');
           });
           return { floorNo, units };
@@ -9678,33 +9678,7 @@ const STUDENT_QUIZ_BANK=[
           </div>`;
       }
 
-        const todayKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-        const isStarfallTime = now.getHours() >= 23;
-        const alreadyCollected = currentUser.rooftopStarDate === todayKey;
-        box.innerHTML = `
-          <div class="glass-card rounded-3xl p-6 space-y-4 border border-indigo-300 text-center max-w-xl mx-auto bg-gradient-to-b from-slate-950 via-indigo-950 to-sky-950 text-white overflow-hidden relative">
-            <div class="rooftop-sky" aria-hidden="true"><i class="rooftop-meteor m1"></i><i class="rooftop-meteor m2"></i><i class="rooftop-meteor m3"></i><i class="rooftop-meteor m4"></i><i class="rooftop-meteor m5"></i><i class="rooftop-meteor m6"></i><div class="absolute inset-x-0 top-3 flex justify-around text-xl opacity-80"><span class="rooftop-star">✦</span><span class="rooftop-star" style="animation-delay:.8s">✧</span><span class="rooftop-star" style="animation-delay:1.6s">✦</span></div></div>
-            <div class="text-5xl relative">🌃</div><h3 class="text-xl font-black relative">옥상 · 에메랄드 별빛 전망대</h3>
-            <p class="text-xs text-indigo-100">매일 밤 11시(23:00, 한국 시간)에 별똥별이 떨어집니다. 밤 11시부터 자정 전까지 옥상에서 별빛 조각을 주울 수 있어요.</p>
-            <div class="rounded-2xl bg-white/10 border border-white/15 p-3 text-sm font-bold">${isStarfallTime ? (alreadyCollected ? '🌟 오늘의 별빛 조각을 이미 주웠습니다.' : '🌠 별똥별이 떨어지고 있어요!') : '🕰️ 다음 별똥별까지 매일 밤 23:00을 기다려 주세요.'}</div>
-            <button onclick="collectRooftopStar()" ${(!isStarfallTime || alreadyCollected) ? 'disabled' : ''} class="${isStarfallTime && !alreadyCollected ? 'btn-gradient' : 'bg-slate-600 opacity-60'} px-6 py-3 rounded-2xl text-xs font-black shadow-lg disabled:cursor-not-allowed">${alreadyCollected ? '✅ 오늘 별똥별 수집 완료' : '🌟 별똥별 조각 줍기'}</button>
-            <p class="text-xs text-indigo-200">내가 모은 별빛 조각: <strong>${Number(currentUser.rooftopStarCount)||0}개</strong></p>
 
-            <section class="relative mt-4 rounded-2xl border border-amber-300/40 bg-indigo-900/70 p-4 text-left">
-              <div class="flex items-center justify-between gap-2"><div><h4 class="font-black text-amber-100">✨ 별빛 교환 상점</h4><p class="text-[10px] text-indigo-200">모은 별빛 조각으로 특별한 아이템을 교환하세요.</p></div><span class="rounded-full bg-amber-300/15 px-3 py-1 text-xs font-black text-amber-100">보유 ${Number(currentUser.rooftopStarCount)||0}개</span></div>
-              <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <article class="rounded-xl border border-white/10 bg-white/10 p-3"><div class="text-2xl">🎀</div><b class="mt-1 block text-xs text-white">별빛 머리핀</b><p class="mt-1 text-[10px] text-indigo-200">캐릭터 꾸미기 수집 아이템</p><p class="mt-2 text-[10px] font-black text-amber-200">3 조각 · 보유 ${Number(currentUser.rooftopStarItems?.hairpin)||0}개</p><button onclick="exchangeRooftopStarItem('hairpin')" class="mt-2 w-full rounded-lg bg-amber-300 px-2 py-2 text-[10px] font-black text-indigo-950">교환하기</button></article>
-                <article class="rounded-xl border border-white/10 bg-white/10 p-3"><div class="text-2xl">🧪</div><b class="mt-1 block text-xs text-white">별가루 물약</b><p class="mt-1 text-[10px] text-indigo-200">사용하면 체력 20 회복</p><p class="mt-2 text-[10px] font-black text-amber-200">2 조각 · 보유 ${Number(currentUser.rooftopStarItems?.potion)||0}개</p><button onclick="exchangeRooftopStarItem('potion')" class="mt-2 w-full rounded-lg bg-amber-300 px-2 py-2 text-[10px] font-black text-indigo-950">교환하기</button></article>
-                <article class="rounded-xl border border-white/10 bg-white/10 p-3"><div class="text-2xl">🌟</div><b class="mt-1 block text-xs text-white">별빛 미니 조명</b><p class="mt-1 text-[10px] text-indigo-200">내 집 장식 수집 아이템</p><p class="mt-2 text-[10px] font-black text-amber-200">5 조각 · 보유 ${Number(currentUser.rooftopStarItems?.lamp)||0}개</p><button onclick="exchangeRooftopStarItem('lamp')" class="mt-2 w-full rounded-lg bg-amber-300 px-2 py-2 text-[10px] font-black text-indigo-950">교환하기</button></article>
-              </div>
-              <div class="mt-3 rounded-xl bg-black/20 p-3"><div class="flex items-center justify-between gap-2"><b class="text-[11px] text-indigo-100">🎒 별빛 아이템 보관함</b><span class="text-[10px] text-indigo-300">물약은 바로 사용할 수 있어요.</span></div><div class="mt-2 flex flex-wrap gap-2 text-[10px] text-white"><span>🎀 머리핀 ${Number(currentUser.rooftopStarItems?.hairpin)||0}개</span><span>🧪 물약 ${Number(currentUser.rooftopStarItems?.potion)||0}개</span><span>🌟 조명 ${Number(currentUser.rooftopStarItems?.lamp)||0}개</span></div><button onclick="useRooftopStarPotion()" class="mt-3 w-full rounded-lg border border-sky-300/40 bg-sky-400/20 px-3 py-2 text-[10px] font-black text-sky-100">🧪 별가루 물약 사용 · 체력 +20</button></div>
-            </section>
-
-            <div class="mt-4">${renderRooftopGarden()}</div>
-
-            <button onclick="relaxAtRooftop()" class="px-5 py-2 rounded-xl bg-white/10 text-xs font-bold">🌬️ 루프탑 바람 쐬기 (무료 · ⚡+15)</button>
-          </div>`;
-      }
     }
 
     const ROOFTOP_CROPS=[
