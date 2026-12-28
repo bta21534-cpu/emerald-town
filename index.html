@@ -3629,9 +3629,9 @@
       if (!requireVerifiedAdminSession()) { setAdminMemberStatus(statusId, '관리자 인증을 확인해 주세요.', 'error'); return; }
       const input = document.getElementById(inputId);
       const raw = String(input?.value || '').trim();
-      const digits = raw.replace(/\\D/g, '');
+      const digits = raw.replace(/\D/g, '');
       const floorNo = Math.floor(Number(digits) / 100);
-      if (!/^\\d{3,4}$/.test(digits) || !Number.isInteger(floorNo) || floorNo < 1 || floorNo > 50) {
+      if (!/^\d{3,4}$/.test(digits) || !Number.isInteger(floorNo) || floorNo < 1 || floorNo > 50) {
         setAdminMemberStatus(statusId, '101~5099 범위의 호수를 입력해 주세요.', 'error');
         input?.focus();
         return;
