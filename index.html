@@ -3012,7 +3012,9 @@
               try { targetNick = decodeURIComponent(button.dataset.targetNick || ''); }
               catch (error) { showToast('회원 정보 형식이 올바르지 않습니다.', 'rose'); return; }
               if (!targetNick) { showToast('대상 회원을 확인할 수 없습니다.', 'rose'); return; }
-              if (action === 'gold-input') {
+              if (action === 'room-assign') {
+                await adminAssignRoomNumber(targetNick, button.dataset.inputId, button.dataset.statusId);
+              } else if (action === 'gold-input') {
                 await adminAdjustUserGold(targetNick, 1, button.dataset.inputId, button.dataset.reasonId, button.dataset.statusId);
               } else if (action === 'gold-1m') {
                 await adminAdjustUserGold(targetNick, 1000000, null, button.dataset.reasonId, button.dataset.statusId);
@@ -3120,7 +3122,7 @@
                     <th class="p-3">회원 닉네임</th><th class="p-3">접속 상태</th><th class="p-3">병원</th><th class="p-3">보유 골드</th>
                     <th class="p-3">체력</th>
                     <th class="p-3">직업 / 면허</th><th class="p-3">게임 활동</th><th class="p-3">가게 활동</th>
-                    <th class="p-3">골드 관리</th>
+                    <th class="p-3">호수 지정</th><th class="p-3">골드 관리</th>
                     <th class="p-3">기타 관리</th>
                   </tr>
                 </thead>
@@ -3137,6 +3139,13 @@
                         <td class="p-3 text-slate-600">${escapeProfileText(member.job?.title || '무직')} · ${member.license?.practicalPassed ? '면허 보유' : '미취득'}</td>
                         <td class="p-3 whitespace-nowrap">${Number(member.stats?.gamesPlayed)>0 || Number(member.stats?.gamesWon)>0 || getUserGameScore(member)>0 ? `🎮 참여 ${Number(member.stats?.gamesPlayed)||0}회 · 승리 ${Number(member.stats?.gamesWon)||0}회` : '기록 없음'}</td>
                         <td class="p-3 whitespace-nowrap">${member.store?.openedDate || member.store?.isOpen || Number(member.store?.sales)>0 ? `${member.store?.isOpen?'🟢 영업 중':'🏪 오픈 기록'} · ${escapeProfileText(member.store?.name||'가게')}` : '미오픈'}</td>
+                        <td class="p-3">
+                          <div class="flex flex-col gap-1.5 min-w-[120px]">
+                            <input id="admin-room-${index}" type="text" inputmode="numeric" maxlength="5" value="${escapeProfileText(member.roomNumber || '')}" placeholder="예: 101호" aria-label="${escapeProfileText(member.nickname)} 호수" class="w-full min-w-0 px-2 py-2 rounded-lg border border-sky-200 text-xs font-bold" />
+                            <button type="button" data-admin-action="room-assign" data-target-nick="${encodeURIComponent(member.nickname)}" data-input-id="admin-room-${index}" data-status-id="admin-room-status-${index}" class="px-2.5 py-2 rounded-lg bg-sky-600 text-white font-bold whitespace-nowrap">호수 저장</button>
+                            <div id="admin-room-status-${index}" role="status" aria-live="polite" class="text-[10px] font-bold text-slate-500 min-h-4">${member.roomNumber ? '현재 '+escapeProfileText(member.roomNumber) : '미등록'}</div>
+                          </div>
+                        </td>
                         <td class="p-3">
                           <div class="flex flex-col gap-1.5 min-w-[230px]">
                             <div class="flex items-center gap-1.5">
@@ -3613,6 +3622,40 @@
         const message = '면허 정지 해제 실패: ' + (e?.code || e?.message || '서버 저장 오류');
         setAdminMemberStatus(statusId, message, 'error');
         showToast(message, 'rose');
+      }
+    }
+
+    async function adminAssignRoomNumber(targetNick, inputId, statusId = null) {
+      if (!requireVerifiedAdminSession()) { setAdminMemberStatus(statusId, '관리자 인증을 확인해 주세요.', 'error'); return; }
+      const input = document.getElementById(inputId);
+      const raw = String(input?.value || '').trim();
+      const digits = raw.replace(/\D/g, '');
+      const floorNo = Math.floor(Number(digits) / 100);
+      if (!/^\d{3,4}$/.test(digits) || !Number.isInteger(floorNo) || floorNo < 1 || floorNo > 50) {
+        setAdminMemberStatus(statusId, '101~5099 범위의 호수를 입력해 주세요.', 'error');
+        input?.focus();
+        return;
+      }
+      if (!db || !fbUser) { setAdminMemberStatus(statusId, '서버 연결을 확인해 주세요.', 'error'); return; }
+      setAdminMemberStatus(statusId, '호수 저장 중…');
+      const roomNumber = digits + '호';
+      try {
+        const ref = getPlayerDocRef(targetNick);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) throw new Error('서버 회원 문서를 찾을 수 없습니다.');
+        const live = snap.data();
+        const roomPatch = { roomNumber };
+        await setDoc(ref, roomPatch, { merge: true });
+        const updated = migrateUserSchema({ ...live, nickname: targetNick, ...roomPatch });
+        allServerUsersMap[targetNick] = updated;
+        if (currentUser && currentUser.nickname === targetNick) currentUser.roomNumber = roomNumber;
+        saveLocalUsers(allServerUsersMap);
+        setAdminMemberStatus(statusId, '저장 완료 · ' + roomNumber, 'success');
+        showToast('👑 [' + targetNick + '] 회원의 호수를 ' + roomNumber + '로 지정했습니다.', 'emerald');
+      } catch (error) {
+        console.error('Admin room assignment failed:', error);
+        setAdminMemberStatus(statusId, '호수 저장 실패: ' + (error?.code || error?.message || '서버 저장 오류'), 'error');
+        showToast('회원 호수 저장에 실패했습니다: ' + (error?.code || error?.message || '서버 오류'), 'rose');
       }
     }
 
@@ -9313,7 +9356,8 @@ const STUDENT_QUIZ_BANK=[
         { id: '3F', name: '3층 가게 (식당)', icon: '🍱' },
         { id: '4F', name: '4층 노래방', icon: '🎤' },
         { id: '5F', name: '5층 주거층', icon: '🏠' },
-        { id: 'ROOF', name: '옥상 흡연실', icon: '🚬' }
+        { id: 'ROOF_GARDEN', name: '옥상 텃밭', icon: '🌱' },
+        { id: 'ROOF_OBSERVATORY', name: '별빛 전망대', icon: '🌃' }
       ];
 
       container.innerHTML = `
@@ -9360,48 +9404,6 @@ const STUDENT_QUIZ_BANK=[
 
           <div id="lobby-floor-content"></div>
 
-          <!-- Lobby Lounge Member Directory (Click any member's name to view their Driver's License) -->
-          <div class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200 bg-gradient-to-br from-white via-sky-50/40 to-emerald-50/40">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-base font-black text-sky-950 flex items-center gap-1.5">
-                  🪪 로비 라운지 방문자 & 입주민 명부 (이름을 누르면 면허증 열람)
-                </h3>
-                <p class="text-xs text-slate-500">다른 사람의 이름을 클릭하면 사진·획득 날짜·호수·이름이 기재된 운전면허증을 확인할 수 있습니다.</p>
-              </div>
-              <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-black">
-                전체 회원 ${Object.values({ ...allServerUsersMap, [u.nickname]: u }).filter(m => m && m.nickname).length}명
-              </span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-              ${Object.values({ ...allServerUsersMap, [u.nickname]: u })
-                .filter(m => m && m.nickname)
-                .map(member => {
-                  const hasLic = Boolean(member.license?.practicalPassed);
-                  const isSelf = member.nickname === u.nickname;
-                  return `
-                    <button onclick="openMemberLicenseModal('${member.nickname}')"
-                      class="p-3 rounded-2xl border ${isSelf ? 'bg-emerald-50/80 border-emerald-300' : 'bg-white border-sky-100 hover:border-sky-400 hover:shadow'} text-left flex items-center justify-between gap-2.5 transition">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        ${renderAvatarVisual(member, 'w-11 h-11', 'text-xl')}
-                        <div class="min-w-0">
-                          <div class="flex items-center gap-1.5">
-                            <span class="text-xs sm:text-sm font-black text-sky-950 underline decoration-sky-300 underline-offset-2 truncate">${member.nickname}</span>
-                            ${isSelf ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-black">나</span>' : ''}
-                          </div>
-                          <div class="text-[11px] text-slate-500 truncate">
-                            ${member.roomNumber ? `5층 ${member.roomNumber}` : '호수 미등록'} · ${member.job ? member.job.title : '입주민'}
-                          </div>
-                        </div>
-                      </div>
-                      <span class="px-2 py-1 rounded-xl text-[10px] font-black whitespace-nowrap ${hasLic ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
-                        ${hasLic ? '🪪 면허보기' : '미취득'}
-                      </span>
-                    </button>
-                  `;
-                }).join('')}
-            </div>
-          </div>
         </div>
       `;
       renderLobbyFloorContent();
@@ -9554,72 +9556,101 @@ const STUDENT_QUIZ_BANK=[
           </div>
         `;
       } else if (activeLobbyFloor === '5F') {
-        const residents = Object.values({ ...allServerUsersMap, [u.nickname]: u })
-          .filter(m => m && m.nickname && m.roomNumber)
-          .sort((a, b) => (a.roomNumber || '').localeCompare(b.roomNumber || '', 'ko'));
+        const mergedResidents = Object.values({ ...allServerUsersMap, [u.nickname]: u }).filter(m => m && m.nickname);
+        const floorMap = new Map();
+        const unassignedResidents = [];
+        mergedResidents.forEach(member => {
+          const room = String(member.roomNumber || '').trim();
+          const match = room.match(/(\d+)\s*호?\s*$/) || room.match(/(\d+)/);
+          const roomDigits = match ? Number(match[1]) : 0;
+          const floorNo = Math.floor(roomDigits / 100);
+          if (!room || !Number.isInteger(floorNo) || floorNo < 1 || floorNo > 50) {
+            unassignedResidents.push(member);
+            return;
+          }
+          const unitKey = room.replace(/\s+/g, '').toLocaleUpperCase('ko-KR');
+          if (!floorMap.has(floorNo)) floorMap.set(floorNo, new Map());
+          const units = floorMap.get(floorNo);
+          if (!units.has(unitKey)) units.set(unitKey, { roomNumber: room, members: [] });
+          units.get(unitKey).members.push(member);
+        });
+        const occupiedFloorCount = floorMap.size;
+        const apartmentFloors = Array.from({length:50}, (_,i) => {
+          const floorNo = i + 1;
+          const units = Array.from((floorMap.get(floorNo) || new Map()).values()).sort((a,b) => {
+            const an = Number((a.roomNumber.match(/\d+/) || [])[0]) || 0;
+            const bn = Number((b.roomNumber.match(/\d+/) || [])[0]) || 0;
+            return an - bn || a.roomNumber.localeCompare(b.roomNumber, 'ko');
+          });
+          return { floorNo, units };
+        }).reverse();
 
         box.innerHTML = `
-          <div class="glass-card rounded-3xl p-6 space-y-4 border-2 border-sky-200 bg-gradient-to-br from-sky-50/70 via-white to-emerald-50/70">
+          <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4 border-2 border-sky-200 bg-gradient-to-br from-sky-50 via-white to-emerald-50">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 pb-3">
-              <div class="flex items-center gap-3">
-                <span class="text-4xl">🏠</span>
-                <div>
-                  <h3 class="text-lg font-black text-sky-950">5층 · 에메랄드 스카이 주거층</h3>
-                  <p class="text-xs text-slate-500">프로필에서 직접 입력한 호수로 입주하여 휴식을 취하고 이웃 주민 명부를 확인할 수 있습니다.</p>
-                </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-black">
-                  내 호수: ${u.roomNumber || '미등록'}
-                </span>
-                <button onclick="switchMainTab('profile')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">
-                  프로필에서 호수 입력/수정 →
-                </button>
+              <div class="flex items-center gap-3"><span class="text-4xl">🏢</span><div>
+                <h3 class="text-lg font-black text-sky-950">에메랄드 스카이 아파트 · 1~50층</h3>
+                <p class="text-xs text-slate-500">각 호수는 복도나 엘리베이터 없이 서로 분리된 독립 세대 공간입니다. 등록된 호수에 맞춰 층별로 배치합니다.</p>
+              </div></div>
+              <div class="flex items-center gap-2"><span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-black">내 호수: ${u.roomNumber || '미등록'}</span>
+                <button onclick="switchMainTab('profile')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">호수 입력/수정 →</button>
               </div>
             </div>
-
             ${u.roomNumber ? `
               <div class="p-4 rounded-2xl bg-white border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <div class="text-sm font-black text-emerald-900">🚪 5층 ${u.roomNumber} (${u.nickname}님의 자택)</div>
-                  <div class="text-xs text-slate-500">내 집 거실에서 편안하게 휴식하며 체력을 회복할 수 있습니다.</div>
-                </div>
-                <button onclick="restAtFifthFloorRoom()" class="btn-gradient px-4 py-2.5 rounded-xl text-xs font-extrabold whitespace-nowrap">
-                  🛏️ ${u.roomNumber} 침실에서 휴식 (무료 · ⚡+40)
-                </button>
+                <div><div class="text-sm font-black text-emerald-900">🚪 ${u.roomNumber} 자택</div><div class="text-xs text-slate-500">${u.nickname}님의 등록된 아파트 세대입니다.</div></div>
+                <button onclick="restAtFifthFloorRoom()" class="btn-gradient px-4 py-2.5 rounded-xl text-xs font-extrabold whitespace-nowrap">🛏️ ${u.roomNumber} 침실에서 휴식 (무료 · ⚡+40)</button>
               </div>
             ` : `
-              <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
-                <span>아직 로비 5층 호수가 등록되지 않았습니다. <strong>[프로필]</strong> 탭에서 원하는 호수(예: 501호)를 입력해 주세요!</span>
-                <button onclick="switchMainTab('profile')" class="btn-gradient px-3.5 py-2 rounded-xl font-extrabold whitespace-nowrap">호수 입력하러 가기</button>
+              <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                <span>아직 등록된 호수가 없습니다. 프로필에서 실제 거주할 호수를 입력해 주세요.</span>
+                <button onclick="switchMainTab('profile')" class="btn-gradient px-3.5 py-2 rounded-xl font-extrabold">호수 입력하기</button>
               </div>
             `}
-
-            <div class="space-y-2">
-              <h4 class="text-xs font-black text-sky-900">📋 5층 주거층 입주민 호수 현황 (${residents.length}세대 입주)</h4>
-              ${residents.length === 0 ? `
-                <p class="text-xs text-slate-400">아직 호수를 등록한 입주민이 없습니다. 첫 번째로 5층 호수를 등록해 보세요!</p>
-              ` : `
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                  ${residents.map(res => `
-                    <button onclick="openMemberLicenseModal('${res.nickname}')"
-                      class="p-3 rounded-2xl border ${res.nickname === u.nickname ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-sky-100 hover:border-sky-400'} text-left flex items-center justify-between gap-2 transition">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        ${renderAvatarVisual(res, 'w-10 h-10', 'text-lg')}
-                        <div class="min-w-0">
-                          <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-black">${res.roomNumber}</span>
-                          <div class="text-xs font-black text-sky-950 underline decoration-sky-300 mt-1 truncate">${res.nickname}</div>
-                        </div>
-                      </div>
-                      <span class="text-[10px] font-extrabold text-emerald-700 whitespace-nowrap">🪪 면허증</span>
-                    </button>
-                  `).join('')}
-                </div>
-              `}
+            <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold text-slate-600">
+              <span class="rounded-lg bg-white border px-2.5 py-1.5">총 50개 층</span>
+              <span class="rounded-lg bg-white border px-2.5 py-1.5">입주 층 ${occupiedFloorCount}개</span>
+              <span class="rounded-lg bg-white border px-2.5 py-1.5">등록 세대 ${Array.from(floorMap.values()).reduce((n,m)=>n+m.size,0)}개</span>
+              <span class="rounded-lg bg-white border px-2.5 py-1.5">입주 회원 ${mergedResidents.length-unassignedResidents.length}명</span>
             </div>
-            <div class="pt-2">
-              ${renderRooftopGarden()}
+            <div class="space-y-3">
+              ${apartmentFloors.map(floor => `
+                <section class="overflow-hidden rounded-2xl border-2 ${floor.units.length ? 'border-sky-200 bg-white' : 'border-slate-200 bg-slate-50'}">
+                  <div class="flex items-center justify-between gap-2 px-3 py-2.5 ${floor.units.length ? 'bg-sky-100' : 'bg-slate-100'}">
+                    <div class="flex items-center gap-2"><span class="text-lg">🏢</span><b class="text-sm font-black text-slate-800">${floor.floorNo}층</b><span class="text-[10px] text-slate-500">독립 세대 구역</span></div>
+                    <span class="rounded-lg bg-white/90 px-2 py-1 text-[10px] font-black text-slate-600">${floor.units.length}세대</span>
+                  </div>
+                  ${floor.units.length ? `
+                    <div class="grid grid-cols-2 gap-2.5 p-2.5 sm:gap-3">
+                      ${floor.units.map(unit => `
+                        <article class="min-w-0 rounded-xl border-2 border-slate-200 bg-gradient-to-b from-white to-sky-50 p-2">
+                          <div class="flex items-center justify-between gap-1 border-b border-slate-200 pb-1.5 mb-2"><span class="text-[10px] font-bold text-slate-500">독립 아파트</span><b class="rounded-md bg-sky-600 px-2 py-1 text-[11px] text-white">${unit.roomNumber}</b></div>
+                          <div class="space-y-1.5">${unit.members.map(member => `
+                            <button onclick="openMemberLicenseModal('${member.nickname}')" class="w-full min-w-0 rounded-lg border border-emerald-100 bg-emerald-50 p-2 flex items-center gap-2 text-left hover:bg-emerald-100 transition">
+                              ${renderAvatarVisual(member, 'w-8 h-8', 'text-sm')}
+                              <span class="min-w-0 flex-1"><b class="block truncate text-xs font-black text-slate-900">${member.nickname}</b><span class="block truncate text-[10px] text-slate-500">${member.job ? member.job.title : '입주민'}</span></span>
+                              <span class="text-xs">🚪</span>
+                            </button>
+                          `).join('')}</div>
+                        </article>
+                      `).join('')}
+                    </div>
+                  ` : `<div class="px-3 py-2 text-[10px] text-slate-400">등록된 입주민이 없는 층입니다.</div>`}
+                </section>
+              `).join('')}
             </div>
+            ${unassignedResidents.length ? `
+              <div class="rounded-2xl border border-amber-200 bg-amber-50 p-3 space-y-2"><b class="text-xs font-black text-amber-900">📦 호수 확인이 필요한 회원 (${unassignedResidents.length}명)</b>
+                <div class="flex flex-wrap gap-2">${unassignedResidents.map(member => `<span class="rounded-lg bg-white border border-amber-100 px-2.5 py-1.5 text-[11px] font-bold text-amber-900">${member.nickname}</span>`).join('')}</div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else if (activeLobbyFloor === 'ROOF_GARDEN') {
+        box.innerHTML = `
+          <div class="rounded-3xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 via-lime-50 to-amber-50 p-4 sm:p-6 space-y-3">
+            <div class="flex items-center gap-3"><span class="text-4xl">🌱</span><div><h3 class="text-xl font-black text-emerald-950">옥상 커뮤니티 텃밭</h3><p class="text-xs text-emerald-800">별빛 전망대와 분리된 독립 공간입니다. 작물을 심고 물을 주어 수확해 보세요.</p></div></div>
+            ${renderRooftopGarden()}
           </div>
         `;
       } else {
@@ -9635,7 +9666,6 @@ const STUDENT_QUIZ_BANK=[
             <div class="rounded-2xl bg-white/10 border border-white/15 p-3 text-sm font-bold">${isStarfallTime ? (alreadyCollected ? '🌟 오늘의 별빛 조각을 이미 주웠습니다.' : '🌠 별똥별이 떨어지고 있어요!') : '🕰️ 다음 별똥별까지 매일 밤 23:00을 기다려 주세요.'}</div>
             <button onclick="collectRooftopStar()" ${(!isStarfallTime || alreadyCollected) ? 'disabled' : ''} class="${isStarfallTime && !alreadyCollected ? 'btn-gradient' : 'bg-slate-600 opacity-60'} px-6 py-3 rounded-2xl text-xs font-black shadow-lg disabled:cursor-not-allowed">${alreadyCollected ? '✅ 오늘 별똥별 수집 완료' : '🌟 별똥별 조각 줍기'}</button>
             <p class="text-xs text-indigo-200">내가 모은 별빛 조각: <strong>${Number(currentUser.rooftopStarCount)||0}개</strong></p>
-
             <section class="relative mt-4 rounded-2xl border border-amber-300/40 bg-indigo-900/70 p-4 text-left">
               <div class="flex items-center justify-between gap-2"><div><h4 class="font-black text-amber-100">✨ 별빛 교환 상점</h4><p class="text-[10px] text-indigo-200">모은 별빛 조각으로 특별한 아이템을 교환하세요.</p></div><span class="rounded-full bg-amber-300/15 px-3 py-1 text-xs font-black text-amber-100">보유 ${Number(currentUser.rooftopStarCount)||0}개</span></div>
               <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -9645,10 +9675,11 @@ const STUDENT_QUIZ_BANK=[
               </div>
               <div class="mt-3 rounded-xl bg-black/20 p-3"><div class="flex items-center justify-between gap-2"><b class="text-[11px] text-indigo-100">🎒 별빛 아이템 보관함</b><span class="text-[10px] text-indigo-300">물약은 바로 사용할 수 있어요.</span></div><div class="mt-2 flex flex-wrap gap-2 text-[10px] text-white"><span>🎀 머리핀 ${Number(currentUser.rooftopStarItems?.hairpin)||0}개</span><span>🧪 물약 ${Number(currentUser.rooftopStarItems?.potion)||0}개</span><span>🌟 조명 ${Number(currentUser.rooftopStarItems?.lamp)||0}개</span></div><button onclick="useRooftopStarPotion()" class="mt-3 w-full rounded-lg border border-sky-300/40 bg-sky-400/20 px-3 py-2 text-[10px] font-black text-sky-100">🧪 별가루 물약 사용 · 체력 +20</button></div>
             </section>
-
             <button onclick="relaxAtRooftop()" class="px-5 py-2 rounded-xl bg-white/10 text-xs font-bold">🌬️ 루프탑 바람 쐬기 (무료 · ⚡+15)</button>
           </div>`;
       }
+
+
     }
 
     const ROOFTOP_CROPS=[
@@ -9663,7 +9694,7 @@ const STUDENT_QUIZ_BANK=[
     ];
     function ensureRooftopGarden(){if(!currentUser.rooftopGarden||typeof currentUser.rooftopGarden!=='object')currentUser.rooftopGarden={unlocked:6,plots:[]};const g=currentUser.rooftopGarden;g.unlocked=Math.max(6,Math.min(12,Number(g.unlocked)||6));if(!Array.isArray(g.plots))g.plots=[];while(g.plots.length<g.unlocked)g.plots.push(null);return g;}
     function rooftopTime(ms){if(ms<=0)return '수확 가능';const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000),s=Math.floor((ms%60000)/1000);return (h?h+'시간 ':'')+(m?m+'분 ':'')+(!h&&!m?s+'초':'');}
-    function renderRooftopGarden(){const g=ensureRooftopGarden(),now=Date.now(),nextCost=g.unlocked>=12?0:20000+(g.unlocked-6)*10000;return '<section class="mt-4 rounded-3xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 via-lime-50 to-amber-50 p-4 text-left text-emerald-950 shadow-lg"><div class="flex items-center justify-between gap-2"><div><p class="text-[10px] font-black tracking-widest text-emerald-700">5F COMMUNITY GARDEN</p><h3 class="text-xl font-black">🌱 로비 5층 공용 텃밭</h3><p class="text-xs text-emerald-800">5층 공용 텃밭에서 작물을 심고 물을 주며 키워 보세요. 성장 시간은 최대 5시간!</p></div><div class="rounded-2xl bg-white/80 px-3 py-2 text-center"><b class="text-lg">'+g.unlocked+'/12</b><p class="text-[10px]">사용 밭</p></div></div><div class="mt-3 rounded-2xl bg-white/80 p-3"><label class="text-xs font-black" for="rooftop-crop-choice">🌾 심을 작물 선택</label><select id="rooftop-crop-choice" class="mt-1 w-full rounded-xl border border-emerald-200 bg-white p-2 text-sm font-bold">'+ROOFTOP_CROPS.map(x=>'<option value="'+x.id+'">'+x.icon+' '+x.name+' · 성장 '+(x.grow/3600000>=1?(x.grow/3600000)+'시간':(x.grow/60000)+'분')+'</option>').join('')+'</select><p class="mt-1 text-[10px] text-slate-500">빈 밭에 작물을 심은 뒤 반드시 물뿌리개로 물을 주세요.</p></div><div class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">'+g.plots.slice(0,g.unlocked).map((p,i)=>{if(!p)return '<article class="min-h-36 rounded-2xl border-2 border-dashed border-emerald-300 bg-white/80 p-3 flex flex-col items-center justify-center text-center"><div class="text-3xl">🟫</div><b class="mt-1 text-sm">밭 '+(i+1)+'</b><span class="text-[10px] text-slate-500">빈 밭</span><button onclick="plantRooftopCrop('+i+')" class="mt-2 w-full rounded-xl bg-emerald-600 p-2 text-xs font-black text-white">🌱 작물 심기</button></article>';const crop=ROOFTOP_CROPS.find(x=>x.id===p.crop)||ROOFTOP_CROPS[0],remaining=p.watered?Math.max(0,p.readyAt-now):crop.grow;const ready=p.watered&&remaining<=0;return '<article class="min-h-36 rounded-2xl border border-emerald-200 bg-white p-3 text-center shadow-sm"><div class="text-3xl">'+crop.icon+'</div><b class="mt-1 block text-sm">'+crop.name+'</b><p class="text-[10px] text-slate-500">밭 '+(i+1)+' · '+(p.watered?(ready?'🌟 다 자랐어요!':'💧 물 공급 완료'):'💦 물이 필요해요')+'</p><div class="my-2 rounded-full bg-emerald-100 p-1 text-[10px] font-black text-emerald-800">'+(p.watered?rooftopTime(remaining):'물주기 전')+'</div>'+(p.watered?'<button onclick="harvestRooftopCrop('+i+')" '+(!ready?'disabled':'')+' class="w-full rounded-xl '+(ready?'bg-amber-500 text-white':'bg-slate-200 text-slate-500')+' p-2 text-xs font-black disabled:opacity-70">🧺 수확하기</button>':'<button onclick="waterRooftopCrop('+i+')" class="w-full rounded-xl bg-sky-600 p-2 text-xs font-black text-white">💧 물 주기</button>')+'</article>';}).join('')+'</div><div class="mt-3 flex flex-col sm:flex-row gap-2"><button onclick="expandRooftopGarden()" '+(g.unlocked>=12?'disabled':'')+' class="flex-1 rounded-xl bg-emerald-800 p-3 text-sm font-black text-white disabled:bg-slate-400">'+(g.unlocked>=12?'✅ 최대 12개 확장 완료':'➕ 밭 1개 확장 · '+nextCost.toLocaleString('ko-KR')+' 골드')+'</button><button onclick="renderLobbyFloorContent()" class="rounded-xl border border-emerald-300 bg-white px-4 py-3 text-xs font-black text-emerald-900">🔄 성장 상태 새로고침</button></div><div class="mt-3 rounded-xl bg-white/80 p-3"><b class="text-xs">🎒 수확한 작물 보관함</b><div class="mt-2 flex flex-wrap gap-2">'+ROOFTOP_CROPS.map(x=>'<span class="rounded-lg bg-emerald-50 px-2 py-1 text-[11px]">'+x.icon+' '+x.name+' '+(Number(currentUser.ingredients?.[x.ingredient]||0))+'개</span>').join('')+'</div><p class="mt-2 text-[10px] text-emerald-800">수확물은 요리 재료함과 텃밭 요리 코너에 자동으로 들어갑니다.</p></div></section>';}
+    function renderRooftopGarden(){const g=ensureRooftopGarden(),now=Date.now(),nextCost=g.unlocked>=12?0:20000+(g.unlocked-6)*10000;return '<section class="mt-4 rounded-3xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 via-lime-50 to-amber-50 p-4 text-left text-emerald-950 shadow-lg"><div class="flex items-center justify-between gap-2"><div><p class="text-[10px] font-black tracking-widest text-emerald-700">ROOFTOP COMMUNITY GARDEN</p><h3 class="text-xl font-black">🌱 옥상 커뮤니티 텃밭</h3><p class="text-xs text-emerald-800">옥상 공용 텃밭에서 작물을 심고 물을 주며 키워 보세요. 성장 시간은 최대 5시간!</p></div><div class="rounded-2xl bg-white/80 px-3 py-2 text-center"><b class="text-lg">'+g.unlocked+'/12</b><p class="text-[10px]">사용 밭</p></div></div><div class="mt-3 rounded-2xl bg-white/80 p-3"><label class="text-xs font-black" for="rooftop-crop-choice">🌾 심을 작물 선택</label><select id="rooftop-crop-choice" class="mt-1 w-full rounded-xl border border-emerald-200 bg-white p-2 text-sm font-bold">'+ROOFTOP_CROPS.map(x=>'<option value="'+x.id+'">'+x.icon+' '+x.name+' · 성장 '+(x.grow/3600000>=1?(x.grow/3600000)+'시간':(x.grow/60000)+'분')+'</option>').join('')+'</select><p class="mt-1 text-[10px] text-slate-500">빈 밭에 작물을 심은 뒤 반드시 물뿌리개로 물을 주세요.</p></div><div class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">'+g.plots.slice(0,g.unlocked).map((p,i)=>{if(!p)return '<article class="min-h-36 rounded-2xl border-2 border-dashed border-emerald-300 bg-white/80 p-3 flex flex-col items-center justify-center text-center"><div class="text-3xl">🟫</div><b class="mt-1 text-sm">밭 '+(i+1)+'</b><span class="text-[10px] text-slate-500">빈 밭</span><button onclick="plantRooftopCrop('+i+')" class="mt-2 w-full rounded-xl bg-emerald-600 p-2 text-xs font-black text-white">🌱 작물 심기</button></article>';const crop=ROOFTOP_CROPS.find(x=>x.id===p.crop)||ROOFTOP_CROPS[0],remaining=p.watered?Math.max(0,p.readyAt-now):crop.grow;const ready=p.watered&&remaining<=0;return '<article class="min-h-36 rounded-2xl border border-emerald-200 bg-white p-3 text-center shadow-sm"><div class="text-3xl">'+crop.icon+'</div><b class="mt-1 block text-sm">'+crop.name+'</b><p class="text-[10px] text-slate-500">밭 '+(i+1)+' · '+(p.watered?(ready?'🌟 다 자랐어요!':'💧 물 공급 완료'):'💦 물이 필요해요')+'</p><div class="my-2 rounded-full bg-emerald-100 p-1 text-[10px] font-black text-emerald-800">'+(p.watered?rooftopTime(remaining):'물주기 전')+'</div>'+(p.watered?'<button onclick="harvestRooftopCrop('+i+')" '+(!ready?'disabled':'')+' class="w-full rounded-xl '+(ready?'bg-amber-500 text-white':'bg-slate-200 text-slate-500')+' p-2 text-xs font-black disabled:opacity-70">🧺 수확하기</button>':'<button onclick="waterRooftopCrop('+i+')" class="w-full rounded-xl bg-sky-600 p-2 text-xs font-black text-white">💧 물 주기</button>')+'</article>';}).join('')+'</div><div class="mt-3 flex flex-col sm:flex-row gap-2"><button onclick="expandRooftopGarden()" '+(g.unlocked>=12?'disabled':'')+' class="flex-1 rounded-xl bg-emerald-800 p-3 text-sm font-black text-white disabled:bg-slate-400">'+(g.unlocked>=12?'✅ 최대 12개 확장 완료':'➕ 밭 1개 확장 · '+nextCost.toLocaleString('ko-KR')+' 골드')+'</button><button onclick="renderLobbyFloorContent()" class="rounded-xl border border-emerald-300 bg-white px-4 py-3 text-xs font-black text-emerald-900">🔄 성장 상태 새로고침</button></div><div class="mt-3 rounded-xl bg-white/80 p-3"><b class="text-xs">🎒 수확한 작물 보관함</b><div class="mt-2 flex flex-wrap gap-2">'+ROOFTOP_CROPS.map(x=>'<span class="rounded-lg bg-emerald-50 px-2 py-1 text-[11px]">'+x.icon+' '+x.name+' '+(Number(currentUser.ingredients?.[x.ingredient]||0))+'개</span>').join('')+'</div><p class="mt-2 text-[10px] text-emerald-800">수확물은 요리 재료함과 텃밭 요리 코너에 자동으로 들어갑니다.</p></div></section>';}
     function plantRooftopCrop(i){const g=ensureRooftopGarden();if(i<0||i>=g.unlocked||g.plots[i])return;const id=document.getElementById('rooftop-crop-choice')?.value||'lettuce';if(!ROOFTOP_CROPS.some(x=>x.id===id))return;g.plots[i]={crop:id,plantedAt:Date.now(),watered:false,readyAt:0};saveCurrentUser();showToast('🌱 '+ROOFTOP_CROPS.find(x=>x.id===id).name+' 씨앗을 심었어요. 이제 물을 주세요!','emerald');renderLobbyFloorContent();}
     function waterRooftopCrop(i){const g=ensureRooftopGarden(),p=g.plots[i];if(!p||p.watered)return;const crop=ROOFTOP_CROPS.find(x=>x.id===p.crop);if(!crop)return;p.watered=true;p.wateredAt=Date.now();p.readyAt=p.wateredAt+Math.min(5*60*60*1000,crop.grow);saveCurrentUser();showToast('💧 '+crop.name+'에 물을 줬어요! '+rooftopTime(crop.grow)+' 후 수확할 수 있어요.','emerald');renderLobbyFloorContent();}
     function harvestRooftopCrop(i){const g=ensureRooftopGarden(),p=g.plots[i];if(!p||!p.watered||Date.now()<p.readyAt)return showToast('작물이 아직 자라고 있어요. 물을 준 뒤 기다려 주세요.','amber');const crop=ROOFTOP_CROPS.find(x=>x.id===p.crop);if(!crop)return;const qty=crop.qty+Math.floor(Math.random()*2),name=crop.ingredient;currentUser.ingredients=currentUser.ingredients||{};currentUser.ingredients[name]=(Number(currentUser.ingredients[name])||0)+qty;currentUser.specialFoodStock=currentUser.specialFoodStock||{};currentUser.specialFoodStock[name]=(Number(currentUser.specialFoodStock[name])||0)+qty;if(name==='양상추')currentUser.specialFoodStock['양상추']=(Number(currentUser.specialFoodStock['양상추'])||0)+0;g.plots[i]=null;saveCurrentUser();showToast('🧺 '+crop.name+' '+qty+'개 수확! 요리 재료함에 보관했어요.','emerald');renderLobbyFloorContent();}
