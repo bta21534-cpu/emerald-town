@@ -3012,7 +3012,9 @@
               try { targetNick = decodeURIComponent(button.dataset.targetNick || ''); }
               catch (error) { showToast('회원 정보 형식이 올바르지 않습니다.', 'rose'); return; }
               if (!targetNick) { showToast('대상 회원을 확인할 수 없습니다.', 'rose'); return; }
-              if (action === 'gold-input') {
+              if (action === 'room-assign') {
+                await adminAssignRoomNumber(targetNick, button.dataset.inputId, button.dataset.statusId);
+              } else if (action === 'gold-input') {
                 await adminAdjustUserGold(targetNick, 1, button.dataset.inputId, button.dataset.reasonId, button.dataset.statusId);
               } else if (action === 'gold-1m') {
                 await adminAdjustUserGold(targetNick, 1000000, null, button.dataset.reasonId, button.dataset.statusId);
@@ -3120,7 +3122,7 @@
                     <th class="p-3">회원 닉네임</th><th class="p-3">접속 상태</th><th class="p-3">병원</th><th class="p-3">보유 골드</th>
                     <th class="p-3">체력</th>
                     <th class="p-3">직업 / 면허</th><th class="p-3">게임 활동</th><th class="p-3">가게 활동</th>
-                    <th class="p-3">골드 관리</th>
+                    <th class="p-3">호수 지정</th><th class="p-3">골드 관리</th>
                     <th class="p-3">기타 관리</th>
                   </tr>
                 </thead>
@@ -3137,6 +3139,13 @@
                         <td class="p-3 text-slate-600">${escapeProfileText(member.job?.title || '무직')} · ${member.license?.practicalPassed ? '면허 보유' : '미취득'}</td>
                         <td class="p-3 whitespace-nowrap">${Number(member.stats?.gamesPlayed)>0 || Number(member.stats?.gamesWon)>0 || getUserGameScore(member)>0 ? `🎮 참여 ${Number(member.stats?.gamesPlayed)||0}회 · 승리 ${Number(member.stats?.gamesWon)||0}회` : '기록 없음'}</td>
                         <td class="p-3 whitespace-nowrap">${member.store?.openedDate || member.store?.isOpen || Number(member.store?.sales)>0 ? `${member.store?.isOpen?'🟢 영업 중':'🏪 오픈 기록'} · ${escapeProfileText(member.store?.name||'가게')}` : '미오픈'}</td>
+                        <td class="p-3">
+                          <div class="flex flex-col gap-1.5 min-w-[120px]">
+                            <input id="admin-room-${index}" type="text" inputmode="numeric" maxlength="5" value="${escapeProfileText(member.roomNumber || '')}" placeholder="예: 101호" aria-label="${escapeProfileText(member.nickname)} 호수" class="w-full min-w-0 px-2 py-2 rounded-lg border border-sky-200 text-xs font-bold" />
+                            <button type="button" data-admin-action="room-assign" data-target-nick="${encodeURIComponent(member.nickname)}" data-input-id="admin-room-${index}" data-status-id="admin-room-status-${index}" class="px-2.5 py-2 rounded-lg bg-sky-600 text-white font-bold whitespace-nowrap">호수 저장</button>
+                            <div id="admin-room-status-${index}" role="status" aria-live="polite" class="text-[10px] font-bold text-slate-500 min-h-4">${member.roomNumber ? '현재 '+escapeProfileText(member.roomNumber) : '미등록'}</div>
+                          </div>
+                        </td>
                         <td class="p-3">
                           <div class="flex flex-col gap-1.5 min-w-[230px]">
                             <div class="flex items-center gap-1.5">
@@ -3613,6 +3622,40 @@
         const message = '면허 정지 해제 실패: ' + (e?.code || e?.message || '서버 저장 오류');
         setAdminMemberStatus(statusId, message, 'error');
         showToast(message, 'rose');
+      }
+    }
+
+    async function adminAssignRoomNumber(targetNick, inputId, statusId = null) {
+      if (!requireVerifiedAdminSession()) { setAdminMemberStatus(statusId, '관리자 인증을 확인해 주세요.', 'error'); return; }
+      const input = document.getElementById(inputId);
+      const raw = String(input?.value || '').trim();
+      const digits = raw.replace(/\\D/g, '');
+      const floorNo = Math.floor(Number(digits) / 100);
+      if (!/^\\d{3,4}$/.test(digits) || !Number.isInteger(floorNo) || floorNo < 1 || floorNo > 50) {
+        setAdminMemberStatus(statusId, '101~5099 범위의 호수를 입력해 주세요.', 'error');
+        input?.focus();
+        return;
+      }
+      if (!db || !fbUser) { setAdminMemberStatus(statusId, '서버 연결을 확인해 주세요.', 'error'); return; }
+      setAdminMemberStatus(statusId, '호수 저장 중…');
+      const roomNumber = digits + '호';
+      try {
+        const ref = getPlayerDocRef(targetNick);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) throw new Error('서버 회원 문서를 찾을 수 없습니다.');
+        const live = snap.data();
+        const roomPatch = { roomNumber };
+        await setDoc(ref, roomPatch, { merge: true });
+        const updated = migrateUserSchema({ ...live, nickname: targetNick, ...roomPatch });
+        allServerUsersMap[targetNick] = updated;
+        if (currentUser && currentUser.nickname === targetNick) currentUser.roomNumber = roomNumber;
+        saveLocalUsers(allServerUsersMap);
+        setAdminMemberStatus(statusId, '저장 완료 · ' + roomNumber, 'success');
+        showToast('👑 [' + targetNick + '] 회원의 호수를 ' + roomNumber + '로 지정했습니다.', 'emerald');
+      } catch (error) {
+        console.error('Admin room assignment failed:', error);
+        setAdminMemberStatus(statusId, '호수 저장 실패: ' + (error?.code || error?.message || '서버 저장 오류'), 'error');
+        showToast('회원 호수 저장에 실패했습니다: ' + (error?.code || error?.message || '서버 오류'), 'rose');
       }
     }
 
@@ -9361,48 +9404,6 @@ const STUDENT_QUIZ_BANK=[
 
           <div id="lobby-floor-content"></div>
 
-          <!-- Lobby Lounge Member Directory (Click any member's name to view their Driver's License) -->
-          <div class="glass-card rounded-3xl p-5 space-y-3 border border-sky-200 bg-gradient-to-br from-white via-sky-50/40 to-emerald-50/40">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-base font-black text-sky-950 flex items-center gap-1.5">
-                  🪪 로비 라운지 방문자 & 입주민 명부 (이름을 누르면 면허증 열람)
-                </h3>
-                <p class="text-xs text-slate-500">다른 사람의 이름을 클릭하면 사진·획득 날짜·호수·이름이 기재된 운전면허증을 확인할 수 있습니다.</p>
-              </div>
-              <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-black">
-                전체 회원 ${Object.values({ ...allServerUsersMap, [u.nickname]: u }).filter(m => m && m.nickname).length}명
-              </span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-              ${Object.values({ ...allServerUsersMap, [u.nickname]: u })
-                .filter(m => m && m.nickname)
-                .map(member => {
-                  const hasLic = Boolean(member.license?.practicalPassed);
-                  const isSelf = member.nickname === u.nickname;
-                  return `
-                    <button onclick="openMemberLicenseModal('${member.nickname}')"
-                      class="p-3 rounded-2xl border ${isSelf ? 'bg-emerald-50/80 border-emerald-300' : 'bg-white border-sky-100 hover:border-sky-400 hover:shadow'} text-left flex items-center justify-between gap-2.5 transition">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        ${renderAvatarVisual(member, 'w-11 h-11', 'text-xl')}
-                        <div class="min-w-0">
-                          <div class="flex items-center gap-1.5">
-                            <span class="text-xs sm:text-sm font-black text-sky-950 underline decoration-sky-300 underline-offset-2 truncate">${member.nickname}</span>
-                            ${isSelf ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-black">나</span>' : ''}
-                          </div>
-                          <div class="text-[11px] text-slate-500 truncate">
-                            ${member.roomNumber ? `5층 ${member.roomNumber}` : '호수 미등록'} · ${member.job ? member.job.title : '입주민'}
-                          </div>
-                        </div>
-                      </div>
-                      <span class="px-2 py-1 rounded-xl text-[10px] font-black whitespace-nowrap ${hasLic ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
-                        ${hasLic ? '🪪 면허보기' : '미취득'}
-                      </span>
-                    </button>
-                  `;
-                }).join('')}
-            </div>
-          </div>
         </div>
       `;
       renderLobbyFloorContent();
@@ -9589,7 +9590,7 @@ const STUDENT_QUIZ_BANK=[
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 pb-3">
               <div class="flex items-center gap-3"><span class="text-4xl">🏢</span><div>
                 <h3 class="text-lg font-black text-sky-950">에메랄드 스카이 아파트 · 1~50층</h3>
-                <p class="text-xs text-slate-500">층마다 별도의 복도와 세대 칸을 표시하고, 회원이 등록한 호수의 층·호실에 자동 배치합니다.</p>
+                <p class="text-xs text-slate-500">각 호수는 복도나 엘리베이터 없이 서로 분리된 독립 세대 공간입니다. 등록된 호수에 맞춰 층별로 배치합니다.</p>
               </div></div>
               <div class="flex items-center gap-2"><span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-black">내 호수: ${u.roomNumber || '미등록'}</span>
                 <button onclick="switchMainTab('profile')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">호수 입력/수정 →</button>
@@ -9616,14 +9617,14 @@ const STUDENT_QUIZ_BANK=[
               ${apartmentFloors.map(floor => `
                 <section class="overflow-hidden rounded-2xl border-2 ${floor.units.length ? 'border-sky-200 bg-white' : 'border-slate-200 bg-slate-50'}">
                   <div class="flex items-center justify-between gap-2 px-3 py-2.5 ${floor.units.length ? 'bg-sky-100' : 'bg-slate-100'}">
-                    <div class="flex items-center gap-2"><span class="text-lg">🏢</span><b class="text-sm font-black text-slate-800">${floor.floorNo}층</b><span class="text-[10px] text-slate-500">공용 복도 · 세대 배치</span></div>
+                    <div class="flex items-center gap-2"><span class="text-lg">🏢</span><b class="text-sm font-black text-slate-800">${floor.floorNo}층</b><span class="text-[10px] text-slate-500">독립 세대 구역</span></div>
                     <span class="rounded-lg bg-white/90 px-2 py-1 text-[10px] font-black text-slate-600">${floor.units.length}세대</span>
                   </div>
                   ${floor.units.length ? `
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 p-2.5">
+                    <div class="grid grid-cols-2 gap-2.5 p-2.5 sm:gap-3">
                       ${floor.units.map(unit => `
                         <article class="min-w-0 rounded-xl border-2 border-slate-200 bg-gradient-to-b from-white to-sky-50 p-2">
-                          <div class="flex items-center justify-between gap-1 border-b border-slate-200 pb-1.5 mb-2"><span class="text-[10px] font-bold text-slate-500">세대 현관</span><b class="rounded-md bg-sky-600 px-2 py-1 text-[11px] text-white">${unit.roomNumber}</b></div>
+                          <div class="flex items-center justify-between gap-1 border-b border-slate-200 pb-1.5 mb-2"><span class="text-[10px] font-bold text-slate-500">독립 아파트</span><b class="rounded-md bg-sky-600 px-2 py-1 text-[11px] text-white">${unit.roomNumber}</b></div>
                           <div class="space-y-1.5">${unit.members.map(member => `
                             <button onclick="openMemberLicenseModal('${member.nickname}')" class="w-full min-w-0 rounded-lg border border-emerald-100 bg-emerald-50 p-2 flex items-center gap-2 text-left hover:bg-emerald-100 transition">
                               ${renderAvatarVisual(member, 'w-8 h-8', 'text-sm')}
