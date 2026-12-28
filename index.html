@@ -555,6 +555,65 @@
   @media(prefers-reduced-motion:reduce){#auth-screen .et-screen-prompt{animation:none}}
 </style>
   <style id="emerald-visibility-fallback">.hidden{display:none!important}</style>
+
+  <style id="emerald-unified-interface-theme">
+    /* Emerald Town unified dark / silver / gold / white / green interface palette */
+    :root {
+      --et-dark: #111a16;
+      --et-dark-soft: #1b2822;
+      --et-silver: #cbd3cf;
+      --et-silver-light: #e7ece9;
+      --et-gold: #c6a15b;
+      --et-gold-light: #ead7a5;
+      --et-white: #fbfdfb;
+      --et-green: #087f5b;
+      --et-green-light: #27a477;
+    }
+    html, body { background: var(--et-dark) !important; color: var(--et-white); }
+    body { background: radial-gradient(ellipse at 50% -15%, #294638 0%, var(--et-dark) 58%, #0b110e 100%) !important; }
+    #app-shell { background: linear-gradient(145deg, #17231d 0%, #202b26 48%, #111a16 100%) !important; color: var(--et-white); }
+    #app-shell.season-winter, #app-shell.season-spring, #app-shell.season-summer, #app-shell.season-autumn { --season-page-bg: linear-gradient(145deg, #17231d 0%, #202b26 48%, #111a16 100%); }
+    #app-shell .glass-card {
+      color: #18231e;
+      background: linear-gradient(145deg, var(--et-silver-light), var(--et-silver)) !important;
+      border: 1px solid rgba(234, 215, 165, .78) !important;
+      box-shadow: 0 12px 28px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.72) !important;
+    }
+    #app-shell header, #app-shell nav {
+      color: var(--et-white);
+      background: linear-gradient(100deg, #111a16 0%, #26352d 55%, #142019 100%) !important;
+      border-color: var(--et-gold) !important;
+      box-shadow: 0 5px 22px rgba(0,0,0,.28);
+    }
+    #app-shell h1, #app-shell h2, #app-shell h3 { color: var(--et-gold-light); }
+    #app-shell .btn-gradient {
+      color: #101a14 !important;
+      background: linear-gradient(115deg, var(--et-gold-light) 0%, var(--et-gold) 48%, var(--et-green-light) 100%) !important;
+      border: 1px solid rgba(255,255,255,.55);
+      box-shadow: 0 5px 14px rgba(8,127,91,.22);
+      font-weight: 800;
+    }
+    #app-shell input:not([type=checkbox]):not([type=radio]), #app-shell select, #app-shell textarea,
+    #auth-screen input:not([type=checkbox]):not([type=radio]), #auth-screen select, #auth-screen textarea {
+      color: #17231d !important;
+      background: linear-gradient(145deg, #fbfdfb, #dce3df) !important;
+      border: 1px solid #b7a06a !important;
+      border-radius: 10px;
+    }
+    #app-shell button:focus-visible, #app-shell a:focus-visible, #auth-screen button:focus-visible {
+      outline: 3px solid var(--et-gold-light) !important;
+      outline-offset: 3px;
+    }
+    #auth-screen { background: linear-gradient(145deg, #111a16 0%, #25362d 52%, #0d1511 100%) !important; color: var(--et-white); }
+    #auth-screen .glass-card { background: linear-gradient(145deg, #e7ece9, #cbd3cf) !important; color: #17231d; border-color: var(--et-gold) !important; }
+    #auth-screen h1, #auth-screen h2, #auth-screen h3 { color: #80652e; }
+    #app-shell .text-emerald-700, #app-shell .text-green-700, #app-shell .text-emerald-600 { color: #087f5b !important; }
+    #app-shell .border-emerald-200, #app-shell .border-green-200 { border-color: #c6a15b !important; }
+    @media (max-width: 768px) {
+      #app-shell .glass-card { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    }
+  </style>
+
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-200 selection:text-emerald-950">
 
