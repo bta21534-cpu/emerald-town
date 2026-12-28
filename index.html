@@ -11193,5 +11193,95 @@ const STUDENT_QUIZ_BANK=[
     })();
 
   </script>
+
+<script id="emerald-town-member-avatar-addon">
+(function(){
+  'use strict';
+  if(window.__emeraldMemberAvatarAddonLoaded)return;
+  window.__emeraldMemberAvatarAddonLoaded=true;
+  var style=document.createElement('style');
+  style.id='emerald-member-avatar-style';
+  style.textContent=[
+    '#et-member-avatar{position:fixed;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:45;width:118px;pointer-events:none;display:none;align-items:flex-end;justify-content:center;filter:drop-shadow(0 5px 8px #0f172a35)}',
+    '#et-member-avatar.et-visible{display:flex}',
+    '#et-member-avatar .et-name{position:absolute;bottom:166px;right:0;max-width:145px;padding:5px 9px;border-radius:12px;background:#ffffffed;color:#064e3b;font-size:11px;font-weight:900;white-space:nowrap;box-shadow:0 2px 8px #0f172a22}',
+    '#et-member-avatar .et-bubble{position:absolute;bottom:188px;right:0;max-width:175px;padding:7px 10px;border-radius:13px 13px 3px 13px;background:#ecfdf5;color:#065f46;font-size:11px;font-weight:900;box-shadow:0 2px 9px #0f172a22;opacity:0;transform:translateY(5px);transition:.2s}',
+    '#et-member-avatar.et-greeting .et-bubble,#et-member-avatar.et-star .et-bubble{opacity:1;transform:translateY(0)}',
+    '#et-member-avatar .et-figure{position:relative;width:86px;height:160px;transform-origin:50% 100%;animation:et-idle 2.8s ease-in-out infinite}',
+    '#et-member-avatar .et-head{position:absolute;left:27px;top:4px;width:34px;height:39px;border-radius:48% 48% 45% 45%;background:#f2c7a5;border:2px solid #fff;overflow:hidden;z-index:3}',
+    '#et-member-avatar .et-head img{width:100%;height:100%;object-fit:cover}',
+    '#et-member-avatar .et-hair{position:absolute;z-index:4;left:24px;top:0;width:40px;height:19px;border-radius:50% 50% 20% 20%;background:var(--et-hair,#263238);pointer-events:none}',
+    '#et-member-avatar .et-body{position:absolute;left:23px;top:43px;width:42px;height:57px;border-radius:14px 14px 9px 9px;background:var(--et-clothes,#23866b);border:2px solid #ffffffaa}',
+    '#et-member-avatar .et-arm{position:absolute;top:49px;width:13px;height:48px;border-radius:12px;background:#f2c7a5;transform-origin:50% 7px}',
+    '#et-member-avatar .et-arm.left{left:13px;transform:rotate(13deg)}',
+    '#et-member-avatar .et-arm.right{right:12px;transform:rotate(-13deg)}',
+    '#et-member-avatar .et-leg{position:absolute;top:96px;width:15px;height:55px;border-radius:10px;background:#334155;transform-origin:50% 5px}',
+    '#et-member-avatar .et-leg.left{left:28px}#et-member-avatar .et-leg.right{left:47px}',
+    '#et-member-avatar .et-job{position:absolute;left:52px;top:48px;font-size:13px;z-index:5}',
+    '#et-member-avatar .et-star-fx{position:absolute;left:4px;top:26px;font-size:26px;opacity:0;filter:drop-shadow(0 0 8px #fde68a)}',
+    '@keyframes et-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}',
+    '@keyframes et-wave{0%,100%{transform:rotate(-13deg)}25%{transform:rotate(-115deg)}50%{transform:rotate(-72deg)}75%{transform:rotate(-120deg)}}',
+    '@keyframes et-bend{0%,100%{transform:rotate(0)}35%,70%{transform:rotate(24deg) translateY(5px)}}',
+    '@keyframes et-plant-arm{0%,100%{transform:rotate(13deg)}40%,75%{transform:rotate(78deg)}}',
+    '@keyframes et-star-pop{0%{opacity:0;transform:translate(0,12px) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(-24px,-55px) scale(1.35)}}',
+    '#et-member-avatar.et-wave .et-arm.right{animation:et-wave 1.5s ease-in-out 2}',
+    '#et-member-avatar.et-plant .et-figure,#et-member-avatar.et-star .et-figure{animation:et-bend 1.7s ease-in-out 1}',
+    '#et-member-avatar.et-plant .et-arm.right{animation:et-plant-arm 1.7s ease-in-out 1}',
+    '#et-member-avatar.et-star .et-star-fx{animation:et-star-pop 1.5s ease-out 1}',
+    '@media(max-width:640px){#et-member-avatar{right:5px;transform:scale(.82);transform-origin:bottom right;bottom:calc(72px + env(safe-area-inset-bottom))}}',
+    '@media(prefers-reduced-motion:reduce){#et-member-avatar .et-figure{animation:none}#et-member-avatar.et-wave .et-arm.right,#et-member-avatar.et-plant .et-figure,#et-member-avatar.et-plant .et-arm.right,#et-member-avatar.et-star .et-figure,#et-member-avatar.et-star .et-star-fx{animation:none}}'
+  ].join('');
+  document.head.appendChild(style);
+  var stage=document.createElement('div');
+  stage.id='et-member-avatar';
+  stage.setAttribute('aria-live','polite');
+  stage.innerHTML='<div class="et-name"></div><div class="et-bubble">에메랄드 타운에 오신 걸 환영해요!</div><div class="et-figure"><div class="et-star-fx">🌟</div><div class="et-hair"></div><div class="et-head"></div><div class="et-body"></div><div class="et-arm left"></div><div class="et-arm right"></div><div class="et-leg left"></div><div class="et-leg right"></div><div class="et-job"></div></div>';
+  document.body.appendChild(stage);
+  var lastNickname='',hideTimer=null;
+  function getUser(){try{return typeof currentUser!=='undefined'?currentUser:null}catch(e){return null}}
+  function paint(){
+    var u=getUser();
+    if(!u||!u.nickname){stage.classList.remove('et-visible');return;}
+    stage.classList.add('et-visible');
+    stage.querySelector('.et-name').textContent=u.displayName||u.nickname;
+    var head=stage.querySelector('.et-head');
+    if(u.profilePhoto){head.innerHTML='<img alt="" src="'+String(u.profilePhoto).replace(/"/g,'&quot;')+'">';}
+    else{head.textContent=(u.job&&u.job.icon)||'🙂';head.style.display='flex';head.style.alignItems='center';head.style.justifyContent='center';}
+    stage.style.setProperty('--et-clothes',u.avatarColor||'#23866b');
+    stage.style.setProperty('--et-hair',u.hairColor||'#263238');
+    stage.querySelector('.et-job').textContent=(u.job&&u.job.icon)||'';
+    var tab='';try{tab=activeTab||''}catch(e){}
+    if(tab&&tab!=='lobby'&&tab!=='profile'&&!stage.classList.contains('et-wave')&&!stage.classList.contains('et-plant')&&!stage.classList.contains('et-star'))stage.classList.remove('et-visible');
+  }
+  function action(name,message){
+    paint();
+    stage.classList.remove('et-wave','et-plant','et-star','et-greeting');
+    void stage.offsetWidth;
+    stage.classList.add('et-visible','et-'+name);
+    if(message)stage.querySelector('.et-bubble').textContent=message;
+    if(hideTimer)clearTimeout(hideTimer);
+    hideTimer=setTimeout(function(){stage.classList.remove('et-wave','et-plant','et-star','et-greeting');paint();},name==='greeting'?5200:3200);
+  }
+  var originalPlant=window.plantRooftopCrop;
+  if(typeof originalPlant==='function'){
+    window.plantRooftopCrop=function(i){var result=originalPlant.apply(this,arguments);action('plant','🌱 씨앗을 심고 있어요!');return result;};
+  }
+  var originalCollect=window.collectRooftopStar;
+  if(typeof originalCollect==='function'){
+    window.collectRooftopStar=function(){var u=getUser(),before=Number(u&&u.rooftopStarCount)||0;var result=originalCollect.apply(this,arguments);var after=Number(u&&u.rooftopStarCount)||0;if(after>before)action('star','✨ 별똥별을 주웠어요!');return result;};
+  }
+  var originalWater=window.waterRooftopCrop;
+  if(typeof originalWater==='function'){
+    window.waterRooftopCrop=function(i){var result=originalWater.apply(this,arguments);action('plant','💧 작물에 물을 주고 있어요!');return result;};
+  }
+  setInterval(function(){
+    var u=getUser();if(!u||!u.nickname){lastNickname='';paint();return;}
+    if(u.nickname!==lastNickname){lastNickname=u.nickname;action('greeting','안녕하세요, '+(u.displayName||u.nickname)+'님! 👋');}
+    else paint();
+  },650);
+  window.etMemberAvatarAction=action;
+})();
+</script>
+
 </body>
 </html>
