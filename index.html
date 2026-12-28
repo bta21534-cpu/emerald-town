@@ -9635,6 +9635,17 @@ const STUDENT_QUIZ_BANK=[
             <div class="rounded-2xl bg-white/10 border border-white/15 p-3 text-sm font-bold">${isStarfallTime ? (alreadyCollected ? '🌟 오늘의 별빛 조각을 이미 주웠습니다.' : '🌠 별똥별이 떨어지고 있어요!') : '🕰️ 다음 별똥별까지 매일 밤 23:00을 기다려 주세요.'}</div>
             <button onclick="collectRooftopStar()" ${(!isStarfallTime || alreadyCollected) ? 'disabled' : ''} class="${isStarfallTime && !alreadyCollected ? 'btn-gradient' : 'bg-slate-600 opacity-60'} px-6 py-3 rounded-2xl text-xs font-black shadow-lg disabled:cursor-not-allowed">${alreadyCollected ? '✅ 오늘 별똥별 수집 완료' : '🌟 별똥별 조각 줍기'}</button>
             <p class="text-xs text-indigo-200">내가 모은 별빛 조각: <strong>${Number(currentUser.rooftopStarCount)||0}개</strong></p>
+
+            <section class="relative mt-4 rounded-2xl border border-amber-300/40 bg-indigo-900/70 p-4 text-left">
+              <div class="flex items-center justify-between gap-2"><div><h4 class="font-black text-amber-100">✨ 별빛 교환 상점</h4><p class="text-[10px] text-indigo-200">모은 별빛 조각으로 특별한 아이템을 교환하세요.</p></div><span class="rounded-full bg-amber-300/15 px-3 py-1 text-xs font-black text-amber-100">보유 \${Number(currentUser.rooftopStarCount)||0}개</span></div>
+              <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <article class="rounded-xl border border-white/10 bg-white/10 p-3"><div class="text-2xl">🎀</div><b class="mt-1 block text-xs text-white">별빛 머리핀</b><p class="mt-1 text-[10px] text-indigo-200">캐릭터 꾸미기 수집 아이템</p><p class="mt-2 text-[10px] font-black text-amber-200">3 조각 · 보유 \${Number(currentUser.rooftopStarItems?.hairpin)||0}개</p><button onclick="exchangeRooftopStarItem('hairpin')" class="mt-2 w-full rounded-lg bg-amber-300 px-2 py-2 text-[10px] font-black text-indigo-950">교환하기</button></article>
+                <article class="rounded-xl border border-white/10 bg-white/10 p-3"><div class="text-2xl">🧪</div><b class="mt-1 block text-xs text-white">별가루 물약</b><p class="mt-1 text-[10px] text-indigo-200">사용하면 체력 20 회복</p><p class="mt-2 text-[10px] font-black text-amber-200">2 조각 · 보유 \${Number(currentUser.rooftopStarItems?.potion)||0}개</p><button onclick="exchangeRooftopStarItem('potion')" class="mt-2 w-full rounded-lg bg-amber-300 px-2 py-2 text-[10px] font-black text-indigo-950">교환하기</button></article>
+                <article class="rounded-xl border border-white/10 bg-white/10 p-3"><div class="text-2xl">🌟</div><b class="mt-1 block text-xs text-white">별빛 미니 조명</b><p class="mt-1 text-[10px] text-indigo-200">내 집 장식 수집 아이템</p><p class="mt-2 text-[10px] font-black text-amber-200">5 조각 · 보유 \${Number(currentUser.rooftopStarItems?.lamp)||0}개</p><button onclick="exchangeRooftopStarItem('lamp')" class="mt-2 w-full rounded-lg bg-amber-300 px-2 py-2 text-[10px] font-black text-indigo-950">교환하기</button></article>
+              </div>
+              <div class="mt-3 rounded-xl bg-black/20 p-3"><div class="flex items-center justify-between gap-2"><b class="text-[11px] text-indigo-100">🎒 별빛 아이템 보관함</b><span class="text-[10px] text-indigo-300">물약은 바로 사용할 수 있어요.</span></div><div class="mt-2 flex flex-wrap gap-2 text-[10px] text-white"><span>🎀 머리핀 \${Number(currentUser.rooftopStarItems?.hairpin)||0}개</span><span>🧪 물약 \${Number(currentUser.rooftopStarItems?.potion)||0}개</span><span>🌟 조명 \${Number(currentUser.rooftopStarItems?.lamp)||0}개</span></div><button onclick="useRooftopStarPotion()" class="mt-3 w-full rounded-lg border border-sky-300/40 bg-sky-400/20 px-3 py-2 text-[10px] font-black text-sky-100">🧪 별가루 물약 사용 · 체력 +20</button></div>
+            </section>
+
             <button onclick="relaxAtRooftop()" class="px-5 py-2 rounded-xl bg-white/10 text-xs font-bold">🌬️ 루프탑 바람 쐬기 (무료 · ⚡+15)</button>
           </div>`;
       }
@@ -11193,5 +11204,70 @@ const STUDENT_QUIZ_BANK=[
     })();
 
   </script>
+
+<script id="emerald-rooftop-avatar-and-star-exchange">
+(function(){
+  'use strict';
+  if(window.__emeraldRooftopAvatarAndStarExchange)return;
+  window.__emeraldRooftopAvatarAndStarExchange=true;
+  const items={hairpin:{name:'별빛 머리핀',cost:3},potion:{name:'별가루 물약',cost:2},lamp:{name:'별빛 미니 조명',cost:5}};
+  window.exchangeRooftopStarItem=function(id){
+    if(!currentUser)return;
+    const item=items[id];if(!item)return;
+    const balance=Math.max(0,Number(currentUser.rooftopStarCount)||0);
+    if(balance<item.cost){showToast('별빛 조각이 부족합니다. '+item.cost+'개가 필요해요.','amber');return;}
+    currentUser.rooftopStarCount=balance-item.cost;
+    currentUser.rooftopStarItems=currentUser.rooftopStarItems&&typeof currentUser.rooftopStarItems==='object'?currentUser.rooftopStarItems:{};
+    currentUser.rooftopStarItems[id]=(Number(currentUser.rooftopStarItems[id])||0)+1;
+    saveCurrentUser();
+    showToast('✨ '+item.name+' 1개를 교환했습니다!','emerald');
+    renderLobbyFloorContent();
+  };
+  window.useRooftopStarPotion=function(){
+    if(!currentUser)return;
+    currentUser.rooftopStarItems=currentUser.rooftopStarItems&&typeof currentUser.rooftopStarItems==='object'?currentUser.rooftopStarItems:{};
+    if((Number(currentUser.rooftopStarItems.potion)||0)<1){showToast('사용할 별가루 물약이 없습니다.','amber');return;}
+    const max=Math.max(0,Number(currentUser.maxStamina)||100);
+    const before=Math.max(0,Number(currentUser.stamina)||0);
+    if(before>=max){showToast('체력이 이미 가득 찼습니다.','sky');return;}
+    currentUser.rooftopStarItems.potion--;
+    currentUser.stamina=Math.min(max,before+20);
+    saveCurrentUser();
+    showToast('🧪 별가루 물약을 사용해 체력을 '+(currentUser.stamina-before)+' 회복했습니다.','emerald');
+    renderLobbyFloorContent();
+  };
+  const style=document.createElement('style');
+  style.textContent='#et-town-avatar{position:fixed;z-index:38;right:8px;bottom:calc(88px + env(safe-area-inset-bottom));width:82px;height:166px;pointer-events:none;display:none;filter:drop-shadow(0 5px 6px #0f172a44)}#et-town-avatar.et-on{display:block}#et-town-avatar .figure{position:absolute;inset:0;transform-origin:50% 100%;animation:et-breathe 3s ease-in-out infinite}#et-town-avatar .head{position:absolute;left:25px;top:5px;width:32px;height:37px;border-radius:48%;background:#f1c6a5;border:2px solid #fff;overflow:hidden;z-index:2}#et-town-avatar .head img{width:100%;height:100%;object-fit:cover}#et-town-avatar .hair{position:absolute;z-index:3;left:21px;top:0;width:40px;height:21px;border-radius:55% 55% 20% 20%;background:var(--et-hair,#27313b)}#et-town-avatar .torso{position:absolute;left:19px;top:42px;width:44px;height:59px;border-radius:13px 13px 9px 9px;background:var(--et-clothes,#16866b);border:2px solid #ffffffaa}#et-town-avatar .arm{position:absolute;top:49px;width:13px;height:49px;border-radius:10px;background:#f1c6a5;transform-origin:50% 7px}#et-town-avatar .arm.l{left:10px;transform:rotate(12deg)}#et-town-avatar .arm.r{right:9px;transform:rotate(-12deg)}#et-town-avatar .leg{position:absolute;top:97px;width:15px;height:56px;border-radius:10px;background:#334155}#et-town-avatar .leg.l{left:25px}#et-town-avatar .leg.r{left:44px}#et-town-avatar .spark{position:absolute;left:0;top:30px;font-size:24px;opacity:0}#et-town-avatar.et-plant .figure,#et-town-avatar.et-star .figure{animation:et-bend 1.6s ease-in-out 1}#et-town-avatar.et-plant .arm.r{animation:et-plant 1.6s ease-in-out 1}#et-town-avatar.et-star .spark{animation:et-pick 1.4s ease-out 1}@keyframes et-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes et-bend{0%,100%{transform:rotate(0)}35%,75%{transform:rotate(22deg) translateY(5px)}}@keyframes et-plant{0%,100%{transform:rotate(-12deg)}45%,75%{transform:rotate(70deg)}}@keyframes et-pick{0%{opacity:0;transform:translate(0,10px) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translate(-25px,-48px) scale(1.3)}}@media(max-width:640px){#et-town-avatar{transform:scale(.82);transform-origin:bottom right;right:3px;bottom:calc(76px + env(safe-area-inset-bottom))}}@media(prefers-reduced-motion:reduce){#et-town-avatar .figure,#et-town-avatar.et-plant .arm.r,#et-town-avatar.et-star .spark{animation:none}}';
+  document.head.appendChild(style);
+  const avatar=document.createElement('div');avatar.id='et-town-avatar';
+  avatar.innerHTML='<div class="figure"><div class="spark">🌟</div><div class="hair"></div><div class="head"></div><div class="torso"></div><div class="arm l"></div><div class="arm r"></div><div class="leg l"></div><div class="leg r"></div></div>';
+  document.body.appendChild(avatar);
+  function paint(){
+    let u=null;try{u=typeof currentUser!=='undefined'?currentUser:null}catch(e){}
+    if(!u||!u.nickname){avatar.classList.remove('et-on');return;}
+    let tab='';try{tab=typeof activeTab!=='undefined'?activeTab:''}catch(e){}
+    if(tab&&tab!=='lobby'){avatar.classList.remove('et-on');return;}
+    avatar.classList.add('et-on');
+    avatar.style.setProperty('--et-hair',u.hairColor||u.avatarHairColor||'#263238');
+    avatar.style.setProperty('--et-clothes',u.avatarColor||u.clothesColor||'#16866b');
+    const head=avatar.querySelector('.head');
+    if(u.profilePhoto){head.innerHTML='<img alt="" src="'+String(u.profilePhoto).replace(/"/g,'&quot;')+'">';}
+    else{head.textContent=(u.job&&u.job.icon)||'🙂';head.style.display='flex';head.style.alignItems='center';head.style.justifyContent='center';}
+  }
+  function motion(kind){
+    paint();avatar.classList.remove('et-plant','et-star');void avatar.offsetWidth;
+    avatar.classList.add('et-on','et-'+kind);
+    setTimeout(()=>avatar.classList.remove('et-'+kind),1900);
+  }
+  const oldPlant=window.plantRooftopCrop;
+  if(typeof oldPlant==='function')window.plantRooftopCrop=function(){const r=oldPlant.apply(this,arguments);motion('plant');return r;};
+  const oldCollect=window.collectRooftopStar;
+  if(typeof oldCollect==='function')window.collectRooftopStar=function(){const before=Number(currentUser&&currentUser.rooftopStarCount)||0;const r=oldCollect.apply(this,arguments);if((Number(currentUser&&currentUser.rooftopStarCount)||0)>before)motion('star');return r;};
+  const oldWater=window.waterRooftopCrop;
+  if(typeof oldWater==='function')window.waterRooftopCrop=function(){const r=oldWater.apply(this,arguments);motion('plant');return r;};
+  setInterval(paint,1200);
+})();
+</script>
+
 </body>
 </html>
