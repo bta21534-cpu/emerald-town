@@ -11205,7 +11205,7 @@ const STUDENT_QUIZ_BANK=[
 
   </script>
 
-<script id="emerald-rooftop-avatar-and-star-exchange">
+<script id="emerald-rooftop-star-exchange">
 (function(){
   'use strict';
   if(window.__emeraldRooftopAvatarAndStarExchange)return;
@@ -11236,37 +11236,7 @@ const STUDENT_QUIZ_BANK=[
     showToast('🧪 별가루 물약을 사용해 체력을 '+(currentUser.stamina-before)+' 회복했습니다.','emerald');
     renderLobbyFloorContent();
   };
-  const style=document.createElement('style');
-  style.textContent='#et-town-avatar{position:fixed;z-index:38;right:8px;bottom:calc(88px + env(safe-area-inset-bottom));width:82px;height:166px;pointer-events:none;display:none;filter:drop-shadow(0 5px 6px #0f172a44)}#et-town-avatar.et-on{display:block}#et-town-avatar .figure{position:absolute;inset:0;transform-origin:50% 100%;animation:et-breathe 3s ease-in-out infinite}#et-town-avatar .head{position:absolute;left:25px;top:5px;width:32px;height:37px;border-radius:48%;background:#f1c6a5;border:2px solid #fff;overflow:hidden;z-index:2}#et-town-avatar .head img{width:100%;height:100%;object-fit:cover}#et-town-avatar .hair{position:absolute;z-index:3;left:21px;top:0;width:40px;height:21px;border-radius:55% 55% 20% 20%;background:var(--et-hair,#27313b)}#et-town-avatar .torso{position:absolute;left:19px;top:42px;width:44px;height:59px;border-radius:13px 13px 9px 9px;background:var(--et-clothes,#16866b);border:2px solid #ffffffaa}#et-town-avatar .arm{position:absolute;top:49px;width:13px;height:49px;border-radius:10px;background:#f1c6a5;transform-origin:50% 7px}#et-town-avatar .arm.l{left:10px;transform:rotate(12deg)}#et-town-avatar .arm.r{right:9px;transform:rotate(-12deg)}#et-town-avatar .leg{position:absolute;top:97px;width:15px;height:56px;border-radius:10px;background:#334155}#et-town-avatar .leg.l{left:25px}#et-town-avatar .leg.r{left:44px}#et-town-avatar .spark{position:absolute;left:0;top:30px;font-size:24px;opacity:0}#et-town-avatar.et-plant .figure,#et-town-avatar.et-star .figure{animation:et-bend 1.6s ease-in-out 1}#et-town-avatar.et-plant .arm.r{animation:et-plant 1.6s ease-in-out 1}#et-town-avatar.et-star .spark{animation:et-pick 1.4s ease-out 1}@keyframes et-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes et-bend{0%,100%{transform:rotate(0)}35%,75%{transform:rotate(22deg) translateY(5px)}}@keyframes et-plant{0%,100%{transform:rotate(-12deg)}45%,75%{transform:rotate(70deg)}}@keyframes et-pick{0%{opacity:0;transform:translate(0,10px) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translate(-25px,-48px) scale(1.3)}}@media(max-width:640px){#et-town-avatar{transform:scale(.82);transform-origin:bottom right;right:3px;bottom:calc(76px + env(safe-area-inset-bottom))}}@media(prefers-reduced-motion:reduce){#et-town-avatar .figure,#et-town-avatar.et-plant .arm.r,#et-town-avatar.et-star .spark{animation:none}}';
-  document.head.appendChild(style);
-  const avatar=document.createElement('div');avatar.id='et-town-avatar';
-  avatar.innerHTML='<div class="figure"><div class="spark">🌟</div><div class="hair"></div><div class="head"></div><div class="torso"></div><div class="arm l"></div><div class="arm r"></div><div class="leg l"></div><div class="leg r"></div></div>';
-  document.body.appendChild(avatar);
-  function paint(){
-    let u=null;try{u=typeof currentUser!=='undefined'?currentUser:null}catch(e){}
-    if(!u||!u.nickname){avatar.classList.remove('et-on');return;}
-    let tab='';try{tab=typeof activeTab!=='undefined'?activeTab:''}catch(e){}
-    if(tab&&tab!=='lobby'){avatar.classList.remove('et-on');return;}
-    avatar.classList.add('et-on');
-    avatar.style.setProperty('--et-hair',u.hairColor||u.avatarHairColor||'#263238');
-    avatar.style.setProperty('--et-clothes',u.avatarColor||u.clothesColor||'#16866b');
-    const head=avatar.querySelector('.head');
-    if(u.profilePhoto){head.innerHTML='<img alt="" src="'+String(u.profilePhoto).replace(/"/g,'&quot;')+'">';}
-    else{head.textContent=(u.job&&u.job.icon)||'🙂';head.style.display='flex';head.style.alignItems='center';head.style.justifyContent='center';}
-  }
-  function motion(kind){
-    paint();avatar.classList.remove('et-plant','et-star');void avatar.offsetWidth;
-    avatar.classList.add('et-on','et-'+kind);
-    setTimeout(()=>avatar.classList.remove('et-'+kind),1900);
-  }
-  const oldPlant=window.plantRooftopCrop;
-  if(typeof oldPlant==='function')window.plantRooftopCrop=function(){const r=oldPlant.apply(this,arguments);motion('plant');return r;};
-  const oldCollect=window.collectRooftopStar;
-  if(typeof oldCollect==='function')window.collectRooftopStar=function(){const before=Number(currentUser&&currentUser.rooftopStarCount)||0;const r=oldCollect.apply(this,arguments);if((Number(currentUser&&currentUser.rooftopStarCount)||0)>before)motion('star');return r;};
-  const oldWater=window.waterRooftopCrop;
-  if(typeof oldWater==='function')window.waterRooftopCrop=function(){const r=oldWater.apply(this,arguments);motion('plant');return r;};
-  setInterval(paint,1200);
-})();
+  })();
 </script>
 
 </body>
