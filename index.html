@@ -9583,14 +9583,22 @@ const STUDENT_QUIZ_BANK=[
             return an - bn || a.roomNumber.localeCompare(b.roomNumber, 'ko');
           });
           return { floorNo, units };
+        });
+        // Display the 50 building floors as five large sections, with every residence nested inside its section.
+        const apartmentSections = Array.from({length:5}, (_,i) => {
+          const startFloor = i * 10 + 1;
+          const endFloor = startFloor + 9;
+          const floors = apartmentFloors.filter(floor => floor.floorNo >= startFloor && floor.floorNo <= endFloor);
+          const units = floors.flatMap(floor => floor.units.map(unit => ({...unit, floorNo: floor.floorNo})));
+          return { sectionNo: i + 1, startFloor, endFloor, floors, units };
         }).reverse();
 
         box.innerHTML = `
           <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4 border-2 border-sky-200 bg-gradient-to-br from-sky-50 via-white to-emerald-50">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 pb-3">
               <div class="flex items-center gap-3"><span class="text-4xl">🏢</span><div>
-                <h3 class="text-lg font-black text-sky-950">에메랄드 스카이 아파트 · 1~50층</h3>
-                <p class="text-xs text-slate-500">각 호수는 복도나 엘리베이터 없이 서로 분리된 독립 세대 공간입니다. 등록된 호수에 맞춰 층별로 배치합니다.</p>
+                <h3 class="text-lg font-black text-sky-950">에메랄드 스카이 아파트 · 5개 층 구역</h3>
+                <p class="text-xs text-slate-500">건물 전체를 10개 층씩 5개 구역으로 나누고, 각 구역 안에 해당 호수를 모두 모아 표시합니다. 세대는 복도나 엘리베이터 없이 서로 분리된 독립 공간입니다.</p>
               </div></div>
               <div class="flex items-center gap-2"><span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-black">내 호수: ${u.roomNumber || '미등록'}</span>
                 <button onclick="switchMainTab('profile')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">호수 입력/수정 →</button>
@@ -9608,23 +9616,23 @@ const STUDENT_QUIZ_BANK=[
               </div>
             `}
             <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold text-slate-600">
-              <span class="rounded-lg bg-white border px-2.5 py-1.5">총 50개 층</span>
+              <span class="rounded-lg bg-white border px-2.5 py-1.5">총 5개 구역 · 구역당 10개 층</span>
               <span class="rounded-lg bg-white border px-2.5 py-1.5">입주 층 ${occupiedFloorCount}개</span>
               <span class="rounded-lg bg-white border px-2.5 py-1.5">등록 세대 ${Array.from(floorMap.values()).reduce((n,m)=>n+m.size,0)}개</span>
               <span class="rounded-lg bg-white border px-2.5 py-1.5">입주 회원 ${mergedResidents.length-unassignedResidents.length}명</span>
             </div>
-            <div class="space-y-3">
-              ${apartmentFloors.map(floor => `
-                <section class="overflow-hidden rounded-2xl border-2 ${floor.units.length ? 'border-sky-200 bg-white' : 'border-slate-200 bg-slate-50'}">
-                  <div class="flex items-center justify-between gap-2 px-3 py-2.5 ${floor.units.length ? 'bg-sky-100' : 'bg-slate-100'}">
-                    <div class="flex items-center gap-2"><span class="text-lg">🏢</span><b class="text-sm font-black text-slate-800">${floor.floorNo}층</b><span class="text-[10px] text-slate-500">독립 세대 구역</span></div>
-                    <span class="rounded-lg bg-white/90 px-2 py-1 text-[10px] font-black text-slate-600">${floor.units.length}세대</span>
+            <div class="space-y-4">
+              ${apartmentSections.map(section => `
+                <section class="overflow-hidden rounded-2xl border-2 ${section.units.length ? 'border-sky-200 bg-white' : 'border-slate-200 bg-slate-50'}">
+                  <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-3 ${section.units.length ? 'bg-sky-100' : 'bg-slate-100'}">
+                    <div class="flex items-center gap-2"><span class="text-xl">🏢</span><b class="text-sm font-black text-slate-800">${section.sectionNo}구역</b><span class="text-[10px] text-slate-500">${section.startFloor}~${section.endFloor}층 전체</span></div>
+                    <span class="rounded-lg bg-white/90 px-2 py-1 text-[10px] font-black text-slate-600">${section.units.length}세대</span>
                   </div>
-                  ${floor.units.length ? `
-                    <div class="grid grid-cols-2 gap-2.5 p-2.5 sm:gap-3">
-                      ${floor.units.map(unit => `
+                  ${section.units.length ? `
+                    <div class="grid grid-cols-2 gap-2.5 p-2.5 sm:grid-cols-3 sm:gap-3">
+                      ${section.units.map(unit => `
                         <article class="min-w-0 rounded-xl border-2 border-slate-200 bg-gradient-to-b from-white to-sky-50 p-2">
-                          <div class="flex items-center justify-between gap-1 border-b border-slate-200 pb-1.5 mb-2"><span class="text-[10px] font-bold text-slate-500">독립 아파트</span><b class="rounded-md bg-sky-600 px-2 py-1 text-[11px] text-white">${unit.roomNumber}</b></div>
+                          <div class="flex items-center justify-between gap-1 border-b border-slate-200 pb-1.5 mb-2"><span class="text-[10px] font-bold text-slate-500">${unit.floorNo}층 · 독립 세대</span><b class="rounded-md bg-sky-600 px-2 py-1 text-[11px] text-white">${unit.roomNumber}</b></div>
                           <div class="space-y-1.5">${unit.members.map(member => `
                             <button onclick="openMemberLicenseModal('${member.nickname}')" class="w-full min-w-0 rounded-lg border border-emerald-100 bg-emerald-50 p-2 flex items-center gap-2 text-left hover:bg-emerald-100 transition">
                               ${renderAvatarVisual(member, 'w-8 h-8', 'text-sm')}
@@ -9635,7 +9643,7 @@ const STUDENT_QUIZ_BANK=[
                         </article>
                       `).join('')}
                     </div>
-                  ` : `<div class="px-3 py-2 text-[10px] text-slate-400">등록된 입주민이 없는 층입니다.</div>`}
+                  ` : `<div class="px-3 py-3 text-[10px] text-slate-400">이 구역에 등록된 세대가 없습니다.</div>`}
                 </section>
               `).join('')}
             </div>
