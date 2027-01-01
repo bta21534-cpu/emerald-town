@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10172b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>갤럭시 에드</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10172b;color:white;font-family:system-ui,sans-serif}
+canvas{display:block}.ui{position:fixed;inset:0;pointer-events:none}.panel{pointer-events:auto;background:#17233bdd;border:1px solid #ffffff35;border-radius:15px;padding:10px;backdrop-filter:blur(8px)}
+header{display:flex;justify-content:space-between;padding:12px;gap:8px}.brand{font-weight:900;color:#a8f0ce}.buttons{display:flex;gap:5px;flex-wrap:wrap}
+button{background:#294263;color:white;border:1px solid #ffffff40;border-radius:11px;padding:9px;font-weight:700}button.active{background:#80dfb5;color:#10251e}
+footer{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:end}.small{font-size:11px;opacity:.8;margin-top:6px}
+#toast{position:fixed;top:75px;left:50%;transform:translateX(-50%);background:#17233bee;padding:9px 14px;border-radius:18px;display:none}
+@media(orientation:portrait){footer{flex-direction:column;align-items:stretch}header{align-items:flex-start}.buttons{justify-content:flex-end}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="ui">
+<header><div class="panel"><div class="brand">✦ GALAXY ED</div><div class="small">나만의 작은 행성 만들기</div></div>
+<div class="panel buttons"><button id="spin">행성 회전</button><button id="questToggle">주민 퀘스트</button><button id="shortcutToggle">단축키 설정</button><button id="sound">♫ 효과음 켬</button><button id="voice">주민 목소리 켬</button></div></header>
+<footer>
+<div class="panel"><div class="buttons" id="planets"></div><div class="small" id="description">호수와 작은 섬이 있는 행성</div></div>
+<div class="panel"><div class="buttons"><button data-build="다리">다리 놓기</button><button data-build="사다리">사다리 놓기</button><button data-build="미끄럼틀">미끄럼틀 놓기</button><button id="turn">선택물 회전</button><button id="delete">선택물 삭제</button></div><div class="small">행성을 드래그해 둘러보세요. 건설 도구를 선택한 뒤 바닥을 누르면 설치됩니다. WASD 또는 방향키로 이동합니다.</div></div>
+</footer></div><div id="toast"></div>
+<section id="questPanel" class="panel" aria-label="주민 퀘스트" style="display:none;position:fixed;z-index:5;right:12px;top:76px;width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 160px);overflow:auto;pointer-events:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>✦ 주민 의뢰 게시판</strong><button id="questClose">닫기</button></div><div id="questStats" class="small"></div><div id="questList"></div><hr style="border-color:#ffffff30"><strong>호감도 특별 보상</strong><div id="affectionRewards" class="small"></div><hr style="border-color:#ffffff30"><strong>내 특별 소지품</strong><div id="specialInventory" class="small"></div></section>
+<section id="shortcutPanel" class="panel" style="display:none;position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,calc(100vw - 24px));max-height:80vh;overflow:auto;pointer-events:auto"><div style="display:flex;justify-content:space-between;align-items:center"><strong>⌨ 단축키 설정</strong><button id="shortcutClose">닫기</button></div><div class="small">변경을 누른 뒤 원하는 키를 누르세요. 설정은 이 기기에 저장됩니다.</div><div id="shortcutRows"></div><button id="shortcutReset" style="margin-top:8px">기본값으로 초기화</button></section>
+<script>
+(()=>{let orientationRequested=false;async function requestLandscape(){if(orientationRequested)return;if(!screen.orientation||!screen.orientation.lock)return;try{await screen.orientation.lock('landscape');orientationRequested=true;}catch(e){orientationRequested=false;}}
+async function enterGameLandscape(){try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:'hide'});}}catch(e){}await requestLandscape();}
+window.addEventListener('load',()=>{requestLandscape();});
+document.addEventListener('pointerdown',()=>{if(!orientationRequested)enterGameLandscape();},{once:true,passive:true});
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)requestLandscape();});
+})();
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e6);scene.fog=new THREE.Fog(0x9bc9e6,25,65);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,150);camera.position.set(9,8,12);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,1,0);orbit.enableDamping=true;orbit.maxPolarAngle=Math.PI*.48;
+scene.add(new THREE.HemisphereLight(0xffffff,0x607b8b,2));let sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(8,14,7);sun.castShadow=true;scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const names=['호수 행성','산악 행성','폭포 행성','바다 행성','태양 행성'];
+const descriptions=['잔잔한 호수와 작은 섬','초록 산과 바위 봉우리','절벽과 시원한 폭포','푸른 바다와 모래섬','따뜻한 빛과 황금빛 들판'];
+const colors=[0x8bcf9c,0x86b77a,0x91c99b,0xe7d39b,0xe8bd70], waters=[0x65b9d8,0x91a8b8,0x4daed0,0x258fc4,0xf4a34e];
+let planet=0,build='',selected=null,placed=[],sound=true,voiceEnabled=true,activeNpcMouth=null,speechUntil=0;
+const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+function clear(){while(world.children.length){let o=world.children[0];world.remove(o);o.traverse(x=>{x.geometry?.dispose();if(x.material?.dispose)x.material.dispose()})}placed=[];selected=null}
+function mesh(geo,color,x,y,z){let m=new THREE.Mesh(geo,material(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;world.add(m);return m}
+function createPlanet(i){clear();mesh(new THREE.CylinderGeometry(7,7.8,1.3,64),colors[i],0,-.7,0);let sea=mesh(new THREE.CircleGeometry(15,64),waters[i],0,-1.38,0);sea.rotation.x=-Math.PI/2;
+if(i===0){for(let j=0;j<7;j++){let a=j*6.28/7;mesh(new THREE.SphereGeometry(.65,20,16),0x68b5a0,Math.cos(a)*5,.15,Math.sin(a)*5)}}
+if(i===1){for(let j=0;j<8;j++){let a=j*2.4;mesh(new THREE.ConeGeometry(1.4,3.5,6),0x668e69,Math.cos(a)*4,.9,Math.sin(a)*4)}}
+if(i===2){mesh(new THREE.BoxGeometry(2,4,1.2),0x829e9a,-4,1.2,-2);mesh(new THREE.CylinderGeometry(.35,.5,3,16),0x7bd9ef,-4,-.2,-1.2)}
+if(i===3){for(let j=0;j<5;j++){let a=j*1.25;mesh(new THREE.SphereGeometry(.55,20,16),0x4d9d69,Math.cos(a)*4,.1,Math.sin(a)*4)}}
+if(i===4){for(let j=0;j<9;j++){let a=j*6.28/9;mesh(new THREE.BoxGeometry(.35,1.3,.35),0xc98c42,Math.cos(a)*4,.1,Math.sin(a)*4)}}
+mesh(new THREE.BoxGeometry(1.5,.08,7),0xd8c69b,0,.02,0);
+mesh(new THREE.BoxGeometry(2,1.5,1.8),0xffe5bf,1,.55,-2);let roof=mesh(new THREE.ConeGeometry(1.65,.9,4),0xd77e72,1,1.75,-2);roof.rotation.y=Math.PI/4;
+mesh(new THREE.SphereGeometry(.32,20,16),0xffd2ad,0,.42,2);
+for(let j=0;j<12;j++){let a=j*2.4;let t=mesh(new THREE.SphereGeometry(.22,16,12),0x477e53,Math.cos(a)*6,.1,Math.sin(a)*6);t.scale.y=1.8}
+const npcColors=[0xe7a9a0,0x8db6e8,0xb8a0e8,0xe6bd7a,0x91d5bd];
+const npc=new THREE.Group();npc.position.set(-2.2,0,1.7);
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.29,.36,.75,16),material(npcColors[i]));body.position.y=.62;npc.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),material(0xffd5b8));head.position.y=1.35;npc.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,12),material([0x493b36,0x5a4735,0x493b36,0x704a35,0x493b36][i]));hair.position.set(0,1.53,-.04);hair.scale.set(1,.65,1);npc.add(hair);
+for(const x of [-.12,.12]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),material(0x302b32));eye.position.set(x,1.38,.29);npc.add(eye)}
+const mouth=new THREE.Mesh(new THREE.SphereGeometry(.065,12,8),material(0x754a4a));mouth.position.set(0,1.24,.315);mouth.scale.set(1,.22,.45);npc.add(mouth);activeNpcMouth=mouth;
+npc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});world.add(npc);
+}
+function notify(s){let t=document.querySelector('#toast');t.textContent=s;t.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.style.display='none',1800)}
+function tone(){if(!sound)return;try{let c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=520;g.gain.value=.03;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.12);o.stop(c.currentTime+.13)}catch(e){}}
+function choose(i){planet=i;createPlanet(i);document.querySelector('#description').textContent=descriptions[i];[...document.querySelectorAll('#planets button')].forEach((b,j)=>b.classList.toggle('active',i===j));tone()}
+names.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>choose(i);document.querySelector('#planets').append(b)});
+function buildObject(type,p){let g=new THREE.Group(),c=type==='다리'?0xc99a66:type==='사다리'?0xb58a54:0xe88791;
+if(type==='다리'){let d=new THREE.Mesh(new THREE.BoxGeometry(2.5,.16,.85),material(c));d.position.y=.65;g.add(d);for(let x of [-1,1]){let r=new THREE.Mesh(new THREE.BoxGeometry(.12,.55,.12),material(0xf0d8ad));r.position.set(x,.92,0);g.add(r)}}
+if(type==='사다리'){for(let x of [-.42,.42]){let s=new THREE.Mesh(new THREE.BoxGeometry(.12,2,.12),material(c));s.position.set(x,1,0);g.add(s)}for(let y=.2;y<2;y+=.3){let r=new THREE.Mesh(new THREE.BoxGeometry(.95,.09,.12),material(0xe5c18b));r.position.y=y;g.add(r)}}
+if(type==='미끄럼틀'){let s=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,2.5),material(c));s.position.y=.65;s.rotation.x=-.35;g.add(s);for(let x of [-.48,.48]){let r=new THREE.Mesh(new THREE.BoxGeometry(.12,.3,2.5),material(0xf6c6cb));r.position.set(x,.82,0);r.rotation.x=-.35;g.add(r)}}
+g.position.set(p.x,0,p.z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});world.add(g);g.userData.kind=type;placed.push(g);selected=g;notify(type+' 설치 완료');window.dispatchEvent(new CustomEvent('galaxy-build',{detail:{planet,type}}));tone()}
+function point(e){let r=renderer.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),ray=new THREE.Raycaster();ray.setFromCamera(v,camera);let p=new THREE.Vector3();return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)?p:null}
+renderer.domElement.addEventListener('pointerdown',e=>{if(build){let p=point(e);if(p)buildObject(build,p);build='';document.querySelectorAll('[data-build]').forEach(b=>b.classList.remove('active'))}});
+document.querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>{build=b.dataset.build;document.querySelectorAll('[data-build]').forEach(x=>x.classList.toggle('active',x===b));notify('바닥을 눌러 '+build+' 설치')});
+document.querySelector('#turn').onclick=()=>{if(selected)selected.rotation.y+=Math.PI/4};
+document.querySelector('#delete').onclick=()=>{if(selected){world.remove(selected);placed=placed.filter(x=>x!==selected);selected=null;notify('선택물을 삭제했어요')}};
+document.querySelector('#spin').onclick=()=>{let start=Date.now();function spin(){if(Date.now()-start>1800)return;world.rotation.y+=.012;requestAnimationFrame(spin)}spin()};
+document.querySelector('#sound').onclick=e=>{sound=!sound;e.target.textContent=sound?'♫ 효과음 켬':'♫ 효과음 끔';e.target.classList.toggle('active',sound);tone()};
+window.addEventListener('galaxy-move',e=>{const {x,z}=e.detail;camera.position.x+=x;camera.position.z+=z;orbit.target.x+=x;orbit.target.z+=z;});
+window.galaxySpeak=(message)=>{notify(message);if(!voiceEnabled||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='ko-KR';u.rate=.94;u.pitch=1.08;const korean=speechSynthesis.getVoices().find(v=>v.lang?.toLowerCase().startsWith('ko'));if(korean)u.voice=korean;u.onstart=()=>{speechUntil=performance.now()+Math.max(1200,message.length*95)};u.onend=()=>{speechUntil=0};speechSynthesis.speak(u)}catch(e){}};
+document.querySelector('#voice').onclick=e=>{voiceEnabled=!voiceEnabled;e.target.textContent=voiceEnabled?'주민 목소리 켬':'주민 목소리 끔';e.target.classList.toggle('active',voiceEnabled);if(!voiceEnabled&&'speechSynthesis' in window)speechSynthesis.cancel()};
+function animate(){requestAnimationFrame(animate);if(activeNpcMouth){const speaking=performance.now()<speechUntil;activeNpcMouth.scale.y=speaking?.22+.55*(.5+.5*Math.sin(performance.now()*.035)):.22}orbit.update();renderer.render(scene,camera)}animate();choose(0);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+
+<script>
+(()=>{
+const panel=document.getElementById('questPanel');
+const residents=[
+ {name:'루미',planet:0,quest:'호수 산책길을 함께 둘러봐요',kind:'talk',target:1,coin:40,aff:10},
+ {name:'바오',planet:1,quest:'산악 마을에 작은 다리를 놓아주세요',kind:'build',build:'다리',target:1,coin:70,aff:15},
+ {name:'나리',planet:2,quest:'폭포 옆에 오르내릴 사다리를 설치해요',kind:'build',build:'사다리',target:1,coin:70,aff:15},
+ {name:'모아',planet:3,quest:'바닷가에 미끄럼틀을 설치해 주세요',kind:'build',build:'미끄럼틀',target:1,coin:80,aff:15},
+ {name:'솔',planet:4,quest:'태양 행성의 풍경을 함께 감상해요',kind:'visit',target:1,coin:50,aff:10}
+];
+const milestones=[
+ {at:10,name:'별빛 구름 소파',type:'가구'},
+ {at:15,name:'폭포 물결 원피스',type:'복장'},
+ {at:20,name:'산봉우리 별 머리핀',type:'악세서리'},
+ {at:25,name:'푸른 바다 조개 목걸이',type:'악세서리'},
+ {at:30,name:'태양 왕관',type:'악세서리'}
+];
+let state={coins:0,affection:{},done:[],claimed:[]};
+try{state={...state,...JSON.parse(localStorage.getItem('galaxyEdResidentQuests')||'{}')};}catch(e){}
+const save=()=>localStorage.setItem('galaxyEdResidentQuests',JSON.stringify(state));
+const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const affection=n=>Number(state.affection[n]||0);
+function render(){
+ document.getElementById('questStats').textContent='보유 코인 '+state.coins+'개 · 퀘스트 보상은 한 번씩 받을 수 있어요.';
+ document.getElementById('questList').innerHTML=residents.map((r,i)=>{
+ const done=state.done.includes(i),a=affection(r.name);
+ return '<div style="border-top:1px solid #ffffff25;padding:9px 0"><b>'+safe(r.name)+' · '+['호수','산악','폭포','바다','태양'][r.planet]+' 주민</b><div class="small">'+safe(r.quest)+'</div><div class="small">보상: 🪙 '+r.coin+' 코인 · ♥ 호감도 +'+r.aff+' (현재 '+a+')</div><div style="display:flex;gap:6px;align-items:center;margin-top:6px">'+(done?'<span class="small">✓ 보상 지급 완료</span>':(r.kind==='talk'?'<button data-quest="'+i+'">주민과 대화하기</button>':(r.kind==='build'?'<span class="small">해당 행성에서 '+safe(r.build)+'를 설치하면 자동 완료돼요.</span>':'<span class="small">해당 행성을 선택하면 자동 완료돼요.</span>')))+'</div></div>';
+ }).join('');
+ document.getElementById('affectionRewards').innerHTML=residents.map(r=>'<div style="margin:5px 0"><b>'+safe(r.name)+'</b> · '+affection(r.name)+'/100 ♥<div style="height:6px;background:#ffffff25;border-radius:5px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,affection(r.name))+'%;background:#80dfb5"></div></div></div>').join('')+
+ '<div class="small">호감도 10 / 15 / 20 / 25 / 30 달성 시 해당 주민의 특별 아이템을 획득합니다.</div>';
+ const items=[];residents.forEach(r=>milestones.forEach(m=>{const id=r.name+':'+m.at;if(affection(r.name)>=m.at&&!state.claimed.includes(id)){state.claimed.push(id);items.push(r.name+'의 '+m.name+' ('+m.type+')');}}));
+ if(items.length){save();window.galaxySpeak('호감도 특별 선물을 받았어요! '+items.join(', '));}
+ document.getElementById('specialInventory').innerHTML=state.claimed.length?state.claimed.map(id=>{const [n,at]=id.split(':');const m=milestones.find(x=>x.at===Number(at));return '<div>✦ '+safe(n)+' · '+safe(m.name)+' <span class="small">('+m.type+')</span></div>'}).join(''):'아직 획득한 특별 아이템이 없어요.';
+ document.querySelectorAll('[data-quest]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.quest);complete(i);if(i===0)window.galaxySpeak(dialogue(residents[i],true))});
+}
+function dialogue(r,done=false){const lines={루미:['안녕! 호숫가를 같이 산책해 줄래?','오늘 호숫가가 반짝반짝 예쁘지? 함께 산책해 줘서 정말 기뻐!'],바오:['안녕! 산악 마을을 이어 줄 작은 다리를 만들어 줄 수 있어?','와, 멋진 다리야! 이제 마을 친구들이 편하게 오갈 수 있겠어. 고마워!'],나리:['폭포 옆에 오르내릴 사다리가 필요해. 도와줄래?','사다리가 생겼네! 폭포 위쪽 풍경도 구경할 수 있겠다. 정말 고마워!'],모아:['바닷가에 미끄럼틀을 설치해 줄래? 친구들과 놀고 싶어!','미끄럼틀이다! 바닷바람을 맞으며 신나게 놀 수 있겠어!'],솔:['안녕! 태양 행성의 풍경을 나와 함께 감상하자!','따뜻한 햇살 아래 함께 있으니 마음이 편안해. 또 놀러 와!']};return (lines[r.name]||['안녕! 만나서 반가워!','또 만나서 반가워!'])[done?1:0]}
+function complete(i){
+ if(state.done.includes(i))return;
+ const r=residents[i];state.done.push(i);state.coins+=r.coin;state.affection[r.name]=affection(r.name)+r.aff;save();render();window.galaxySpeak(r.name+'의 의뢰 완료! 코인 '+r.coin+'개와 호감도 '+r.aff+'을 받았어요. '+dialogue(r));
+}
+document.getElementById('questToggle').onclick=()=>{panel.style.display=panel.style.display==='none'?'block':'none';render()};
+document.getElementById('questClose').onclick=()=>panel.style.display='none';
+window.addEventListener('galaxy-build',e=>{const {planet:p,type}=e.detail;residents.forEach((r,i)=>{if(r.planet===p&&r.kind==='build'&&r.build===type&&!state.done.includes(i)){complete(i);}})});
+document.addEventListener('click',e=>{if(e.target?.id==='description')return;});
+const oldChoose=window.choose;
+document.querySelectorAll('#planets button').forEach((b,i)=>b.addEventListener('click',()=>{residents.forEach((r,j)=>{if(r.planet===i&&r.kind==='visit'&&!state.done.includes(j)){complete(j)}})}));
+render();
+})();
+</script>
+<script>
+(()=>{
+const panel=document.getElementById('shortcutPanel');
+const defaults={north:'w',south:'s',west:'a',east:'d',quests:'q',interact:'e',rotate:'r',remove:'Delete',build:'b',close:'Escape',p1:'1',p2:'2',p3:'3',p4:'4',p5:'5'};
+const labels={north:'이동: 위쪽',south:'이동: 아래쪽',west:'이동: 왼쪽',east:'이동: 오른쪽',quests:'주민 퀘스트 열기',interact:'현재 행성 주민과 대화',rotate:'선택물 회전',remove:'선택물 삭제',build:'건설 도구 선택',close:'취소 / 창 닫기',p1:'호수 행성',p2:'산악 행성',p3:'폭포 행성',p4:'바다 행성',p5:'태양 행성'};
+let keys={...defaults};try{keys={...keys,...JSON.parse(localStorage.getItem('galaxyEdShortcuts')||'{}')}}catch(e){}
+let listening=null;const save=()=>localStorage.setItem('galaxyEdShortcuts',JSON.stringify(keys));
+const norm=k=>k.length===1?k.toLowerCase():k;
+function draw(){document.getElementById('shortcutRows').innerHTML=Object.keys(defaults).map(id=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #ffffff25;padding:7px 0"><span>'+labels[id]+'</span><button data-bind="'+id+'">'+(listening===id?'키를 누르세요…':keys[id])+'</button></div>').join('');document.querySelectorAll('[data-bind]').forEach(b=>b.onclick=()=>{listening=b.dataset.bind;draw()})}
+document.getElementById('shortcutToggle').onclick=()=>{panel.style.display='block';draw()};
+document.getElementById('shortcutClose').onclick=()=>{listening=null;panel.style.display='none'};
+document.getElementById('shortcutReset').onclick=()=>{keys={...defaults};save();listening=null;draw();notify('단축키를 기본값으로 초기화했어요')};
+const questPanel=document.getElementById('questPanel');
+let moving={};
+function isTyping(el){return el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.isContentEditable)}
+window.addEventListener('keydown',e=>{
+ if(listening){e.preventDefault();keys[listening]=norm(e.key);listening=null;save();draw();notify('단축키가 변경됐어요');return}
+ if(isTyping(document.activeElement))return;
+ const k=norm(e.key),action=Object.keys(keys).find(id=>keys[id]===k);
+ if(!action)return;
+ if(['north','south','west','east'].includes(action)){e.preventDefault();const d=action==='north'?[0,-.65]:action==='south'?[0,.65]:action==='west'?[-.65,0]:[.65,0];window.dispatchEvent(new CustomEvent('galaxy-move',{detail:{x:d[0],z:d[1]}}));return}
+ if(action==='quests'){e.preventDefault();document.getElementById('questToggle').click()}
+ if(action==='interact'){e.preventDefault();const active=[...document.querySelectorAll('#planets button')].findIndex(b=>b.classList.contains('active'));const q=[0,1,2,3,4][active]??0;document.getElementById('questToggle').click();const b=document.querySelector('[data-quest="'+q+'"]');if(b)b.click();else window.galaxySpeak(dialogue([{name:'루미'},{name:'바오'},{name:'나리'},{name:'모아'},{name:'솔'}][q],state.done.includes(q)))}
+ if(action==='rotate')document.getElementById('turn').click();
+ if(action==='remove')document.getElementById('delete').click();
+ if(action==='build'){const active=[...document.querySelectorAll('#planets button')].findIndex(b=>b.classList.contains('active'));const wanted=active===2?'사다리':active===3?'미끄럼틀':'다리';document.querySelector('[data-build="'+wanted+'"]')?.click()}
+ if(action==='close'){if(panel.style.display==='block')panel.style.display='none';else if(questPanel.style.display==='block')questPanel.style.display='none';else{document.querySelectorAll('[data-build]').forEach(b=>b.classList.remove('active'));notify('현재 작업을 취소했어요')}}
+ if(/^p[1-5]$/.test(action)){const i=Number(action.slice(1))-1;document.querySelectorAll('#planets button')[i]?.click()}
+});
+draw();
+})();
+</script>
+</body></html>
