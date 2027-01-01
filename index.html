@@ -7086,6 +7086,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         { id: 'soccer', name: '축구', icon: '⚽', cost: 20 },
         { id: 'tetris', name: '테트리스 대결', icon: '🧩', cost: 20 },
         { id: 'mystery', name: '살인사건 추리', icon: '🕵️', cost: 10 },
+        { id: 'park', name: '에메랄드 놀이공원', icon: '🎡', cost: 0 },
 
       ];
 
@@ -7269,6 +7270,66 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     function startMysteryCase(){if(!consumeStamina(10,'살인사건 추리'))return;const choices=MYSTERY_CASES.filter(x=>x!==currentMystery);currentMystery=choices[Math.floor(Math.random()*choices.length)]||MYSTERY_CASES[0];renderMysteryFile();}
     function renderMysteryFile(){const c=currentMystery,e=document.getElementById('mystery-file');if(!c||!e)return;e.innerHTML=`<div class="space-y-3 text-left text-slate-900"><div class="rounded-xl bg-white p-4"><h4 class="text-lg font-black">${c.title}</h4><p>장소: ${c.place} · 피해자: ${c.victim}</p><b class="mt-3 block">현장 자료</b><ul class="list-disc pl-5 text-sm">${c.clues.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="rounded-xl bg-sky-50 p-4"><b>용의자 진술</b>${c.suspects.map((s,i)=>`<div class="mt-2 rounded-lg bg-white p-3 text-sm"><b>${String.fromCharCode(65+i)}. ${s[0]}</b><p>동기: ${s[1]}</p><p>알리바이: ${s[2]}</p><p>진술의 특징: ${s[3]}</p></div>`).join('')}</div><div class="rounded-xl border border-emerald-200 bg-white p-4"><b>최종 문답: 자료와 진술을 종합했을 때 범인은 누구인가요?</b><div class="mt-2 grid gap-2">${c.suspects.map((s,i)=>`<button onclick="answerMystery(${i})" class="rounded-lg border p-3 text-left">${s[0]}</button>`).join('')}</div><p id="mystery-verdict" class="mt-3 text-sm font-bold"></p></div><button onclick="startMysteryCase()" class="rounded-xl bg-slate-800 px-4 py-2 text-white">다른 사건 시작</button></div>`;}
     function answerMystery(i){const c=currentMystery,e=document.getElementById('mystery-verdict');if(!c||!e)return;if(i===c.answer){e.innerHTML='정답! 범인은 <b>'+c.suspects[i][0]+'</b>입니다.<p class="mt-2 font-normal">'+c.why+'</p>';addGold(25000,'추리게임 정답 보상');recordGameVictory(100,'살인사건 추리');}else e.textContent='아직 아닙니다. 현장 자료와 각자의 진술을 다시 대조해 보세요.';}
+    let emeraldParkRide = 'coaster';
+    let emeraldParkRunning = false;
+    let emeraldParkDirection = 1;
+    function initEmeraldPark(stage) {
+      const rides = [
+        {id:'coaster',name:'롤러코스터',icon:'🎢',desc:'급강하와 커브를 질주하는 스릴 코스',scene:'🎢'},
+        {id:'ferris',name:'대관람차',icon:'🎡',desc:'천천히 회전하며 도시 야경을 감상해요',scene:'🎡'},
+        {id:'carousel',name:'회전목마',icon:'🎠',desc:'빙글빙글 도는 클래식 회전목마',scene:'🎠'},
+        {id:'drop',name:'자이로드롭',icon:'🗼',desc:'높이 올라갔다가 시원하게 낙하!',scene:'🎡'},
+        {id:'ship',name:'바이킹',icon:'🚢',desc:'앞뒤로 크게 흔들리는 해적선',scene:'🚢'},
+        {id:'bumper',name:'범퍼카',icon:'🚗',desc:'방향을 바꾸며 직접 운전하는 범퍼카',scene:'🚙'}
+      ];
+      const ride = rides.find(r=>r.id===emeraldParkRide) || rides[0];
+      stage.innerHTML = `
+        <style>
+          .emerald-park-scene{position:relative;min-height:260px;overflow:hidden;border-radius:24px;background:linear-gradient(180deg,#83d8ff 0%,#d8f4ff 60%,#78c879 60%,#399b62 100%);display:flex;align-items:center;justify-content:center}
+          .emerald-park-sun{position:absolute;right:28px;top:22px;font-size:42px}
+          .emerald-park-cloud{position:absolute;left:10%;top:24%;font-size:36px;opacity:.9}
+          .emerald-park-ride{font-size:112px;z-index:1;filter:drop-shadow(0 10px 8px #27624a55);transform-origin:center}
+          .emerald-park-scene.running .emerald-park-ride{animation:emeraldParkRide 1.4s ease-in-out infinite alternate}
+          .emerald-park-scene.running[data-ride="ferris"] .emerald-park-ride,.emerald-park-scene.running[data-ride="carousel"] .emerald-park-ride{animation:emeraldParkSpin 4s linear infinite}
+          .emerald-park-scene.running[data-ride="ship"] .emerald-park-ride{animation:emeraldParkSwing .8s ease-in-out infinite alternate}
+          .emerald-park-scene.running[data-ride="drop"] .emerald-park-ride{animation:emeraldParkDrop 1.8s ease-in-out infinite}
+          .emerald-park-scene.running[data-ride="bumper"] .emerald-park-ride{animation:emeraldParkDrive .7s ease-in-out infinite alternate}
+          @keyframes emeraldParkRide{from{transform:translateY(-12px) rotate(-7deg)}to{transform:translateY(12px) rotate(7deg)}}
+          @keyframes emeraldParkSpin{to{transform:rotate(360deg)}}
+          @keyframes emeraldParkSwing{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+          @keyframes emeraldParkDrop{0%,20%{transform:translateY(-65px)}65%,100%{transform:translateY(65px)}}
+          @keyframes emeraldParkDrive{from{transform:translateX(-48px) rotate(-8deg)}to{transform:translateX(48px) rotate(8deg)}}
+          .emerald-park-ride-btn{border:1px solid #bae6fd;border-radius:16px;padding:10px;background:white;text-align:left;font-weight:800;color:#164e63}
+          .emerald-park-ride-btn.selected{background:#0e7490;color:white;border-color:#0e7490}
+        </style>
+        <div class="space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2"><div><h2 class="text-2xl font-black text-sky-950">🎡 에메랄드 놀이공원</h2><p class="text-sm text-slate-500">원하는 놀이기구를 골라 직접 탑승해 보세요!</p></div><span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">입장 무료</span></div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${rides.map(r=>`<button class="emerald-park-ride-btn ${r.id===ride.id?'selected':''}" onclick="selectEmeraldParkRide('${r.id}')"><span class="text-2xl mr-2">${r.icon}</span><span>${r.name}</span></button>`).join('')}
+          </div>
+          <div id="emerald-park-scene" class="emerald-park-scene ${emeraldParkRunning?'running':''}" data-ride="${ride.id}">
+            <span class="emerald-park-sun">☀️</span><span class="emerald-park-cloud">☁️</span><div class="emerald-park-ride" id="emerald-park-ride-icon">${ride.scene}</div>
+            <div class="absolute bottom-3 left-0 right-0 text-center text-sm font-black text-white drop-shadow">${ride.name} 탑승 구역</div>
+          </div>
+          <div class="rounded-2xl bg-sky-50 p-3"><div class="font-black text-sky-950">${ride.name}</div><p class="text-sm text-slate-600 mt-1">${ride.desc}</p><p id="emerald-park-status" class="text-sm font-bold text-emerald-700 mt-2">${emeraldParkRunning?'운행 중이에요!':'탑승 준비 완료. 출발 버튼을 눌러주세요.'}</p></div>
+          <div class="flex flex-wrap gap-2 justify-center">
+            <button onclick="toggleEmeraldParkRide()" class="rounded-xl bg-emerald-600 px-5 py-3 font-black text-white shadow">${emeraldParkRunning?'⏸ 운행 정지':'▶ 탑승 / 출발'}</button>
+            <button onclick="steerEmeraldParkRide(-1)" class="rounded-xl bg-slate-200 px-4 py-3 font-bold text-slate-800">◀ 방향</button>
+            <button onclick="steerEmeraldParkRide(1)" class="rounded-xl bg-slate-200 px-4 py-3 font-bold text-slate-800">방향 ▶</button>
+          </div>
+          <p class="text-center text-xs text-slate-400">놀이기구를 선택한 뒤 출발을 누르면 움직임이 시작됩니다. 범퍼카는 방향 버튼으로 조작해 보세요.</p>
+        </div>`;
+    }
+    function selectEmeraldParkRide(id) { emeraldParkRide=id; emeraldParkRunning=false; renderActiveMiniGame(); }
+    function toggleEmeraldParkRide() { emeraldParkRunning=!emeraldParkRunning; renderActiveMiniGame(); }
+    function steerEmeraldParkRide(direction) {
+      emeraldParkDirection=direction;
+      const icon=document.getElementById('emerald-park-ride-icon');
+      if(icon) icon.style.transform=direction<0?'scaleX(-1)':'scaleX(1)';
+      const status=document.getElementById('emerald-park-status');
+      if(status) status.textContent=emeraldParkRide==='bumper'?(direction<0?'범퍼카가 왼쪽으로 움직여요!':'범퍼카가 오른쪽으로 움직여요!'):'진행 방향을 바꿨어요!';
+    }
+
     function renderActiveMiniGame() {
       const stage = document.getElementById('minigame-stage');
       if (!stage) return;
@@ -7281,6 +7342,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       else if (activeMiniGame === 'soccer') initSoccerGame(stage);
       else if (activeMiniGame === 'tetris') initTownTetrisPage(stage);
       else if (activeMiniGame === 'mystery') initMysteryCase(stage);
+      else if (activeMiniGame === 'park') initEmeraldPark(stage);
       else if (activeMiniGame === 'snowman') initSnowmanMaker(stage);
     }
 
