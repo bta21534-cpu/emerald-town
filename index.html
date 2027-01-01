@@ -7409,6 +7409,24 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
 
 
 
+    function renderActiveMiniGame() {
+      const stage = document.getElementById('minigame-stage');
+      if (!stage) return;
+      if (activeMiniGame === 'growth') renderGrowthWorld(stage);
+      else if (activeMiniGame === 'fruitmerge') initFruitMergeGame(stage);
+      else if (activeMiniGame === 'gomoku') initGomokuGame(stage);
+      else if (activeMiniGame === 'chess') initChessGame(stage);
+      else if (activeMiniGame === 'sudoku') initSudokuGame(stage);
+      else if (activeMiniGame === 'shooting') initShootingGame(stage);
+      else if (activeMiniGame === 'soccer') initSoccerGame(stage);
+      else if (activeMiniGame === 'tetris') initTownTetrisPage(stage);
+      else if (activeMiniGame === 'mystery') initMysteryCase(stage);
+      else if (activeMiniGame === 'park') initEmeraldPark(stage);
+      else if (activeMiniGame === 'snowman') initSnowmanMaker(stage);
+    }
+
+
+
     // 독립 페이지형 테트리스 NPC 대전
     let townTetrisState=null;
     const TETRIS_SHAPES=[
