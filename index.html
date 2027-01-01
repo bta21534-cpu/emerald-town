@@ -7087,7 +7087,6 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         { id: 'tetris', name: '테트리스 대결', icon: '🧩', cost: 20 },
         { id: 'mystery', name: '살인사건 추리', icon: '🕵️', cost: 10 },
         { id: 'park', name: '에메랄드 놀이공원', icon: '🎡', cost: 0 },
-        { id: 'galaxyed', name: '갤럭시 에드', icon: '🪐', cost: 0 },
 
       ];
 
@@ -7160,7 +7159,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       currentUser.stats.lastGamePlayedAt = Date.now();
       currentUser.stats.lastGameId = id;
       saveCurrentUser();
-      const gameNames = { watermelon:'수박 게임', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구', tetris:'테트리스 대결', mystery:'살인사건 추리', park:'에메랄드 놀이공원', galaxyed:'갤럭시 에드' };
+      const gameNames = { watermelon:'수박 게임', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구', tetris:'테트리스 대결', mystery:'살인사건 추리', park:'에메랄드 놀이공원' };
       pushTownActivity('gameplay', '🎮', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(gameNames[id] || id)}</strong> 게임에 참여했습니다.`);
       renderMinigamesView();
     }
@@ -7274,99 +7273,139 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
     let emeraldParkRide = 'coaster';
     let emeraldParkRunning = false;
     let emeraldParkDirection = 1;
+    let emeraldParkFrame = 0;
+    let emeraldParkAnimation = 0;
+    let emeraldParkSteering = 0;
     function initEmeraldPark(stage) {
       const rides = [
-        {id:'coaster',name:'롤러코스터',icon:'🎢',desc:'급강하와 커브를 질주하는 스릴 코스',scene:'🎢'},
-        {id:'ferris',name:'대관람차',icon:'🎡',desc:'천천히 회전하며 도시 야경을 감상해요',scene:'🎡'},
-        {id:'carousel',name:'회전목마',icon:'🎠',desc:'빙글빙글 도는 클래식 회전목마',scene:'🎠'},
-        {id:'drop',name:'자이로드롭',icon:'🗼',desc:'높이 올라갔다가 시원하게 낙하!',scene:'🎡'},
-        {id:'ship',name:'바이킹',icon:'🚢',desc:'앞뒤로 크게 흔들리는 해적선',scene:'🚢'},
-        {id:'bumper',name:'범퍼카',icon:'🚗',desc:'방향을 바꾸며 직접 운전하는 범퍼카',scene:'🚙'}
+        {id:'coaster',name:'롤러코스터',icon:'🎢',desc:'레일 위를 급강하하고 커브를 도는 짜릿한 1인칭 질주'},
+        {id:'ferris',name:'대관람차',icon:'🎡',desc:'곤돌라에 앉아 높은 곳에서 에메랄드 타운과 놀이공원 전경 감상'},
+        {id:'carousel',name:'회전목마',icon:'🎠',desc:'회전목마 말 위에서 빙글빙글 회전하는 시점'},
+        {id:'drop',name:'자이로드롭',icon:'🗼',desc:'타워 꼭대기에서 아래를 내려다보다 수직으로 낙하'},
+        {id:'ship',name:'바이킹',icon:'🚢',desc:'배 안쪽 좌석에서 앞뒤로 크게 흔들리는 시점'},
+        {id:'bumper',name:'범퍼카',icon:'🚗',desc:'운전석에서 핸들을 움직이며 다른 차량 사이를 주행'}
       ];
-      const ride = rides.find(r=>r.id===emeraldParkRide) || rides[0];
-      stage.innerHTML = `
-        <style>
-          .emerald-park-scene{position:relative;min-height:260px;overflow:hidden;border-radius:24px;background:linear-gradient(180deg,#83d8ff 0%,#d8f4ff 60%,#78c879 60%,#399b62 100%);display:flex;align-items:center;justify-content:center}
-          .emerald-park-sun{position:absolute;right:28px;top:22px;font-size:42px}
-          .emerald-park-cloud{position:absolute;left:10%;top:24%;font-size:36px;opacity:.9}
-          .emerald-park-ride{font-size:112px;z-index:1;filter:drop-shadow(0 10px 8px #27624a55);transform-origin:center}
-          .emerald-park-scene.running .emerald-park-ride{animation:emeraldParkRide 1.4s ease-in-out infinite alternate}
-          .emerald-park-scene.running[data-ride="ferris"] .emerald-park-ride,.emerald-park-scene.running[data-ride="carousel"] .emerald-park-ride{animation:emeraldParkSpin 4s linear infinite}
-          .emerald-park-scene.running[data-ride="ship"] .emerald-park-ride{animation:emeraldParkSwing .8s ease-in-out infinite alternate}
-          .emerald-park-scene.running[data-ride="drop"] .emerald-park-ride{animation:emeraldParkDrop 1.8s ease-in-out infinite}
-          .emerald-park-scene.running[data-ride="bumper"] .emerald-park-ride{animation:emeraldParkDrive .7s ease-in-out infinite alternate}
-          @keyframes emeraldParkRide{from{transform:translateY(-12px) rotate(-7deg)}to{transform:translateY(12px) rotate(7deg)}}
-          @keyframes emeraldParkSpin{to{transform:rotate(360deg)}}
-          @keyframes emeraldParkSwing{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
-          @keyframes emeraldParkDrop{0%,20%{transform:translateY(-65px)}65%,100%{transform:translateY(65px)}}
-          @keyframes emeraldParkDrive{from{transform:translateX(-48px) rotate(-8deg)}to{transform:translateX(48px) rotate(8deg)}}
-          .emerald-park-ride-btn{border:1px solid #bae6fd;border-radius:16px;padding:10px;background:white;text-align:left;font-weight:800;color:#164e63}
-          .emerald-park-ride-btn.selected{background:#0e7490;color:white;border-color:#0e7490}
-        </style>
-        <div class="space-y-4">
-          <div class="flex items-center justify-between flex-wrap gap-2"><div><h2 class="text-2xl font-black text-sky-950">🎡 에메랄드 놀이공원</h2><p class="text-sm text-slate-500">원하는 놀이기구를 골라 직접 탑승해 보세요!</p></div><span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">입장 무료</span></div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            ${rides.map(r=>`<button class="emerald-park-ride-btn ${r.id===ride.id?'selected':''}" onclick="selectEmeraldParkRide('${r.id}')"><span class="text-2xl mr-2">${r.icon}</span><span>${r.name}</span></button>`).join('')}
-          </div>
-          <div id="emerald-park-scene" class="emerald-park-scene ${emeraldParkRunning?'running':''}" data-ride="${ride.id}">
-            <span class="emerald-park-sun">☀️</span><span class="emerald-park-cloud">☁️</span><div class="emerald-park-ride" id="emerald-park-ride-icon">${ride.scene}</div>
-            <div class="absolute bottom-3 left-0 right-0 text-center text-sm font-black text-white drop-shadow">${ride.name} 탑승 구역</div>
-          </div>
-          <div class="rounded-2xl bg-sky-50 p-3"><div class="font-black text-sky-950">${ride.name}</div><p class="text-sm text-slate-600 mt-1">${ride.desc}</p><p id="emerald-park-status" class="text-sm font-bold text-emerald-700 mt-2">${emeraldParkRunning?'운행 중이에요!':'탑승 준비 완료. 출발 버튼을 눌러주세요.'}</p></div>
-          <div class="flex flex-wrap gap-2 justify-center">
-            <button onclick="toggleEmeraldParkRide()" class="rounded-xl bg-emerald-600 px-5 py-3 font-black text-white shadow">${emeraldParkRunning?'⏸ 운행 정지':'▶ 탑승 / 출발'}</button>
-            <button onclick="steerEmeraldParkRide(-1)" class="rounded-xl bg-slate-200 px-4 py-3 font-bold text-slate-800">◀ 방향</button>
-            <button onclick="steerEmeraldParkRide(1)" class="rounded-xl bg-slate-200 px-4 py-3 font-bold text-slate-800">방향 ▶</button>
-          </div>
-          <p class="text-center text-xs text-slate-400">놀이기구를 선택한 뒤 출발을 누르면 움직임이 시작됩니다. 범퍼카는 방향 버튼으로 조작해 보세요.</p>
-        </div>`;
+      const ride=rides.find(r=>r.id===emeraldParkRide)||rides[0];
+      if(emeraldParkAnimation) cancelAnimationFrame(emeraldParkAnimation);
+      stage.innerHTML=`
+      <style>
+      .ep-wrap{color:#102b3d}.ep-canvas-wrap{position:relative;overflow:hidden;border-radius:22px;background:#8ed5f3;border:1px solid #9cc8d7;box-shadow:0 18px 45px #0f334533}
+      #emerald-park-view{display:block;width:100%;height:clamp(300px,55vw,520px);max-height:62vh;min-height:300px;touch-action:pan-y}
+      .ep-hud{position:absolute;inset:12px 12px auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.ep-hud span{background:#09283dcc;color:#fff;border:1px solid #ffffff55;padding:7px 10px;border-radius:999px;font-size:11px;font-weight:900;backdrop-filter:blur(8px)}
+      .ep-vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 65px #061a3b55}
+      .ep-ride-btn{border:1px solid #b7d6e2;background:#fff;border-radius:14px;padding:10px 8px;text-align:left;font-weight:900;color:#16445a;font-size:13px}
+      .ep-ride-btn.selected{background:linear-gradient(135deg,#075985,#0f766e);color:white;border-color:#0e7490;box-shadow:0 5px 15px #0e749044}
+      .ep-control{border-radius:13px;padding:12px 15px;font-weight:900;background:#e5eef2;color:#15394b;touch-action:manipulation}
+      .ep-control.primary{background:#059669;color:white}.ep-control:active{transform:scale(.97)}
+      </style>
+      <div class="ep-wrap space-y-4">
+        <header class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-[10px] tracking-[.25em] font-black text-teal-700">EMERALD TOWN · THEME PARK</div><h2 class="text-2xl font-black">🎡 에메랄드 놀이공원</h2><p class="text-xs text-slate-500 mt-1">실제 탑승자 눈높이로 즐기는 1인칭 어트랙션</p></div><span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">입장 무료</span></header>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${rides.map(r=>`<button class="ep-ride-btn ${r.id===ride.id?'selected':''}" onclick="selectEmeraldParkRide('${r.id}')"><span class="text-xl mr-1">${r.icon}</span>${r.name}</button>`).join('')}</div>
+        <div class="ep-canvas-wrap">
+          <canvas id="emerald-park-view" aria-label="${ride.name} 1인칭 탑승 화면"></canvas>
+          <div class="ep-hud"><span id="ep-camera-label">● 1인칭 탑승 시점</span><span id="ep-speed">속도 0 km/h</span></div><div class="ep-vignette"></div>
+        </div>
+        <section class="rounded-2xl bg-sky-50 p-4"><div class="flex items-center justify-between gap-2"><b class="text-sky-950">${ride.icon} ${ride.name}</b><span id="ep-status" class="text-xs font-black text-emerald-700">${emeraldParkRunning?'운행 중':'탑승 대기'}</span></div><p class="text-sm text-slate-600 mt-1">${ride.desc}</p></section>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button class="ep-control primary" onclick="toggleEmeraldParkRide()">${emeraldParkRunning?'Ⅱ 정지':'▶ 탑승 / 출발'}</button>
+          <button class="ep-control" onclick="steerEmeraldParkRide(-1)">◀ 왼쪽</button>
+          <button class="ep-control" onclick="steerEmeraldParkRide(1)">오른쪽 ▶</button>
+          <button class="ep-control" onclick="steerEmeraldParkRide(0)">시점 정면</button>
+        </div>
+        <p class="text-center text-[11px] text-slate-500">PC: ← → 방향키 · 스페이스: 출발/정지 · 모바일: 방향 버튼을 터치하세요.</p>
+      </div>`;
+      const canvas=document.getElementById('emerald-park-view');
+      const ctx=canvas.getContext('2d');
+      const resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);};
+      resize();
+      const W=()=>canvas.clientWidth,H=()=>canvas.clientHeight;
+      const line=(x1,y1,x2,y2,color,width=2)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
+      const poly=(pts,fill,stroke)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}};
+      function draw(){
+        if(!document.getElementById('emerald-park-view'))return;
+        const w=W(),h=H(),t=emeraldParkFrame,run=emeraldParkRunning,rideId=emeraldParkRide;
+        const speed=run?(rideId==='coaster'?Math.round(48+38*Math.abs(Math.sin(t*.025))):rideId==='drop'?Math.round(emeraldParkDropSpeed(t)):rideId==='ship'?Math.round(12+22*Math.abs(Math.sin(t*.018))):rideId==='bumper'?Math.round(8+14*Math.abs(Math.sin(t*.04)):rideId==='ferris'?2:5):0;
+        const sway=run?(rideId==='ship'?Math.sin(t*.018)*.24:rideId==='coaster'?Math.sin(t*.03)*.09:rideId==='bumper'?emeraldParkSteering*.08:rideId==='drop'?Math.sin(t*.01)*.025:0):0;
+        const pitch=run&&rideId==='coaster'?Math.sin(t*.021)*.15:run&&rideId==='ship'?Math.sin(t*.018)*.12:0;
+        ctx.save();ctx.translate(w/2,h/2);ctx.rotate(sway);ctx.translate(-w/2,-h/2);
+        const sky=ctx.createLinearGradient(0,0,0,h*.72);sky.addColorStop(0,'#3b91c9');sky.addColorStop(.65,'#b7e8f4');sky.addColorStop(1,'#f3e6c5');ctx.fillStyle=sky;ctx.fillRect(-20,-20,w+40,h+40);
+        ctx.fillStyle='#fff4c1';ctx.beginPath();ctx.arc(w*.82,h*.16,Math.max(17,w*.035),0,Math.PI*2);ctx.fill();
+        for(let i=0;i<6;i++){let x=((i*197-t*(run&&rideId==='coaster'?1.7:.12))%(w+160)+w+160)%(w+160)-70,y=h*(.12+(i%3)*.08);ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.ellipse(x,y,28,9,0,0,Math.PI*2);ctx.ellipse(x+18,y-5,18,11,0,0,Math.PI*2);ctx.fill();}
+        // distant city skyline
+        ctx.fillStyle='#7199a0';for(let i=0;i<18;i++){let x=i*w/16-(t*(run&&rideId==='coaster'?1.1:0))%(w/16);let bh=22+(i*37%55);ctx.fillRect(x,h*.56-bh,w/24,bh);}
+        // distant park hills
+        ctx.fillStyle='#579b68';ctx.beginPath();ctx.moveTo(0,h*.58);for(let x=0;x<=w+20;x+=20)ctx.lineTo(x,h*.53+Math.sin(x*.012+t*.004)*12);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
+        // park paths and landscaped trees
+        for(let i=0;i<12;i++){let x=(i*w/10+(t*(run? (rideId==='coaster'?2:.35):.1)))%(w+80)-40;let y=h*.55+(i%3)*8;ctx.fillStyle='#765b43';ctx.fillRect(x-3,y,6,25);ctx.fillStyle=i%2?'#267a54':'#3c925c';ctx.beginPath();ctx.arc(x,y-7,12+i%3*3,0,Math.PI*2);ctx.fill();}
+        // ride-specific 1st person world
+        if(rideId==='coaster'){
+          const dip=run?Math.sin(t*.021)*h*.13:0;const vanishY=h*.52+pitch*h*.45+dip;
+          poly([[w*.43, h],[w*.47,vanishY],[w*.53,vanishY],[w*.66,h]],'#4a4e54');
+          for(let k=0;k<9;k++){let z=(k/9+(run?(t*.012)%1:0))%1;let y=vanishY+(h-vanishY)*z*z;let half=5+(w*.16)*z;line(w/2-half,y,w/2+half,y,'#f4c56a',Math.max(1,3*z));}
+          line(w*.43,h,w*.47,vanishY,'#d7dce0',5);line(w*.57,h,w*.53,vanishY,'#d7dce0',5);
+          for(let i=0;i<7;i++){let y=vanishY+(h-vanishY)*(i/7)**2;line(w*.47-(i*2),y,w*.53+(i*2),y,'#555e66',2);}
+          // track ahead, overhead loops and support columns
+          if(run&&Math.sin(t*.018)>.65){ctx.strokeStyle='#e5e9ed';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(w*.5,h*.36,w*.23,h*.27,0,Math.PI,Math.PI*2);ctx.stroke();}
+          for(let i=0;i<5;i++){let x=w*(.12+i*.19);line(x,h*.58,x+(w*.5-x)*.12,h*.95,'#e8edf0',4);}
+          // rider seat / lap bar
+          poly([[0,h*.91],[w*.18,h*.82],[w*.82,h*.82],[w,h*.91],[w,h],[0,h]],'#172d3d');ctx.strokeStyle='#b8c5cd';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(w*.2,h*.84);ctx.quadraticCurveTo(w*.5,h*.98,w*.8,h*.84);ctx.stroke();
+        }else if(rideId==='ferris'){
+          // gondola frame and feet dangling above park
+          poly([[0,h*.82],[w*.12,h*.72],[w*.88,h*.72],[w,h*.82],[w,h],[0,h]],'#172c3d');line(w*.1,h*.73,w*.9,h*.73,'#d5e1e7',7);
+          line(w*.16,h*.72,w*.16,h*.98,'#d5e1e7',5);line(w*.84,h*.72,w*.84,h*.98,'#d5e1e7',5);
+          ctx.fillStyle='#1e293b';ctx.fillRect(w*.31,h*.82,w*.08,h*.17);ctx.fillRect(w*.61,h*.82,w*.08,h*.17);
+          // distant ferris wheel to side
+          ctx.strokeStyle='#e7f1f5';ctx.lineWidth=5;ctx.beginPath();ctx.arc(w*.83,h*.45,Math.min(w,h)*.17,0,Math.PI*2);ctx.stroke();for(let i=0;i<8;i++){let a=i*Math.PI/4+t*.004;line(w*.83,h*.45,w*.83+Math.cos(a)*Math.min(w,h)*.17,h*.45+Math.sin(a)*Math.min(w,h)*.17,'#e7f1f5',2);}
+          ctx.fillStyle='#ffffff';ctx.font='bold 12px sans-serif';ctx.fillText('EMERALD TOWN',w*.05,h*.24);
+        }else if(rideId==='carousel'){
+          const cx=w*.5,cy=h*.48,r=Math.min(w,h)*.32;
+          for(let i=0;i<8;i++){let a=i*Math.PI/4+t*(run?.025:.004),x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.6;line(cx,cy,x,y,'#e9c66a',4);ctx.fillStyle=['#f7d66b','#e88b9b','#70b9d2','#a6cf91'][i%4];ctx.beginPath();ctx.ellipse(x,y,13,7,0,0,Math.PI*2);ctx.fill();}
+          ctx.fillStyle='#e8b94e';ctx.beginPath();ctx.arc(cx,cy,25,0,Math.PI*2);ctx.fill();poly([[0,h*.86],[w*.16,h*.76],[w*.84,h*.76],[w,h*.86],[w,h],[0,h]],'#263b4c');
+          // horse neck in rider's foreground
+          ctx.fillStyle='#f0d5a7';ctx.beginPath();ctx.ellipse(w*.5,h*.79,w*.12,h*.09,-.1,0,Math.PI*2);ctx.fill();poly([[w*.54,h*.8],[w*.6,h*.64],[w*.68,h*.6],[w*.66,h*.78]],'#f0d5a7');ctx.fillStyle='#5c4034';ctx.beginPath();ctx.arc(w*.65,h*.65,3,0,Math.PI*2);ctx.fill();
+        }else if(rideId==='drop'){
+          const phase=run?(t%260)/260:0,descending=phase>.65;const heightFactor=run?(descending?1-(phase-.65)/.35:phase/.65):.2;
+          // tower rails on either side, view plunges toward ground
+          line(w*.22,-10,w*.22,h,'#d5e0e5',9);line(w*.78,-10,w*.78,h,'#d5e0e5',9);line(w*.28,-10,w*.28,h,'#f0b84b',3);line(w*.72,-10,w*.72,h,'#f0b84b',3);
+          for(let i=0;i<8;i++){let y=(i/8+(phase*2)%1)*h;line(w*.22,y,w*.78,y,'#aebec7',3);}
+          const horizon=h*(.2+heightFactor*.35);ctx.fillStyle='#4f9864';ctx.fillRect(0,horizon,w,h-horizon);
+          // feet visible at seat edge
+          poly([[w*.2,h*.83],[w*.8,h*.83],[w*.92,h],[w*.08,h]],'#152e3e');ctx.fillStyle='#263d4c';ctx.fillRect(w*.32,h*.82,w*.12,h*.12);ctx.fillRect(w*.56,h*.82,w*.12,h*.12);
+          if(run&&descending){ctx.fillStyle='#ffffff66';for(let i=0;i<12;i++)ctx.fillRect((i*83+t*3)%w,(i*57)%h,2,18);}
+        }else if(rideId==='ship'){
+          const angle=run?Math.sin(t*.018)*.42:0;
+          ctx.save();ctx.translate(w/2,h*.65);ctx.rotate(angle);
+          poly([[-w*.5,h*.1],[-w*.42,-h*.1],[w*.42,-h*.1],[w*.5,h*.1],[w*.36,h*.24],[-w*.36,h*.24]],'#6b3e2b','#e8c79a');
+          for(let i=0;i<7;i++){let x=-w*.42+i*w*.14;line(x,-h*.08,x,h*.14,'#d8b58b',3);}
+          line(-w*.4,-h*.1,w*.4,-h*.1,'#f4d8a5',7);
+          ctx.restore();
+          ctx.fillStyle='#253f50';ctx.fillRect(0,h*.86,w,h*.14);
+          // ship side rails in foreground
+          line(0,h*.65,w*.2,h*.78,'#d5b37f',8);line(w,h*.65,w*.8,h*.78,'#d5b37f',8);
+        }else{
+          // bumper car cockpit: steering wheel, dashboard, arena and other cars
+          ctx.fillStyle='#263746';ctx.fillRect(0,h*.78,w,h*.22);ctx.fillStyle='#e0b95e';ctx.fillRect(0,h*.77,w,5);
+          for(let i=0;i<8;i++){let x=((i*113-t*(run?2:0)+w*3)%(w+50))-25,y=h*.57+(i%3)*15;ctx.fillStyle=['#ed6262','#3b82c4','#e9c34c'][i%3];ctx.fillRect(x,y,22,12);ctx.fillStyle='#fff';ctx.fillRect(x+4,y+2,14,4);}
+          ctx.strokeStyle='#1d2f3a';ctx.lineWidth=8;ctx.beginPath();ctx.arc(w*.5,h*.86,Math.min(w,h)*.1,Math.PI,Math.PI*2);ctx.stroke();ctx.fillStyle='#d6e3e8';ctx.fillRect(w*.49,h*.85,5,26);
+          ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.fillText('BUMP CAR',w*.04,h*.72);
+        }
+        // foreground safety harness and seat frame, subtle first-person cockpit framing
+        if(rideId!=='ferris'&&rideId!=='carousel'&&rideId!=='ship'&&rideId!=='bumper'&&rideId!=='drop'){
+          line(w*.05,h*.93,w*.28,h*.87,'#aebbc5',8);line(w*.95,h*.93,w*.72,h*.87,'#aebbc5',8);
+        }
+        ctx.restore();
+        if(run)emeraldParkFrame+=1;
+        const speedEl=document.getElementById('ep-speed');if(speedEl)speedEl.textContent='속도 '+speed+' km/h';
+        const status=document.getElementById('ep-status');if(status)status.textContent=run?'● 운행 중 · 탑승 시점':'탑승 대기 · 출발 버튼을 누르세요';
+        emeraldParkAnimation=requestAnimationFrame(draw);
+      }
+      function emeraldParkDropSpeed(frame){const phase=(frame%260)/260;return phase>.65?Math.round(95*Math.min(1,(phase-.65)/.12)):0;}
+      draw();
+      if(!window.emeraldParkKeysReady){window.emeraldParkKeysReady=true;document.addEventListener('keydown',e=>{if(!document.getElementById('emerald-park-view'))return;if(e.key==='ArrowLeft')steerEmeraldParkRide(-1);if(e.key==='ArrowRight')steerEmeraldParkRide(1);if(e.code==='Space'){e.preventDefault();toggleEmeraldParkRide();}});}
     }
-    function selectEmeraldParkRide(id) { emeraldParkRide=id; emeraldParkRunning=false; renderActiveMiniGame(); }
-    function toggleEmeraldParkRide() { emeraldParkRunning=!emeraldParkRunning; renderActiveMiniGame(); }
-    function steerEmeraldParkRide(direction) {
-      emeraldParkDirection=direction;
-      const icon=document.getElementById('emerald-park-ride-icon');
-      if(icon) icon.style.transform=direction<0?'scaleX(-1)':'scaleX(1)';
-      const status=document.getElementById('emerald-park-status');
-      if(status) status.textContent=emeraldParkRide==='bumper'?(direction<0?'범퍼카가 왼쪽으로 움직여요!':'범퍼카가 오른쪽으로 움직여요!'):'진행 방향을 바꿨어요!';
-    }
-
-    function initGalaxyEdGame(stage) {
-      if (!stage) return;
-      stage.innerHTML = '<div class="space-y-3">' +
-        '<div class="flex flex-wrap items-center justify-between gap-2">' +
-          '<div><h3 class="text-xl font-black text-indigo-950">🪐 갤럭시 에드</h3>' +
-          '<p class="text-xs text-slate-500">다섯 행성을 오가며 꾸미고 주민 퀘스트를 즐겨보세요.</p></div>' +
-          '<button onclick="exitGalaxyEdGame()" class="rounded-xl bg-slate-800 px-4 py-2 text-sm font-bold text-white">← 미니게임 목록</button>' +
-        '</div>' +
-        '<iframe id="galaxy-ed-frame" title="갤럭시 에드 행성 꾸미기 게임" src="./galaxy-ed/index.html" allow="fullscreen; gamepad; accelerometer; gyroscope" allowfullscreen ' +
-          'style="display:block;width:100%;height:min(78vh,780px);min-height:520px;border:0;border-radius:20px;background:#10172b"></iframe>' +
-        '<p class="text-center text-[11px] text-slate-500">행성 회전 · 주민 퀘스트 · 다리/사다리/미끄럼틀 건설 · 단축키 설정 지원</p>' +
-      '</div>';
-    }
-    function exitGalaxyEdGame() {
-      const frame = document.getElementById('galaxy-ed-frame');
-      if (frame) frame.src = 'about:blank';
-      activeMiniGame = 'fruitmerge';
-      renderMinigamesView();
-    }
-
-    function renderActiveMiniGame() {
-      const stage = document.getElementById('minigame-stage');
-      if (!stage) return;
-      if (activeMiniGame === 'growth') renderGrowthWorld(stage);
-      else if (activeMiniGame === 'fruitmerge') initFruitMergeGame(stage);
-      else if (activeMiniGame === 'gomoku') initGomokuGame(stage);
-      else if (activeMiniGame === 'chess') initChessGame(stage);
-      else if (activeMiniGame === 'sudoku') initSudokuGame(stage);
-      else if (activeMiniGame === 'shooting') initShootingGame(stage);
-      else if (activeMiniGame === 'soccer') initSoccerGame(stage);
-      else if (activeMiniGame === 'tetris') initTownTetrisPage(stage);
-      else if (activeMiniGame === 'mystery') initMysteryCase(stage);
-      else if (activeMiniGame === 'park') initEmeraldPark(stage);
-      else if (activeMiniGame === 'galaxyed') initGalaxyEdGame(stage);
-      else if (activeMiniGame === 'snowman') initSnowmanMaker(stage);
-    }
+    function selectEmeraldParkRide(id){emeraldParkRide=id;emeraldParkRunning=false;emeraldParkFrame=0;emeraldParkSteering=0;renderActiveMiniGame();}
+    function toggleEmeraldParkRide(){emeraldParkRunning=!emeraldParkRunning;const b=document.querySelector('.ep-control.primary');if(b)b.textContent=emeraldParkRunning?'Ⅱ 정지':'▶ 탑승 / 출발';}
+    function steerEmeraldParkRide(direction){emeraldParkDirection=direction;emeraldParkSteering=direction;const label=document.getElementById('ep-camera-label');if(label)label.textContent=direction===0?'● 정면 시점':'● 1인칭 · '+(direction<0?'좌회전':'우회전');}
 
 
 
