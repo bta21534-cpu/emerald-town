@@ -7087,6 +7087,7 @@ function selectRoadTurn(direction){if(!practicalState.active)return;if(!['left',
         { id: 'tetris', name: '테트리스 대결', icon: '🧩', cost: 20 },
         { id: 'mystery', name: '살인사건 추리', icon: '🕵️', cost: 10 },
         { id: 'park', name: '에메랄드 놀이공원', icon: '🎡', cost: 0 },
+        { id: 'galaxyed', name: '갤럭시 에드', icon: '🪐', cost: 0 },
 
       ];
 
@@ -7159,7 +7160,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       currentUser.stats.lastGamePlayedAt = Date.now();
       currentUser.stats.lastGameId = id;
       saveCurrentUser();
-      const gameNames = { watermelon:'수박 게임', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구', tetris:'테트리스 대결', mystery:'살인사건 추리' };
+      const gameNames = { watermelon:'수박 게임', gomoku:'오목', chess:'체스', sudoku:'스도쿠', shooting:'사격', soccer:'축구', tetris:'테트리스 대결', mystery:'살인사건 추리', park:'에메랄드 놀이공원', galaxyed:'갤럭시 에드' };
       pushTownActivity('gameplay', '🎮', `<strong>${escapeProfileText(currentUser.nickname)}</strong>님이 <strong>${escapeProfileText(gameNames[id] || id)}</strong> 게임에 참여했습니다.`);
       renderMinigamesView();
     }
@@ -7330,6 +7331,26 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       if(status) status.textContent=emeraldParkRide==='bumper'?(direction<0?'범퍼카가 왼쪽으로 움직여요!':'범퍼카가 오른쪽으로 움직여요!'):'진행 방향을 바꿨어요!';
     }
 
+    function initGalaxyEdGame(stage) {
+      if (!stage) return;
+      stage.innerHTML = '<div class="space-y-3">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div><h3 class="text-xl font-black text-indigo-950">🪐 갤럭시 에드</h3>' +
+          '<p class="text-xs text-slate-500">다섯 행성을 오가며 꾸미고 주민 퀘스트를 즐겨보세요.</p></div>' +
+          '<button onclick="exitGalaxyEdGame()" class="rounded-xl bg-slate-800 px-4 py-2 text-sm font-bold text-white">← 미니게임 목록</button>' +
+        '</div>' +
+        '<iframe id="galaxy-ed-frame" title="갤럭시 에드 행성 꾸미기 게임" src="./galaxy-ed.html" allow="fullscreen; gamepad; accelerometer; gyroscope" allowfullscreen ' +
+          'style="display:block;width:100%;height:min(78vh,780px);min-height:520px;border:0;border-radius:20px;background:#10172b"></iframe>' +
+        '<p class="text-center text-[11px] text-slate-500">행성 회전 · 주민 퀘스트 · 다리/사다리/미끄럼틀 건설 · 단축키 설정 지원</p>' +
+      '</div>';
+    }
+    function exitGalaxyEdGame() {
+      const frame = document.getElementById('galaxy-ed-frame');
+      if (frame) frame.src = 'about:blank';
+      activeMiniGame = 'fruitmerge';
+      renderMinigamesView();
+    }
+
     function renderActiveMiniGame() {
       const stage = document.getElementById('minigame-stage');
       if (!stage) return;
@@ -7343,6 +7364,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       else if (activeMiniGame === 'tetris') initTownTetrisPage(stage);
       else if (activeMiniGame === 'mystery') initMysteryCase(stage);
       else if (activeMiniGame === 'park') initEmeraldPark(stage);
+      else if (activeMiniGame === 'galaxyed') initGalaxyEdGame(stage);
       else if (activeMiniGame === 'snowman') initSnowmanMaker(stage);
     }
 
