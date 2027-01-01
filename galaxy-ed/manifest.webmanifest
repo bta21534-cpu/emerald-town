@@ -1,0 +1,11 @@
+{
+  "name": "갤럭시 에드",
+  "short_name": "갤럭시 에드",
+  "description": "나만의 작은 행성을 꾸미는 3D 생활 시뮬레이션",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#10172b",
+  "theme_color": "#10172b"
+}
