@@ -7324,7 +7324,7 @@ function craftWorldFurniture(){const m=growthSharedMaterials();if((m.wood||0)<3|
       function draw(){
         if(!document.getElementById('emerald-park-view'))return;
         const w=W(),h=H(),t=emeraldParkFrame,run=emeraldParkRunning,rideId=emeraldParkRide;
-        const speed=run?(rideId==='coaster'?Math.round(48+38*Math.abs(Math.sin(t*.025))):rideId==='drop'?Math.round(emeraldParkDropSpeed(t)):rideId==='ship'?Math.round(12+22*Math.abs(Math.sin(t*.018))):rideId==='bumper'?Math.round(8+14*Math.abs(Math.sin(t*.04)):rideId==='ferris'?2:5):0;
+        const speed=run?(rideId==='coaster'?Math.round(48+38*Math.abs(Math.sin(t*.025))):rideId==='drop'?Math.round(emeraldParkDropSpeed(t)):rideId==='ship'?Math.round(12+22*Math.abs(Math.sin(t*.018))):rideId==='bumper'?Math.round(8+14*Math.abs(Math.sin(t*.04))):rideId==='ferris'?2:5):0;
         const sway=run?(rideId==='ship'?Math.sin(t*.018)*.24:rideId==='coaster'?Math.sin(t*.03)*.09:rideId==='bumper'?emeraldParkSteering*.08:rideId==='drop'?Math.sin(t*.01)*.025:0):0;
         const pitch=run&&rideId==='coaster'?Math.sin(t*.021)*.15:run&&rideId==='ship'?Math.sin(t*.018)*.12:0;
         ctx.save();ctx.translate(w/2,h/2);ctx.rotate(sway);ctx.translate(-w/2,-h/2);
